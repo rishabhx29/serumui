@@ -42,7 +42,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     v.col("root", ui.Box { h: .Fill, style: root_style }) { mut v =>
         v.row("header", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
             v.text("title", "Serum", title_style)
-            serumui.components.badge(mut v, "version", "for Blood v0.0.26", .Neutral, p)
+            serumui.components.badge(mut v, "version", "for Blood v0.0.28", .Neutral, p)
             v.space()
             serumui.components.tabs(mut v, "tabs", ["Primitives", "Composites", "Data",], s.tab, 360.0, p, |i| Msg.Tab(i))
             serumui.components.button(mut v, "theme", if s.light { "Dark" } else { "Light" }, secondary, p, .ToggleLight)

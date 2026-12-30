@@ -2,7 +2,7 @@
   "name": "serum",
   "version": "0.5.0",
   "description": "Blood-themed, copy-paste component library for the Blood programming language (pkg/ui and ui.kit), with six Blood-family theme packs, a live gallery and an agent-friendly registry.",
-  "blood": "0.0.26",
+  "blood": "0.0.28",
   "namespace": "serumui.components",
   "registry": "https://serumui.pages.dev/registry/r/{name}.json",
   "components": [

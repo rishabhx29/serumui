@@ -1,6 +1,6 @@
 # SerumUI — Full Agent Reference (llms-full.txt)
 
-> Complete, source-derived reference for **SerumUI** (77 copy-paste native UI components for Blood `v0.0.26`, built on `pkg/ui` and `ui.kit`, zero CSS). Generated directly from `src/components/*.blood` and `src/tokens.blood` via `scripts/build_llms.py`.
+> Complete, source-derived reference for **SerumUI** (77 copy-paste native UI components for Blood `v0.0.28`, built on `pkg/ui` and `ui.kit`, zero CSS). Generated directly from `src/components/*.blood` and `src/tokens.blood` via `scripts/build_llms.py`.
 
 ## Quick links
 - Live showcase (main): https://serumui.pages.dev/
@@ -28,7 +28,7 @@ python3 registry/add.py --registry https://serumui.pages.dev --out ./src button 
 ```
 `registry/add.py` automatically copies `tokens.blood`, `theme.blood`, `motion.blood` (and `particles.blood` for particle components) beside your selected `components/*.blood` files.
 
-## 2. Minimal working app (Blood v0.0.26)
+## 2. Minimal working app (Blood v0.0.28)
 
 Copy this into `src/main.blood` after installing `button`, `badge`, `card`, and `tabs`:
 
@@ -57,7 +57,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: root_style }) { mut v =>
         v.row("header", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
             v.text("title", "My Blood App", title_style)
-            serumui.components.badge(mut v, "ver", "v0.0.26", .Accent, p)
+            serumui.components.badge(mut v, "ver", "v0.0.28", .Accent, p)
             v.space()
             serumui.components.tabs(mut v, "tabs", ["Overview", "Settings"], s.tab, 260.0, p, |i| Msg.Tab(i))
             serumui.components.button(mut v, "mode", if s.light { "Dark" } else { "Light" }, secondary, p, .ToggleTheme)
@@ -88,7 +88,7 @@ pub fn main() -> u8 {
 - **No CSS, DOM, JSX, HTML, or `import` statements.** Always use full namespaces: `ui.*`, `ui.tokens.*`, `serumui.*`, `serumui.components.*`, `std.*`.
 - **Always call `v.style(...)` inside `draw`**, never cache `ui.StyleId` across frames.
 - **Every widget needs a frame-stable unique `key: str`** among its siblings (use `v.row_ix(i, ...)` for dynamic lists).
-- **Colors:** use `ui.Color.srgb(r, g, b, a)` (with `u8` RGB and `f32` alpha) or `ui.Color.from_rgb(0xrrggbbu32, a)`. **`Color.rgb` and `Color.rgba` do NOT exist** in Blood `v0.0.26`.
+- **Colors:** use `ui.Color.srgb(r, g, b, a)` (with `u8` RGB and `f32` alpha) or `ui.Color.from_rgb(0xrrggbbu32, a)`. **`Color.rgb` and `Color.rgba` do NOT exist** in Blood `v0.0.28`.
 - **Clickable containers:** `v.button(key, label, move msg)` takes **only** 3 arguments (no box/closure). For custom clickable cards or keycaps, use `v.col(key, box) { mut v => v.on_click(move msg); ... }` or `v.button_box(...)`.
 - **`focus_for` scoping:** call `v.scope_id().child("child_key")` **inside** the parent container closure so it resolves the real node ID.
 - **Canvas budget:** keep every `v.canvas` call under `256` strokes / `128` triangles (see `particle_scene` splitting into two canvases).
