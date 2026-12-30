@@ -1,1 +1,1 @@
-Workspace { members: [".", "gallery", "templates/particle-hero"] }
+Workspace { members: [".", "gallery", "templates/particle-hero", "shade", "shade/cli", "shade/scenes"] }
