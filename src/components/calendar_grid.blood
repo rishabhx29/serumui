@@ -27,6 +27,12 @@ pub fn calendar_grid<Msg>(
     // December 2026: Dec 1 is Tuesday -> weekday index (2 + day - 1) % 7 with SUN=0
     let wds: [str; 7] = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"]
 
+    let wall_w: f32 = if v.width() > 32.0 { std.num.min<f32>(v.width() - 32.0, 404.0) } else { 404.0 }
+    let narrow = wall_w < 404.0
+    let wall_pad: f32 = if narrow { 10.0 } else { 22.0 }
+    let card_pad: f32 = if narrow { 10.0 } else { 16.0 }
+    let card_w: f32 = std.num.min<f32>(360.0, wall_w - wall_pad * 2.0)
+
     let bg_a = ui.Color.mix_srgb(p.accent, p.link, 0.45)
     let bg_b = ui.Color.mix_srgb(p.accent, p.warn, 0.55)
     let wall_sid = v.style(ui.Style {
@@ -34,7 +40,7 @@ pub fn calendar_grid<Msg>(
         border: .Some(p.border)
         border_w: p.border_w
         radius: 22.0
-        pad: ui.Insets.all(22.0)
+        pad: ui.Insets.all(wall_pad)
         clip_children: true
     })
     let card_sid = v.style(ui.Style {
@@ -42,11 +48,11 @@ pub fn calendar_grid<Msg>(
         border: .Some(p.border.with_alpha(0.85))
         border_w: 1.2
         radius: 22.0
-        pad: ui.Insets.all(16.0)
+        pad: ui.Insets.all(card_pad)
         shadow_blur: 28.0
         shadow_dy: 12.0
         shadow_alpha: 0.42
-        scale: 1.02
+        scale: if narrow { 1.0 } else { 1.02 }
     })
     let mon_sid = v.style(ui.Style {
         font: ui.Font.sized(18.0, ui.FACE_SEMIBOLD)
@@ -71,9 +77,9 @@ pub fn calendar_grid<Msg>(
     let dot_on = v.style(ui.Style { bg: .Some(p.accent), corners: .Capsule })
     let dot_off = v.style(ui.Style { bg: .Some(ui.Color.clear()), corners: .Capsule })
 
-    v.col(key, ui.Box { w: .Fixed { pt: 404.0 }, h: .Hug, style: wall_sid }) { mut v =>
+    v.col(key, ui.Box { w: .Fixed { pt: wall_w }, h: .Hug, style: wall_sid }) { mut v =>
         v.decorative()
-        v.col("glass_card", ui.Box { w: .Fixed { pt: 360.0 }, h: .Hug, style: card_sid, gap: 12.0 }) { mut v =>
+        v.col("glass_card", ui.Box { w: .Fixed { pt: card_w }, h: .Hug, style: card_sid, gap: 12.0 }) { mut v =>
             v.row("header", ui.Box { w: .Fill, h: .Fixed { pt: 32.0 }, align: .Center, gap: 8.0 }) { mut v =>
                 v.text("month", month_lbl, mon_sid)
                 v.text("year", "2026", yr_sid)
@@ -81,7 +87,7 @@ pub fn calendar_grid<Msg>(
                 v.text_box("prev", "‹", .Fixed { pt: 28.0 }, .Fixed { pt: 28.0 }, nav_sid)
                 v.text_box("next", "›", .Fixed { pt: 28.0 }, .Fixed { pt: 28.0 }, nav_sid)
             }
-            v.row("day_strip", ui.Box { w: .Fill, h: .Fixed { pt: 76.0 }, gap: 6.0, align: .Center }) { mut v =>
+            v.row("day_strip", ui.Box { w: .Fill, h: .Fixed { pt: 76.0 }, gap: if narrow { 3.0 } else { 6.0 }, align: .Center }) { mut v =>
                 for k in 0..wlen {
                     let day = start + k
                     let is_sel = day == sel_day

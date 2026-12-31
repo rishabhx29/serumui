@@ -25,7 +25,7 @@ pub fn ascii_glitch_ripple<Msg>(mut v: ui.View<Msg>, key: str, text: str, tick: 
                 if b > a {
                     let dist: u64 = if i >= wave { i - wave } else { wave - i }
                     let hit = active && dist < 3u64
-                    let glyph_idx = (lead.to_u64() + tick + i) % glyphs.len()
+                    let glyph_idx = (lead.to_u64() + (tick % glyphs.len()) + (i % glyphs.len())) % glyphs.len()
                     let ch = if hit { glyphs[glyph_idx..glyph_idx + 1u64] } else { text[a..b] }
                     v.text("c${i}", ch, if hit { wave_sid } else { calm_sid })
                 }

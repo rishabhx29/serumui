@@ -18,35 +18,49 @@ priv fn kb_colors(theme: KeyboardTheme, p: serumui.Palette) -> (ui.Color, ui.Col
     }
 }
 
+priv fn kb_scale(vw: f32) -> f32 {
+    if vw <= 0.0 { return 1.0 }
+    // Widest row: 704pt of keys plus 15 gaps, inside 30pt of chassis chrome and a 16pt gutter.
+    let s = (vw - 32.0 - 30.0 - 30.0) / 704.0
+    if s >= 0.7 { return std.num.min<f32>(1.0, s) }
+    // Narrow screens use tighter chrome (16pt), 1pt gaps and a 16pt gutter.
+    std.num.clamp<f32>((vw - 32.0 - 16.0 - 15.0) / 704.0, 0.3, 0.7)
+}
+
 priv fn keycap<Msg>(
     mut v: ui.View<Msg>, key: str, label: str, w: f32,
     bg: ui.Color, fg: ui.Color, pressed: bool, move msg: Msg
 ) {
-    let travel = if pressed { 4.0 } else { 0.0 }
-    let outer_h = if pressed { 42.0 } else { 46.0 }
+    let s = kb_scale(v.width())
+    let narrow = s < 0.7
+    let travel = if pressed { 4.0 * s } else { 0.0 }
+    let key_h = std.num.max<f32>(30.0, 46.0 * s)
+    let outer_h = if pressed { key_h - 4.0 * s } else { key_h }
+    let side: f32 = if narrow { 1.0 } else { 3.0 }
+    let shown = if !narrow { label } else if label == "caps lock" { "caps" } else if label == "option" { "opt" } else { label }
     let shell_sid = v.style(ui.Style {
         bg: .Some(bg.with_alpha(0.78))
         border: .Some(ui.Color.srgb(0x00, 0x00, 0x00, 0.45))
         border_w: 1.0
-        radius: 6.0
-        pad: ui.Insets { top: travel, right: 3.0, bottom: 3.0, left: 3.0 }
+        radius: if narrow { 3.0 } else { 6.0 }
+        pad: ui.Insets { top: travel, right: side, bottom: side, left: side }
         animate: true
     })
     let face_sid = v.style(ui.Style {
         bg: .Some(bg)
         border: .Some(ui.Color.srgb(0x00, 0x00, 0x00, 0.35))
         border_w: 1.0
-        radius: 5.0
+        radius: if narrow { 2.0 } else { 5.0 }
     })
     let lbl_sid = v.style(ui.Style {
-        font: ui.Font.sized(9.0, ui.FACE_MEDIUM)
+        font: ui.Font.sized(if narrow { std.num.clamp<f32>(16.0 * s, 5.5, 9.0) } else { 9.0 }, ui.FACE_MEDIUM)
         color: .Some(fg)
     })
 
-    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: outer_h }, style: shell_sid }) { mut v =>
+    v.col(key, ui.Box { w: .Fixed { pt: w * s }, h: .Fixed { pt: outer_h }, style: shell_sid }) { mut v =>
         v.on_click(move msg)
         v.col("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: face_sid }) { mut v =>
-            v.text("lbl", label, lbl_sid)
+            v.text("lbl", shown, lbl_sid)
         }
     }
 }
@@ -60,12 +74,14 @@ pub fn mechanical_keyboard<Msg>(
     let light_fg = ui.Color.srgb(0x0c, 0x0c, 0x0e, 0.78)
     let accent_fg = ui.Color.srgb(0x0c, 0x0c, 0x0e, 0.82)
 
+    let narrow = kb_scale(v.width()) < 0.7
+    let key_gap: f32 = if narrow { 1.0 } else { 2.0 }
     let chassis_sid = v.style(ui.Style {
         bg: .Some(chassis_bg)
         border: .Some(p.border)
         border_w: p.border_w
         radius: 16.0
-        pad: ui.Insets.all(10.0)
+        pad: ui.Insets.all(if narrow { 4.0 } else { 10.0 })
         shadow_blur: 24.0
         shadow_dy: 12.0
         shadow_alpha: 0.45
@@ -75,7 +91,7 @@ pub fn mechanical_keyboard<Msg>(
         border: .Some(ui.Color.srgb(0xff, 0xff, 0xff, 0.05))
         border_w: 1.0
         radius: 10.0
-        pad: ui.Insets.all(5.0)
+        pad: ui.Insets.all(if narrow { 3.0 } else { 5.0 })
     })
 
     let r0: [str; 16] = ["esc","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","scr","del","lit"]
@@ -86,7 +102,7 @@ pub fn mechanical_keyboard<Msg>(
 
     v.col(key, ui.Box { w: .Hug, h: .Hug, style: chassis_sid }) { mut v =>
         v.col("plate", ui.Box { w: .Hug, h: .Hug, gap: 3.0, style: plate_sid }) { mut v =>
-            v.row("row0", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
+            v.row("row0", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
                 for i in 0..r0.len() {
                     let lbl = r0[i]
                     let is_esc = i == 0u64
@@ -96,7 +112,7 @@ pub fn mechanical_keyboard<Msg>(
                     keycap(mut v, "k0_${i}", lbl, 44.0, kbg, kfg, active_code == lbl, on_key(lbl))
                 }
             }
-            v.row("row1", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
+            v.row("row1", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
                 for i in 0..13u64 {
                     let lbl = r1[i]
                     keycap(mut v, "k1_${i}", lbl, 44.0, light_bg, light_fg, active_code == lbl, on_key(lbl))
@@ -104,7 +120,7 @@ pub fn mechanical_keyboard<Msg>(
                 keycap(mut v, "bksp", "←", 88.0, dark_bg, dark_fg, active_code == "Backspace", on_key("Backspace"))
                 keycap(mut v, "pgup", "pgup", 44.0, dark_bg, dark_fg, active_code == "PageUp", on_key("PageUp"))
             }
-            v.row("row2", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
+            v.row("row2", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
                 keycap(mut v, "tab", "tab", 66.0, dark_bg, dark_fg, active_code == "Tab", on_key("Tab"))
                 for i in 0..r2.len() {
                     let lbl = r2[i]
@@ -113,7 +129,7 @@ pub fn mechanical_keyboard<Msg>(
                 keycap(mut v, "bslash", "\\", 66.0, dark_bg, dark_fg, active_code == "\\", on_key("\\"))
                 keycap(mut v, "pgdn", "pgdn", 44.0, dark_bg, dark_fg, active_code == "PageDown", on_key("PageDown"))
             }
-            v.row("row3", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
+            v.row("row3", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
                 keycap(mut v, "caps", "caps lock", 88.0, dark_bg, dark_fg, active_code == "CapsLock", on_key("CapsLock"))
                 for i in 0..r3.len() {
                     let lbl = r3[i]
@@ -122,7 +138,7 @@ pub fn mechanical_keyboard<Msg>(
                 keycap(mut v, "enter", "return", 88.0, dark_bg, dark_fg, active_code == "Enter", on_key("Enter"))
                 keycap(mut v, "home", "home", 44.0, dark_bg, dark_fg, active_code == "Home", on_key("Home"))
             }
-            v.row("row4", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
+            v.row("row4", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
                 keycap(mut v, "lshift", "shift", 108.0, dark_bg, dark_fg, active_code == "ShiftLeft", on_key("ShiftLeft"))
                 for i in 0..r4.len() {
                     let lbl = r4[i]
@@ -132,7 +148,7 @@ pub fn mechanical_keyboard<Msg>(
                 keycap(mut v, "up", "↑", 44.0, light_bg, light_fg, active_code == "ArrowUp", on_key("ArrowUp"))
                 keycap(mut v, "end", "end", 44.0, dark_bg, dark_fg, active_code == "End", on_key("End"))
             }
-            v.row("row5", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
+            v.row("row5", ui.Box { w: .Hug, h: .Hug, gap: key_gap }) { mut v =>
                 keycap(mut v, "lctrl", "ctrl", 55.0, dark_bg, dark_fg, active_code == "ControlLeft", on_key("ControlLeft"))
                 keycap(mut v, "lalt", "option", 55.0, dark_bg, dark_fg, active_code == "AltLeft", on_key("AltLeft"))
                 keycap(mut v, "lmeta", "⌘", 55.0, dark_bg, dark_fg, active_code == "MetaLeft", on_key("MetaLeft"))

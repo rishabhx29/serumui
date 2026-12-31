@@ -6,8 +6,8 @@ namespace serumui.components
 pub fn particle_scene<Msg>(
     mut v: ui.View<Msg>, key: str, shape: u64, phase: f32, tick: u64, burst: f32, p: serumui.Palette
 ) {
-    let w: f32 = 560.0
-    let h: f32 = 320.0
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 160.0, 560.0) } else { 560.0 }
+    let h: f32 = if w >= 420.0 { 320.0 } else { 260.0 }
     let pal = serumui.particles.palette(p)
     let s = serumui.particles.shape_index(shape)
     let ph = serumui.particles.c01(phase)
@@ -17,7 +17,7 @@ pub fn particle_scene<Msg>(
     let half: u64 = total / 2u64
     let cx = w * 0.5
     let cy = h * 0.50
-    let radius: f32 = 84.0
+    let radius: f32 = std.num.min<f32>(84.0, w * 0.27)
 
     let frame_sid = v.style(ui.Style {
         bg: .Some(ui.Color.mix_srgb(p.sunken, pal.secondary, 0.06))

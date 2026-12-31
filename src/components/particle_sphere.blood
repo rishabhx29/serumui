@@ -3,7 +3,8 @@
 namespace serumui.components
 
 pub fn particle_sphere<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, burst: f32, p: serumui.Palette) {
-    let w: f32 = 300.0
+    // Narrow viewports shrink the frame inside a 16pt gutter.
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 160.0, 300.0) } else { 300.0 }
     let h: f32 = 260.0
     let pal = serumui.particles.palette(p)
     let b = serumui.particles.c01(burst)
@@ -11,7 +12,7 @@ pub fn particle_sphere<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, burst: f32
     let total: u64 = serumui.particles.SOLO_PARTICLES
     let cx = w * 0.5
     let cy = h * 0.5
-    let radius: f32 = 80.0
+    let radius: f32 = 80.0 * (w / 300.0)
     let ph = std.f32.fract(t * 0.22)
 
     let frame_sid = v.style(ui.Style {

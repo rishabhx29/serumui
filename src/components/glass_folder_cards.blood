@@ -3,8 +3,9 @@
 namespace serumui.components
 
 priv fn glass_folder_item<Msg>(
-    mut v: ui.View<Msg>, i: u64, label: str, is_sel: bool, p: serumui.Palette, pick: |u64| -> Msg
+    mut v: ui.View<Msg>, i: u64, label: str, is_sel: bool, fw: f32, p: serumui.Palette, pick: |u64| -> Msg
 ) {
+    let sheet_w: f32 = std.num.min<f32>(56.0, (fw - 14.0) / 3.0)
     let back_c: ui.Color = if i % 2u64 == 0u64 {
         ui.Color.mix_srgb(ui.Color.from_rgb(0x14b8a6u32, 1.0), p.accent, 0.25)
     } else {
@@ -42,7 +43,7 @@ priv fn glass_folder_item<Msg>(
     let fan_top: f32 = if is_sel { 0.0 } else { 26.0 }
     let body_h: f32 = if is_sel { 96.0 } else { 102.0 }
 
-    v.stack("folder${i}", ui.Box { w: .Fixed { pt: 182.0 }, h: .Fixed { pt: 226.0 } }) { mut v =>
+    v.stack("folder${i}", ui.Box { w: .Fixed { pt: fw }, h: .Fixed { pt: 226.0 } }) { mut v =>
         // Back panel + tab silhouette
         v.col("back_layer", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: 0.0, top: 86.0, right: 0.0, bottom: 0.0 } }) { mut v =>
             v.decorative()
@@ -61,18 +62,18 @@ priv fn glass_folder_item<Msg>(
                 v.decorative()
                 v.row("fan_row", ui.Box { w: .Fill, h: .Fixed { pt: 86.0 }, gap: 2.0 }) { mut v =>
                     v.decorative()
-                    v.col("f0", ui.Box { w: .Fixed { pt: 56.0 }, h: .Fixed { pt: 84.0 } }) { mut v =>
+                    v.col("f0", ui.Box { w: .Fixed { pt: sheet_w }, h: .Fixed { pt: 84.0 } }) { mut v =>
                         v.spacer("lift0", .Fill, .Fixed { pt: 10.0 })
                         v.rect("s0", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(p.raised), border: .Some(p.border), border_w: 1.0, radius: 8.0, animate: true }) })
                         v.decorative()
                     }
-                    v.col("f1", ui.Box { w: .Fixed { pt: 56.0 }, h: .Fixed { pt: 84.0 } }) { mut v =>
+                    v.col("f1", ui.Box { w: .Fixed { pt: sheet_w }, h: .Fixed { pt: 84.0 } }) { mut v =>
                         v.rect("s1_top", ui.Box { w: .Fill, h: .Fixed { pt: 30.0 }, style: v.style(ui.Style { bg: .Some(p.accent.with_alpha(0.65)), corners: .Rounded, radius: 6.0 }) })
                         v.decorative()
                         v.rect("s1", ui.Box { w: .Fill, h: .Fixed { pt: 46.0 }, style: v.style(ui.Style { bg: .Some(p.overlay), border: .Some(p.accent.with_alpha(0.5)), border_w: 1.0, radius: 8.0, animate: true }) })
                         v.decorative()
                     }
-                    v.col("f2", ui.Box { w: .Fixed { pt: 56.0 }, h: .Fixed { pt: 84.0 } }) { mut v =>
+                    v.col("f2", ui.Box { w: .Fixed { pt: sheet_w }, h: .Fixed { pt: 84.0 } }) { mut v =>
                         v.spacer("lift2", .Fill, .Fixed { pt: 12.0 })
                         v.rect("s2", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(p.raised), border: .Some(p.border), border_w: 1.0, radius: 8.0, animate: true }) })
                         v.decorative()
@@ -113,9 +114,25 @@ pub fn glass_folder_cards<Msg>(
         return
     }
     let sel = active % count
-    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 262.0 }, gap: 24.0, style: desk_sid, align: .End }) { mut v =>
-        for i in 0..count {
-            glass_folder_item(mut v, i, labels[i], i == sel, p, pick)
+    // Three folders side by side while each keeps 150pt, otherwise stacked.
+    let avail: f32 = if v.width() > 32.0 { v.width() - 32.0 } else { 0.0 }
+    let n_f = count.to_f32()
+    let side_by_side = avail == 0.0 || avail >= 36.0 + n_f * 150.0 + (n_f - 1.0) * 16.0
+    let gap: f32 = if avail == 0.0 || avail >= 36.0 + n_f * 182.0 + (n_f - 1.0) * 24.0 { 24.0 } else { 16.0 }
+    let share: f32 = if avail == 0.0 { 182.0 } else { (avail - 36.0 - (n_f - 1.0) * gap) / n_f }
+    if side_by_side {
+        let fw: f32 = std.num.min<f32>(182.0, share)
+        v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 262.0 }, gap: gap, style: desk_sid, align: .End }) { mut v =>
+            for i in 0..count {
+                glass_folder_item(mut v, i, labels[i], i == sel, fw, p, pick)
+            }
+        }
+    } else {
+        let fw: f32 = std.num.clamp<f32>(avail - 36.0, 120.0, 182.0)
+        v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 16.0, style: desk_sid, align: .Center }) { mut v =>
+            for i in 0..count {
+                glass_folder_item(mut v, i, labels[i], i == sel, fw, p, pick)
+            }
         }
     }
 }

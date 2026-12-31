@@ -1,4 +1,4 @@
-// Two-column bento grid with up to eight clickable cells and accent spotlights.
+// Two-column (one column below 420pt) bento grid with up to eight clickable cells and accent spotlights.
 namespace serumui.components
 
 pub fn bento_grid<Msg>(
@@ -8,12 +8,14 @@ pub fn bento_grid<Msg>(
     let count = std.num.min(titles.len(), 8u64)
     if count == 0u64 { return }
 
+    let cols: u64 = if v.width() > 0.0 && v.width() - 32.0 < 420.0 { 1u64 } else { 2u64 }
+
     v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
-        for r in 0..4u64 {
-            let first = r * 2u64
+        for r in 0..8u64 {
+            let first = r * cols
             if first < count {
                 v.row("row${r}", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
-                    for c in 0..2u64 {
+                    for c in 0..cols {
                         let i = first + c
                         if i < count {
                             let is_acc: bool = if i < accented.len() { accented[i] } else { false }

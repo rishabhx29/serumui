@@ -1,6 +1,6 @@
 # SerumUI
 
-> SerumUI is a Blood-themed, copy-paste UI component library and registry for the Blood programming language (v0.0.26), built on `pkg/ui` and `ui.kit`. It follows the shadcn/ui copy-paste ownership model: no runtime package to import, components are plain Blood functions over `ui.View<Msg>` that you copy into your project and own. Includes 77 components, six Blood-family theme packs, a live web showcase (https://serumui.pages.dev), a native gallery app (`serum.gallery.main`), headless interaction tests, and an agent-ready registry (`llms.txt`, `registry.json`, `openapi.json`, `registry/add.py`).
+> SerumUI is a Blood-themed, copy-paste UI component library and registry for the Blood programming language (v0.0.28), built on `pkg/ui` and `ui.kit`. It follows the shadcn/ui copy-paste ownership model: no runtime package to import, components are plain Blood functions over `ui.View<Msg>` that you copy into your project and own. Includes 78 components, six Blood-family theme packs, a live web showcase (https://serumui.pages.dev), a native gallery app (`serum.gallery.main`), headless interaction tests, and an agent-ready registry (`llms.txt`, `registry.json`, `openapi.json`, `registry/add.py`).
 
 ## Install
 
@@ -32,7 +32,7 @@ OpenAPI: `https://serumui.pages.dev/registry/openapi.json`
 Manifest pattern: `https://serumui.pages.dev/registry/r/{name}.json`
 Raw GitHub mirror: `https://raw.githubusercontent.com/rishabhx29/serumui/main/registry.json`
 
-> **Agents:** Fetch `https://serumui.pages.dev/llms-full.txt` first for exact source-derived `pub fn` signatures, a complete working `main.blood` starter, and Blood `v0.0.26` rules before writing code.
+> **Agents:** Fetch `https://serumui.pages.dev/llms-full.txt` first for exact source-derived `pub fn` signatures, a complete working `main.blood` starter, and Blood `v0.0.28` rules before writing code.
 
 Quick copy-paste install via Python (no extra deps):
 
@@ -42,7 +42,7 @@ python3 registry/add.py --registry https://serumui.pages.dev --out ./src button 
 
 Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `files`, `requires`, `inspiredBy`, `bloodFit` (`D` = maps directly to `pkg/ui`, `A` = adapted via `v.canvas` or springs), and `description`.
 
-## Components (77)
+## Components (78)
 
 ### Keyboard
 - `mechanical_keyboard`: Sculpted 75% mechanical keyboard with Crimson, Classic, Dolch, and Scarlet colorways, chamfered keycaps, press travel, and `on_key` callback.
@@ -89,7 +89,8 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 - `pulse_rings`: Concentric expanding accent rings driven by a tick counter.
 
 ### Data
-- `data_table`: Compact grid with headers, rows and a selection callback.
+- `plain_grid`: Compact presentation grid with headers, rows and a selection callback.
+- `data_grid`: Controlled typed grid with search, compound typed filters, stable sorting, pagination, selection, basic editing, column resize/reorder/visibility, CSV export, and responsive scrolling.
 - `stat_card`: KPI card with headline value, delta and positive/negative tone.
 - `sparkline`: Compact `v.canvas` chart for a float series.
 

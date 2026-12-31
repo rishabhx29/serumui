@@ -14,7 +14,7 @@ window.SERUM = {
     { id: "surfaces", label: "Surfaces",     items: ["card","spotlight_card","glow_border","bento_grid","tilt_card","cards_block","comet_card","draggable_card","magic_card","glass_folder_cards","folder_stack","border_beam"] },
     { id: "nav",      label: "Navigation",   items: ["tabs","stepper","command_palette","floating_dock","spotlight_navbar","animated_accordion","file_tree","highlight_grid","hover_reveal_list","circle_menu"] },
     { id: "feedback", label: "Feedback",     items: ["toast","sheet","kinetic_loader","toast_stack","pulse_rings","empty_state"] },
-    { id: "data",     label: "Data",         items: ["data_table","stat_card","sparkline"] },
+    { id: "data",     label: "Data",         items: ["plain_grid","data_grid","stat_card","sparkline"] },
     { id: "inputs",   label: "Inputs & AI",  items: ["switch_toggle","ai_composer","slide_to_confirm","text_editor","markdown_editor"] },
     { id: "blocks",   label: "Blocks",       items: ["footer_four_grids","collapsible_sidebar","widget_grid","calendar_grid","terminal_window"] },
     { id: "keyboard", label: "Keyboard",     items: ["mechanical_keyboard"] }
@@ -198,17 +198,32 @@ window.SERUM = {
       ],
       usage: "serumui.components.sheet(mut v, \"sheet\", \"Documentation\", p, |mut v| {\n    v.text(\"body\", \"Ready to ship.\")\n}, .CloseSheet)"
     },
-    data_table: {
-      title: "Data table", file: "src/components/datatable.blood", category: "Data", fit: "D",
-      description: "Hairline header and clickable rows over Vec<Vec<str>>, with crimson left accent on selection and bounds clamping.",
-      signature: "pub fn data_table<Msg>(mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64, p: serumui.Palette, pick: |u64| -> Msg)",
+    plain_grid: {
+      title: "PlainGrid", file: "src/components/plain_grid.blood", category: "Data", fit: "D",
+      description: "Hairline header and clickable rows over Vec<Vec<str>>, with crimson left accent on selection and bounds clamping. The `data_table` API remains as a compatibility alias.",
+      signature: "pub fn plain_grid<Msg>(mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64, p: serumui.Palette, pick: |u64| -> Msg)",
       props: [
         ["headers", "[str]", "Column names"],
         ["rows", "Vec<Vec<str>>", "Row data"],
         ["selected", "u64", "Clamped selected row"],
         ["pick", "closure", "Maps clicked row index to Msg"]
       ],
-      usage: "serumui.components.data_table(\n    mut v, \"tbl\", headers, rows, s.selected, p, .Pick\n)"
+      usage: "serumui.components.plain_grid(\n    mut v, \"tbl\", headers, rows, s.selected, p, .Pick\n)"
+    },
+    data_grid: {
+      title: "DataGrid", file: "src/components/data_grid.blood", category: "Data", fit: "D",
+      description: "Controlled typed data grid with responsive wide/narrow layout, search, compound typed filters, stable sorting, pagination, selection, basic editing, column/row resize with keyboard paths, reorder/visibility, and CSV export.",
+      signature: "pub fn data_grid<Msg>(mut v: ui.View<Msg>, key: str, columns: [DataGridColumn], rows: Vec<DataGridRow>, state: DataGridState, p: serumui.Palette, on_action: |DataGridAction| -> Msg)",
+      props: [
+        ["v", "ui.View<Msg>", "Mutable borrowed view from the caller"],
+        ["key", "str", "Stable component scope key"],
+        ["columns", "[DataGridColumn]", "Stable IDs, labels, width and interaction capabilities"],
+        ["rows", "Vec<DataGridRow>", "Typed cells with stable row IDs"],
+        ["state", "DataGridState", "Caller-owned sort, typed filter, page, layout, selection and edit state"],
+        ["p", "serumui.Palette", "Active SerumUI palette"],
+        ["on_action", "|DataGridAction| -> Msg", "Maps each emitted action into the host message type"]
+      ],
+      usage: "@derive(Eq) enum Msg { Grid(DataGridAction) }\n\nstruct State {\n    rows: Vec<DataGridRow> = []\n    grid: DataGridState = DataGridState {}\n}\n\nfn grid_columns() -> [DataGridColumn] { [\n    DataGridColumn { id: \"name\", label: \"Record\", editable: true }\n    DataGridColumn { id: \"score\", label: \"Score\", format: .Plain }\n] }\n\nfn draw_grid(state: State, mut v: ui.View<Msg>, p: serumui.Palette) {\n    serumui.components.data_grid(\n        mut v, \"records\", grid_columns(), state.rows, state.grid, p,\n        |action| .Grid(action.clone())\n    )\n}\n\nfn update_grid(mut state: State, move action: DataGridAction) {\n    if action is .CommitEdit {\n        for row in mut state.rows {\n            if row.id == state.grid.edit_row {\n                let column = grid_columns()[state.grid.edit_column]\n                if data_grid_edit_value(column, row.cells[state.grid.edit_column], state.grid.edit_text) is .Some(value) {\n                    row.cells[state.grid.edit_column] = value\n                }\n                break\n            }\n        }\n    }\n    state.grid = data_grid_apply(\n        state.grid, action, state.rows, grid_columns()\n    )\n}"
     },
     stat_card: {
       title: "Stat card", file: "src/components/statcard.blood", category: "Data", fit: "D",
@@ -643,7 +658,7 @@ window.SERUM = {
     },
     text_editor: {
       title: "Text editor", file: "src/components/text_editor.blood", category: "Inputs & AI", fit: "D",
-      description: "Multiline native text editor built directly on Blood v0.0.26 ui.SharedDocument and View.editor_in_styled, with header chrome, mono/text mode, read-only badge and UTF-8 line/char stats.",
+      description: "Multiline native text editor built directly on Blood v0.0.28 ui.SharedDocument and View.editor_in_styled, with header chrome, mono/text mode, read-only badge and UTF-8 line/char stats.",
       signature: "pub fn text_editor<Msg>(mut v: ui.View<Msg>, key: str, label: str, doc: ui.SharedDocument, owner: ui.authority.Owner, text: str, cfg: TextEditorConfig, p: serumui.Palette)",
       props: [
         ["doc, owner", "SharedDocument, Owner", "Authoritative document and mounted pane owner from pkg/ui/editor.blood"],

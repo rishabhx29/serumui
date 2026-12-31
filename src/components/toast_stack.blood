@@ -38,7 +38,7 @@ pub fn toast_stack<Msg>(mut v: ui.View<Msg>, key: str, titles: [str], p: serumui
             v.col("layer${i}", ui.Box { w: .Fill, h: .Hug }) { mut v =>
                 v.decorative()
                 v.spacer("drop", .Fill, .Fixed { pt: dy })
-                v.row("card", ui.Box { style: card_sid, w: .Fill, h: .Fixed { pt: 44.0 }, gap: 10.0, align: .Center }) { mut v =>
+                v.row("card", ui.Box { style: card_sid, w: .Fill, h: .Hug, min_h: 44.0, gap: 10.0, align: .Center }) { mut v =>
                     v.decorative()
                     v.rect("dot", ui.Box { style: dot_sid, w: .Fixed { pt: 8.0 }, h: .Fixed { pt: 8.0 } })
                     v.decorative()

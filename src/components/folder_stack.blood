@@ -51,15 +51,17 @@ pub fn folder_stack<Msg>(
         color: .Some(ui.Color.from_rgb(0x6b4414u32, 1.0))
     })
 
+    // Scale the whole composition down when the viewport is narrower than 392pt.
+    let s: f32 = if v.width() > 32.0 { std.num.clamp<f32>((v.width() - 32.0) / 360.0, 0.6, 1.0) } else { 1.0 }
     let spacing: f32 = if n <= 3u64 { 88.0 } else { 66.0 }
     let span: f32 = (n - 1u64).to_f32() * spacing + 104.0
     let start_x: f32 = (360.0 - span) / 2.0
 
-    v.stack(key, ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: 286.0 } }) { mut v =>
+    v.stack(key, ui.Box { w: .Fixed { pt: 360.0 * s }, h: .Fixed { pt: 286.0 * s } }) { mut v =>
         // Layer 1: manila back panel + tab
-        v.col("back_layer", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: 30.0, top: 86.0, right: 30.0, bottom: 40.0 } }) { mut v =>
-            v.row("tab_row", ui.Box { w: .Fill, h: .Fixed { pt: 15.0 } }) { mut v =>
-                v.rect("tab", ui.Box { w: .Fixed { pt: 96.0 }, h: .Fill, style: tab_sid })
+        v.col("back_layer", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: 30.0 * s, top: 86.0 * s, right: 30.0 * s, bottom: 40.0 * s } }) { mut v =>
+            v.row("tab_row", ui.Box { w: .Fill, h: .Fixed { pt: 15.0 * s } }) { mut v =>
+                v.rect("tab", ui.Box { w: .Fixed { pt: 96.0 * s }, h: .Fill, style: tab_sid })
                 v.decorative()
                 v.spacer("trest", .Fill, .Fill)
             }
@@ -68,10 +70,10 @@ pub fn folder_stack<Msg>(
         }
         // Layer 2: inner papers peeking
         v.col("papers_layer", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-            v.spacer("ptop", .Fill, .Fixed { pt: 94.0 })
-            v.row("prow", ui.Box { w: .Fill, h: .Fixed { pt: 34.0 } }) { mut v =>
-                v.spacer("plead", .Fill, .Fixed { pt: 44.0 })
-                v.rect("paper1", ui.Box { w: .Fixed { pt: 268.0 }, h: .Fill, style: paper_sid })
+            v.spacer("ptop", .Fill, .Fixed { pt: 94.0 * s })
+            v.row("prow", ui.Box { w: .Fill, h: .Fixed { pt: 34.0 * s } }) { mut v =>
+                v.spacer("plead", .Fill, .Fixed { pt: 44.0 * s })
+                v.rect("paper1", ui.Box { w: .Fixed { pt: 268.0 * s }, h: .Fill, style: paper_sid })
                 v.decorative()
                 v.spacer("ptail", .Fill, .Fill)
             }
@@ -85,7 +87,7 @@ pub fn folder_stack<Msg>(
             } else {
                 64.0 + stagger
             }
-            let left_x = std.num.clamp<f32>(start_x + i.to_f32() * spacing, 8.0, 248.0)
+            let left_x = std.num.clamp<f32>(start_x + i.to_f32() * spacing, 8.0, 248.0) * s
             let card_sid = v.style(ui.Style {
                 bg: .Some(ui.Color.from_rgb(0xffffffu32, 1.0))
                 border: .Some(if is_sel { p.accent } else { ui.Color.from_rgb(0xe5e1d8u32, 1.0) })
@@ -115,14 +117,14 @@ pub fn folder_stack<Msg>(
                 radius: 5.0
             })
             v.col("card_pos${i}", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-                v.spacer("ctop", .Fill, .Fixed { pt: top_y })
-                v.row("crow", ui.Box { w: .Fill, h: .Fixed { pt: 112.0 } }) { mut v =>
+                v.spacer("ctop", .Fill, .Fixed { pt: top_y * s })
+                v.row("crow", ui.Box { w: .Fill, h: .Fixed { pt: 112.0 * s } }) { mut v =>
                     v.spacer("clead", .Fill, .Fixed { pt: left_x })
-                    v.col("card${i}", ui.Box { w: .Fixed { pt: 104.0 }, h: .Fixed { pt: 110.0 }, style: card_sid, gap: 5.0 }) { mut v =>
-                        v.rect("art", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, style: art_sid })
+                    v.col("card${i}", ui.Box { w: .Fixed { pt: 104.0 * s }, h: .Fixed { pt: 110.0 * s }, style: card_sid, gap: 5.0 * s }) { mut v =>
+                        v.rect("art", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 * s }, style: art_sid })
                         v.decorative()
                         if has_labels {
-                            v.button_box("pick", plabel, .Fill, .Fixed { pt: 22.0 }, ptxt_sid, pick(i))
+                            v.button_box("pick", plabel, .Fill, .Fixed { pt: std.num.max<f32>(22.0, 22.0 * s) }, ptxt_sid, pick(i))
                         } else {
                             v.text_box("plabel", plabel, .Fill, .Fixed { pt: 22.0 }, ptxt_sid)
                         }
@@ -133,10 +135,10 @@ pub fn folder_stack<Msg>(
         }
         // Layer 4: front manila panel overlapping lower card portion
         v.col("front_layer", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-            v.spacer("ftop", .Fill, .Fixed { pt: 136.0 })
-            v.row("frow", ui.Box { w: .Fill, h: .Fixed { pt: 112.0 } }) { mut v =>
-                v.spacer("flead", .Fill, .Fixed { pt: 30.0 })
-                v.col("front_panel", ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 110.0 }, style: front_sid, gap: 4.0 }) { mut v =>
+            v.spacer("ftop", .Fill, .Fixed { pt: 136.0 * s })
+            v.row("frow", ui.Box { w: .Fill, h: .Fixed { pt: 112.0 * s } }) { mut v =>
+                v.spacer("flead", .Fill, .Fixed { pt: 30.0 * s })
+                v.col("front_panel", ui.Box { w: .Fixed { pt: 300.0 * s }, h: .Fixed { pt: 110.0 * s }, style: front_sid, gap: 4.0 }) { mut v =>
                     v.text("brand", "Branding", fname_sid)
                     v.text("meta", "${n} projects · 3d folder", fmeta_sid)
                 }

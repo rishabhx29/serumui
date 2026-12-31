@@ -8,7 +8,7 @@ priv fn magic_clamp01(x: f32) -> f32 {
 pub fn magic_card<Msg>(mut v: ui.View<Msg>, key: str, title: str, glow_x: f32, glow_y: f32, p: serumui.Palette, body: |mut ui.View<Msg>| -> ()) {
     let gx = magic_clamp01(glow_x)
     let gy = magic_clamp01(glow_y)
-    let card_w: f32 = 304.0
+    let card_w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 180.0, 304.0) } else { 304.0 }
     let card_h: f32 = 196.0
     let purple = ui.Color.from_rgb(0x9e7affu32, 1.0)
     let pink = ui.Color.from_rgb(0xfe8bbbu32, 1.0)

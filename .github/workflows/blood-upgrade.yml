@@ -1,0 +1,257 @@
+name: Blood Upgrade
+
+on:
+  schedule:
+    # Daily check for a new Blood release (06:17 UTC).
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      to:
+        description: "Target Blood version (X.Y.Z or latest)"
+        default: latest
+      agent_fix:
+        description: "Use the automated coding-agent repair loop if deterministic migration fails"
+        type: boolean
+        default: true
+  repository_dispatch:
+    types: [blood-release]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: blood-upgrade
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    env:
+      TARGET_INPUT: ${{ github.event.inputs.to || 'latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.UPGRADE_PAT || secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check latest Blood release
+        id: target
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/blood_upgrade.py --check --to "$TARGET_INPUT"
+          cat "$GITHUB_OUTPUT"
+
+      - name: Stop when already current
+        if: steps.target.outputs.update != 'true'
+        run: echo "Already on Blood v${{ steps.target.outputs.current }}."
+
+      - name: Install Blood v${{ steps.target.outputs.target }}
+        if: steps.target.outputs.update == 'true'
+        uses: ./.github/actions/install-blood
+        with:
+          version: ${{ steps.target.outputs.target }}
+
+      - name: Install Clang and Linux UI build dependencies
+        if: steps.target.outputs.update == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang \
+            libwayland-dev libxkbcommon-dev libxcb1-dev libx11-dev \
+            libfreetype-dev libharfbuzz-dev libfontconfig-dev libvulkan-dev
+
+      - name: Deterministic upgrade (lockfile, migrations, docs, check, test)
+        id: upgrade
+        if: steps.target.outputs.update == 'true'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/blood_upgrade.py \
+            --to "${{ steps.target.outputs.target }}" \
+            --blood "$(command -v blood)" 2>&1 | tee "$RUNNER_TEMP/upgrade.log"
+          exit "${PIPESTATUS[0]}"
+
+      - name: Agent repair loop
+        id: agent
+        if: steps.target.outputs.update == 'true' && steps.upgrade.outcome == 'failure' && (github.event_name != 'workflow_dispatch' || inputs.agent_fix)
+        continue-on-error: true
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          UPGRADE_MODEL: ${{ vars.BLOOD_UPGRADE_MODEL }}
+          TARGET: ${{ steps.target.outputs.target }}
+          CURRENT: ${{ steps.target.outputs.current }}
+        run: |
+          set -uo pipefail
+          if [ -z "${OPENCODE_API_KEY}${ANTHROPIC_API_KEY}${OPENAI_API_KEY}" ] && [ -z "${UPGRADE_MODEL}" ]; then
+            echo "::warning::No agent API key secret configured (OPENCODE_API_KEY / ANTHROPIC_API_KEY / OPENAI_API_KEY); skipping agent repair."
+            echo "repaired=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          base="https://github.com/anomalyco/blood/releases/download/v${TARGET}"
+          curl -fsSL --retry 8 --retry-all-errors -o "$RUNNER_TEMP/UPGRADE.md" "$base/UPGRADE.md" || true
+          curl -fsSL --retry 8 --retry-all-errors -o "$RUNNER_TEMP/api-diff.txt" "$base/api-diff.txt" || true
+
+          npm install -g opencode-ai
+
+          cat > "$RUNNER_TEMP/agent-prompt.md" <<'EOF'
+          SerumUI is being ported from Blood v@CURRENT@ to Blood v@TARGET@.
+          The deterministic upgrade (scripts/blood_upgrade.py: blood pkg update, blood rewrite, docs sync, blood check, blood test) failed.
+          Read these files before editing:
+          - @RUNNER_TEMP@/UPGRADE.md (official agent-facing migration sheet)
+          - @RUNNER_TEMP@/api-diff.txt (exact removed/changed/added public symbols)
+          - @RUNNER_TEMP@/upgrade.log (deterministic run output and compiler errors)
+          - docs/UPGRADING.md (repo upgrade automation and rules)
+
+          Port every SerumUI source file to the new Blood / pkg/ui APIs:
+          1. Fix all compile errors in src/, src/components/, gallery/, templates/particle-hero/ and scripts/.
+          2. Keep SerumUI public component signatures stable (CONTRACT.md and llms-full.txt) unless an upstream Blood API change makes that impossible; if you must change a signature, update CONTRACT docs, registry manifests, gallery/template call sites, and regenerate llms-full.txt.
+          3. Never edit package.lock by hand. Use `blood pkg update` or `blood pkg lock`.
+          4. Finish by running:
+             python3 scripts/build_llms.py
+             python3 scripts/blood_upgrade.py --verify-only --to @TARGET@ --blood "@BLOOD_BIN@"
+             and make it exit 0 (blood check, blood check gallery, blood check templates/particle-hero, blood test, llms-full.txt sync, lock/registry version).
+          5. Also run `blood lint` and clean up new lint errors you introduced.
+          Do not stop while any compiler error or failing test remains.
+          EOF
+          sed -i \
+            -e "s|@CURRENT@|${CURRENT}|g" \
+            -e "s|@TARGET@|${TARGET}|g" \
+            -e "s|@RUNNER_TEMP@|${RUNNER_TEMP}|g" \
+            -e "s|@BLOOD_BIN@|$(command -v blood)|g" \
+            "$RUNNER_TEMP/agent-prompt.md"
+
+          model_args=()
+          if [ -n "${UPGRADE_MODEL}" ]; then
+            model_args=(--model "${UPGRADE_MODEL}")
+          fi
+
+          for attempt in 1 2 3; do
+            echo "::group::Agent repair attempt $attempt"
+            opencode run --auto "${model_args[@]}" "$(cat "$RUNNER_TEMP/agent-prompt.md")" || true
+            echo "::endgroup::"
+            python3 scripts/build_llms.py >> "$RUNNER_TEMP/verify-${attempt}.log" 2>&1 || true
+            if python3 scripts/blood_upgrade.py --verify-only --to "$TARGET" --blood "$(command -v blood)" >> "$RUNNER_TEMP/verify-${attempt}.log" 2>&1; then
+              echo "Agent repair succeeded on attempt $attempt"
+              echo "repaired=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/verify-${attempt}.log" >> "$RUNNER_TEMP/upgrade.log" || true
+          done
+          echo "repaired=false" >> "$GITHUB_OUTPUT"
+          exit 1
+
+      - name: Upload upgrade logs
+        if: (!cancelled()) && steps.target.outputs.update == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: blood-upgrade-v${{ steps.target.outputs.target }}
+          path: |
+            ${{ runner.temp }}/upgrade.log
+            ${{ runner.temp }}/verify-*.log
+            ${{ runner.temp }}/UPGRADE.md
+            ${{ runner.temp }}/api-diff.txt
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Commit, open PR, and auto-merge when verified
+        if: (!cancelled()) && steps.target.outputs.update == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.UPGRADE_PAT || secrets.GITHUB_TOKEN }}
+          TARGET: ${{ steps.target.outputs.target }}
+          CURRENT: ${{ steps.target.outputs.current }}
+          UPGRADE_OUTCOME: ${{ steps.upgrade.outcome }}
+          REPAIRED: ${{ steps.agent.outputs.repaired }}
+        run: |
+          set -uo pipefail
+          green=false
+          if [ "$UPGRADE_OUTCOME" = "success" ] || [ "$REPAIRED" = "true" ]; then
+            green=true
+          fi
+
+          if git diff --quiet && [ -z "$(git status --porcelain)" ]; then
+            echo "No file changes were produced by the upgrade."
+            if [ "$green" != "true" ]; then
+              gh issue create \
+                --title "Blood v${TARGET} upgrade failed before changing files" \
+                --body "The automated upgrade to Blood v${TARGET} failed before producing changes. Logs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+              exit 1
+            fi
+            exit 0
+          fi
+
+          git config user.name "blood-upgrade[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="chore/blood-v${TARGET}"
+          git checkout -B "$branch"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No staged changes."
+            exit 0
+          fi
+          git commit -m "chore: port SerumUI to Blood v${TARGET}"
+          git fetch origin "$branch" || true
+          git push --force-with-lease origin "$branch"
+
+          status_line="Automated port from Blood v${CURRENT} to v${TARGET}."
+          if [ "$green" = "true" ]; then
+            status_line="${status_line} Deterministic/agent verification: **passed** (blood check, blood test, llms sync)."
+          else
+            status_line="${status_line} Verification: **failed** - needs follow-up. See run logs artifact and comments below."
+          fi
+          cat > "$RUNNER_TEMP/pr-body.md" <<EOF
+          ${status_line}
+
+          This PR was produced by the [Blood Upgrade workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+
+          ## What changed
+          - \`package.lock\` updated to Blood \`v${TARGET}\` via \`blood pkg update\`
+          - Bundled Blood migrations applied via \`blood rewrite --to ${TARGET} --from ${CURRENT} --apply\`
+          - Docs, registry, gallery, template, site, and generated \`llms-full.txt\` synced to \`v${TARGET}\`
+          - Verified with \`blood check\`, \`blood test\`, and \`scripts/build_llms.py --check\`
+
+          ## Upgrade notes
+          See the [v${TARGET} UPGRADE.md](https://github.com/anomalyco/blood/releases/download/v${TARGET}/UPGRADE.md) and the workflow logs artifact for full compiler/test output.
+          EOF
+
+          pr_number=""
+          if gh pr list --head "$branch" --json number --jq 'length' | grep -q '^[1-9]'; then
+            pr_number="$(gh pr list --head "$branch" --json number --jq '.[0].number')"
+            gh pr edit "$pr_number" --body-file "$RUNNER_TEMP/pr-body.md" >/dev/null
+            if [ "$green" = "true" ]; then
+              gh pr ready "$pr_number" || true
+            else
+              gh pr ready --undo "$pr_number" || true
+            fi
+          else
+            if [ "$green" = "true" ]; then
+              pr_url="$(gh pr create --base main --head "$branch" --title "chore: port SerumUI to Blood v${TARGET}" --body-file "$RUNNER_TEMP/pr-body.md" || true)"
+            else
+              pr_url="$(gh pr create --draft --base main --head "$branch" --title "chore: port SerumUI to Blood v${TARGET} (needs fixes)" --body-file "$RUNNER_TEMP/pr-body.md" || true)"
+            fi
+            pr_number="$(printf '%s\n' "$pr_url" | grep -oE '[0-9]+$' || true)"
+          fi
+
+          if [ "$green" = "true" ]; then
+            # Merge immediately when allowed; otherwise enable auto-merge once required checks pass.
+            gh pr merge "$branch" --squash --delete-branch \
+              || gh pr merge "$branch" --auto --squash --delete-branch \
+              || echo "::warning::Could not merge automatically; check repo auto-merge/branch protection settings."
+          else
+            gh issue create \
+              --title "Blood v${TARGET} automated port needs attention" \
+              --body "The Blood Upgrade workflow created/updated draft PR #${pr_number:-?} (branch \`${branch}\`) but verification still fails. See logs artifact \`blood-upgrade-v${TARGET}\` in ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}." \
+              || true
+            exit 1
+          fi

@@ -3,12 +3,12 @@
   "namespace": "serumui.components",
   "category": "data",
   "files": [
-    "src/components/datatable.blood"
+    "src/components/plain_grid.blood"
   ],
   "requires": [
     "ui",
     "motion"
   ],
   "bloodFit": "D",
-  "description": "Compact data grid with headers, rows and a selection callback over stable keys."
+  "description": "Compatibility alias for the plain grid with headers, rows and a selection callback over stable keys."
 }

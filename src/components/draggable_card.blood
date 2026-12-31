@@ -63,7 +63,7 @@ pub fn draggable_card<Msg>(
 ) {
     let rx: f32 = if std.f32.is_finite(dx) { dx } else { 0.0 }
     let ry: f32 = if std.f32.is_finite(dy) { dy } else { 0.0 }
-    let arena_w: f32 = 340.0
+    let arena_w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 180.0, 340.0) } else { 340.0 }
     let arena_h: f32 = 250.0
     let card_w: f32 = 148.0
     let card_h: f32 = 172.0

@@ -3,11 +3,12 @@ namespace serumui.components
 
 pub fn spotlight_navbar<Msg>(mut v: ui.View<Msg>, key: str, brand: str, labels: [str], active: u64, width: f32, p: serumui.Palette, pick: |u64| -> Msg) {
     if labels.len() == 0u64 { return }
-    let w: f32 = if std.f32.is_finite(width) { std.num.max<f32>(4.0, width) } else { 4.0 }
+    let w_req: f32 = if std.f32.is_finite(width) { std.num.max<f32>(4.0, width) } else { 4.0 }
+    let w: f32 = if v.width() > 32.0 { std.num.min<f32>(w_req, v.width() - 32.0) } else { w_req }
     let count = labels.len()
     let sel = std.num.min(active, count - 1u64)
     let brand_w: f32 = std.num.min<f32>(140.0, w * 0.32)
-    let nav_w: f32 = std.num.max<f32>(4.0, w - brand_w - 12.0)
+    let nav_w: f32 = std.num.max<f32>(4.0, w - brand_w - 12.0 - 20.0)
     let item_w: f32 = nav_w / count.to_f32()
     let shell_sid = v.style(ui.Style {
         bg: .Some(p.surface)

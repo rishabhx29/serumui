@@ -18,15 +18,7 @@ priv fn ff_default_link(g: u64, k: u64) -> str {
     }
 }
 
-pub fn footer_four_grids<Msg>(
-    mut v: ui.View<Msg>, key: str, brand: str, groups: [str], links: [str], p: serumui.Palette
-) {
-    let group_count = std.num.min(groups.len(), 4u64)
-    let footer_sid = v.style(ui.Style {
-        bg: .Some(p.sunken.with_alpha(0.35))
-        pad: ui.Insets.all(16.0)
-        radius: 12.0
-    })
+priv fn ff_brand<Msg>(mut v: ui.View<Msg>, brand: str, w: ui.Sizing, p: serumui.Palette) {
     let brand_sid = v.style(ui.Style {
         font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD)
         color: .Some(p.text)
@@ -35,6 +27,21 @@ pub fn footer_four_grids<Msg>(
         font: ui.Font.sized(10.5, ui.FACE_REGULAR)
         color: .Some(p.muted)
     })
+    v.col("brand", ui.Box { w: w, h: .Hug, gap: 10.0 }) { mut v =>
+        v.row("logo_row", ui.Box { w: .Hug, h: .Hug, gap: 9.0, align: .Center }) { mut v =>
+            v.rect("logo_mark", ui.Box {
+                w: .Fixed { pt: 24.0 }
+                h: .Fixed { pt: 24.0 }
+                style: v.style(ui.Style { bg: .Some(p.accent), radius: 7.0 })
+            })
+            v.text("wordmark", if brand != "" { brand } else { "Serum" }, brand_sid)
+        }
+        v.text("tagline", "Precision native interfaces for the Blood language. Crafted with ownership and zero GC.", tag_sid)
+    }
+}
+
+priv fn ff_links<Msg>(mut v: ui.View<Msg>, groups: [str], links: [str], per_row: u64, p: serumui.Palette) {
+    let group_count = std.num.min(groups.len(), 4u64)
     let head_sid = v.style(ui.Style {
         font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD)
         color: .Some(p.text)
@@ -46,6 +53,35 @@ pub fn footer_four_grids<Msg>(
         animate: true
         pad: ui.Insets.xy(0.0, 2.0)
     })
+    for r in 0..(4u64 / per_row) {
+        v.row("cols${r}", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Start }) { mut v =>
+            for j in 0..per_row {
+                let g = r * per_row + j
+                v.col("g${g}", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                    let heading = if g < group_count { groups[g] } else { ff_default_heading(g) }
+                    v.text("heading", heading, head_sid)
+                    for k in 0..4u64 {
+                        let li = g + k * 4u64
+                        if links.len() > 0u64 {
+                            if li < links.len() {
+                                if links[li] != "" {
+                                    v.text("link${k}", links[li], link_sid)
+                                }
+                            }
+                        } else {
+                            let dl = ff_default_link(g, k)
+                            if dl != "" {
+                                v.text("def${k}", dl, link_sid)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn ff_bottom_items<Msg>(mut v: ui.View<Msg>, p: serumui.Palette) {
     let copy_sid = v.style(ui.Style {
         font: ui.Font.sized(10.5, ui.FACE_REGULAR)
         color: .Some(p.faint)
@@ -61,53 +97,49 @@ pub fn footer_four_grids<Msg>(
         bg: .Some(p.ok)
         corners: .Capsule
     })
+    v.text("copyright", "© 2026 Serum Labs. All rights reserved.", copy_sid)
+    v.row("status_pill", ui.Box { w: .Hug, h: .Hug, gap: 7.0, align: .Center, style: pill_sid }) { mut v =>
+        v.rect("status_dot", ui.Box { w: .Fixed { pt: 6.0 }, h: .Fixed { pt: 6.0 }, style: dot_sid })
+        v.text("status_txt", "All systems operational", copy_sid)
+    }
+}
+
+pub fn footer_four_grids<Msg>(
+    mut v: ui.View<Msg>, key: str, brand: str, groups: [str], links: [str], p: serumui.Palette
+) {
+    let footer_sid = v.style(ui.Style {
+        bg: .Some(p.sunken.with_alpha(0.35))
+        pad: ui.Insets.all(16.0)
+        radius: 12.0
+    })
+    let avail: f32 = if v.width() > 32.0 { v.width() - 32.0 } else { 700.0 }
+    let stacked = avail < 600.0
+    let compact = avail < 420.0
 
     v.col(key, ui.Box { w: .Fill, max_w: 700.0, h: .Hug, gap: 12.0, style: footer_sid }) { mut v =>
         serumui.hairline(mut v, "top_rule", p)
-        v.row("main", ui.Box { w: .Fill, h: .Hug, gap: 20.0, align: .Start }) { mut v =>
-            // Brand column (~31% width)
-            v.col("brand", ui.Box { w: .Fixed { pt: 176.0 }, h: .Hug, gap: 10.0 }) { mut v =>
-                v.row("logo_row", ui.Box { w: .Hug, h: .Hug, gap: 9.0, align: .Center }) { mut v =>
-                    v.rect("logo_mark", ui.Box {
-                        w: .Fixed { pt: 24.0 }
-                        h: .Fixed { pt: 24.0 }
-                        style: v.style(ui.Style { bg: .Some(p.accent), radius: 7.0 })
-                    })
-                    v.text("wordmark", if brand != "" { brand } else { "Serum" }, brand_sid)
-                }
-                v.text("tagline", "Precision native interfaces for the Blood language. Crafted with ownership and zero GC.", tag_sid)
+        if stacked {
+            v.col("main", ui.Box { w: .Fill, h: .Hug, gap: 16.0 }) { mut v =>
+                ff_brand(mut v, brand, .Fill, p)
+                ff_links(mut v, groups, links, if compact { 2u64 } else { 4u64 }, p)
             }
-            // Four link columns on the right
-            v.row("cols", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }) { mut v =>
-                for g in 0..4u64 {
-                    v.col("g${g}", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
-                        let heading = if g < group_count { groups[g] } else { ff_default_heading(g) }
-                        v.text("heading", heading, head_sid)
-                        for k in 0..4u64 {
-                            let li = g + k * 4u64
-                            if links.len() > 0u64 {
-                                if li < links.len() {
-                                    if links[li] != "" {
-                                        v.text("link${k}", links[li], link_sid)
-                                    }
-                                }
-                            } else {
-                                let dl = ff_default_link(g, k)
-                                if dl != "" {
-                                    v.text("def${k}", dl, link_sid)
-                                }
-                            }
-                        }
-                    }
+        } else {
+            v.row("main", ui.Box { w: .Fill, h: .Hug, gap: 20.0, align: .Start }) { mut v =>
+                // Brand column (~31% width), four link columns on the right
+                ff_brand(mut v, brand, .Fixed { pt: 176.0 }, p)
+                v.col("links", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                    ff_links(mut v, groups, links, 4u64, p)
                 }
             }
         }
         serumui.hairline(mut v, "divider", p)
-        v.row("bottom", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween, align: .Center }) { mut v =>
-            v.text("copyright", "© 2026 Serum Labs. All rights reserved.", copy_sid)
-            v.row("status_pill", ui.Box { w: .Hug, h: .Hug, gap: 7.0, align: .Center, style: pill_sid }) { mut v =>
-                v.rect("status_dot", ui.Box { w: .Fixed { pt: 6.0 }, h: .Fixed { pt: 6.0 }, style: dot_sid })
-                v.text("status_txt", "All systems operational", copy_sid)
+        if compact {
+            v.col("bottom", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+                ff_bottom_items(mut v, p)
+            }
+        } else {
+            v.row("bottom", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween, align: .Center }) { mut v =>
+                ff_bottom_items(mut v, p)
             }
         }
     }

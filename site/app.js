@@ -119,7 +119,7 @@ pub fn spotlight_card<Msg>(
     },
     registry: {
       tab: "effects_app.blood",
-      label: "Explicit typed effects · Blood v0.0.26 + Serum registry",
+      label: "Explicit typed effects · Blood v0.0.28 + Serum registry",
       code: `// Install only what you own:
 // $ python registry/add.py --registry . --out src button tabs ruler
 
@@ -1320,7 +1320,10 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       case "command_palette": return `<div class="stage-inner" id="d" style="max-width:440px"><div class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cpQuery" placeholder="Search components…"><kbd>Esc</kbd></div><div class="cmd-list" id="cpList"></div><div class="mono faint" style="font-size:11px" data-out>Pick a result or clear to close</div></div>`;
       case "toast": return `<div class="stage-inner" id="d"><div class="toast-demo" id="toastBox"><i class="dot" style="background:var(--ok)"></i><div><div style="font-size:13px;font-weight:500">Component copied</div><div class="muted" style="font-size:11.5px">src/components/button.blood</div></div><button class="btn secondary sm" id="toastUndo" style="margin-left:auto">Undo</button></div><button class="btn secondary sm" id="toastTrigger">Trigger toast</button><div class="mono faint" style="font-size:11px" data-out>Action emitted: .Undo</div></div>`;
       case "sheet": return `<div class="stage-inner" id="d" style="max-width:480px"><button class="btn primary" id="sheetOpen">Open sheet</button><div class="sheet-demo hidden" id="sheetPanel"><div class="hd"><b style="font-size:14px">Component documentation</b><button class="btn ghost sm" id="sheetClose">✕</button></div><p>Sheet renders as an overlay with a click-to-dismiss scrim and a closure-drawn body. In Blood, <span class="mono">Style.overlay: true</span> lifts it above the scene.</p><div style="display:flex;gap:8px;margin-top:14px"><span class="badge accent">A · Adaptable</span><span class="badge neutral">src/components/sheet.blood</span></div></div></div>`;
-      case "data_table": return `<div class="stage-inner" id="d"><table class="tbl" id="dt"><thead><tr><th>Component</th><th>Origin</th><th>Fit</th></tr></thead><tbody></tbody></table><div class="mono faint" style="font-size:11px" data-out>Selected row: 0 · Button</div></div>`;
+      case "plain_grid": return `<div class="stage-inner grid-showcase" id="d"><div class="plain-grid-demo"><div class="grid-demo-head"><div><span class="grid-eyebrow">PlainGrid / selection</span><h3>Component index</h3><p>A compact, caller-owned row primitive.</p></div><span class="grid-live"><i></i>4 rows</span></div><div class="plain-grid-table"><table class="tbl" id="dt"><thead><tr><th>Component</th><th>Origin</th><th>Fit</th></tr></thead><tbody></tbody></table></div><div class="grid-demo-foot"><span class="mono faint" data-out>Selected row: 0 · Button</span><span class="mono faint">Click a row to select</span></div></div></div>`;
+      case "data_grid": return window.DATA_GRID_DEMOS
+        ? `<div class="stage-inner" id="d">${window.DATA_GRID_DEMOS.html()}</div>`
+        : `<div class="stage-inner" id="d"><div class="pill">DataGrid examples unavailable</div></div>`;
       case "stat_card": return `<div class="stage-inner" id="d" style="max-width:680px"><div class="grid3" style="width:100%"><div class="statcard"><div class="lbl">Active installs</div><div class="val">1,284</div><span class="badge ok" style="margin-top:8px">+12.4%</span></div><div class="statcard"><div class="lbl">Median render</div><div class="val">0.42 ms</div><span class="badge ok" style="margin-top:8px">-8.1%</span></div><div class="statcard"><div class="lbl">Binary size</div><div class="val">318 KB</div><span class="badge danger" style="margin-top:8px">+2.3%</span></div></div></div>`;
       case "sparkline": return `<div class="stage-inner" id="d"><div class="spark" id="spBars"></div><button class="btn secondary sm" id="spGen">Regenerate series</button></div>`;
       case "magnetic_button": return `<div class="stage-inner" id="d"><button class="btn primary lg mag" id="magBtn"><span>Get started</span><span class="mag-arrow">↗</span></button><div class="mono faint" style="font-size:11px" data-out>Hover for magnetic pull · click to emit .Start</div></div>`;
@@ -1371,7 +1374,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       case "terminal_window": return `<div class="stage-inner" id="d" style="max-width:500px"><div class="term"><div class="term-hd"><i></i><i></i><i></i><span>serum — blood</span></div><pre id="termBody"></pre></div></div>`;
       case "code_diff": return `<div class="stage-inner" id="d" style="max-width:520px"><div class="diff" id="diff"></div></div>`;
       case "empty_state": return `<div class="stage-inner" id="d" style="max-width:420px"><div class="estate"><div class="glyph">◌</div><h3 style="font-size:15px;margin-top:6px">No projects yet</h3><p class="muted" style="font-size:12px;margin:6px 0 14px">Create your first workspace to start indexing.</p><button class="btn primary sm" id="esAction">New project</button></div><div class="mono faint" style="font-size:11px" data-out>Ready</div></div>`;
-      case "text_editor": return `<div class="stage-inner" id="d" style="max-width:600px"><div style="background:var(--bg);border:var(--bw) solid var(--border);border-radius:10px;overflow:hidden"><div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:var(--bw) solid var(--border)"><span style="font-size:12px;font-weight:500">notes.blood</span><span style="flex:1"></span><button class="copy-btn" id="teMono">Mono</button><button class="copy-btn" id="teRo">Read-only</button></div><textarea id="teInput" rows="7" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:0;outline:none;resize:vertical;padding:12px;font:13px/1.5 'JetBrains Mono',monospace">namespace app\n\n// Backed by ui.SharedDocument in Blood v0.0.26\n// Try typing or toggling Mono / Read-only above.\nlet greeting = "Hello, SerumUI"</textarea><div style="display:flex;gap:14px;padding:6px 12px;background:var(--surface);border-top:var(--bw) solid var(--border);font:11px 'JetBrains Mono',monospace;color:var(--faint)"><span id="teLines">5 lines</span><span id="teChars">0 chars</span><span style="flex:1"></span><span>UTF-8</span></div></div></div>`;
+      case "text_editor": return `<div class="stage-inner" id="d" style="max-width:600px"><div style="background:var(--bg);border:var(--bw) solid var(--border);border-radius:10px;overflow:hidden"><div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:var(--bw) solid var(--border)"><span style="font-size:12px;font-weight:500">notes.blood</span><span style="flex:1"></span><button class="copy-btn" id="teMono">Mono</button><button class="copy-btn" id="teRo">Read-only</button></div><textarea id="teInput" rows="7" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:0;outline:none;resize:vertical;padding:12px;font:13px/1.5 'JetBrains Mono',monospace">namespace app\n\n// Backed by ui.SharedDocument in Blood v0.0.28\n// Try typing or toggling Mono / Read-only above.\nlet greeting = "Hello, SerumUI"</textarea><div style="display:flex;gap:14px;padding:6px 12px;background:var(--surface);border-top:var(--bw) solid var(--border);font:11px 'JetBrains Mono',monospace;color:var(--faint)"><span id="teLines">5 lines</span><span id="teChars">0 chars</span><span style="flex:1"></span><span>UTF-8</span></div></div></div>`;
       case "markdown_editor": return `<div class="stage-inner" id="d" style="max-width:740px"><div style="background:var(--bg);border:var(--bw) solid var(--border);border-radius:10px;overflow:hidden"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 10px;background:var(--surface);border-bottom:var(--bw) solid var(--border)"><span style="font-size:12px;font-weight:500;margin-right:6px">README.md</span><button class="copy-btn" data-md="H">H</button><button class="copy-btn" data-md="B">B</button><button class="copy-btn" data-md="I">I</button><button class="copy-btn" data-md="C">&lt;/&gt;</button><button class="copy-btn" data-md="Q">&gt;</button><button class="copy-btn" data-md="L">-</button><span style="flex:1"></span><button class="copy-btn" data-mode="write">Write</button><button class="copy-btn" data-mode="split">Split</button><button class="copy-btn" data-mode="preview">Preview</button></div><div id="mdGrid" style="display:grid;grid-template-columns:1fr 1fr;min-height:220px"><textarea id="mdInput" style="width:100%;height:100%;min-height:220px;box-sizing:border-box;background:var(--bg);color:var(--text);border:0;border-right:var(--bw) solid var(--border);outline:none;resize:none;padding:12px;font:12.5px/1.55 'JetBrains Mono',monospace"></textarea><div id="mdPrev" style="padding:12px 14px;background:color-mix(in srgb, var(--surface) 55%, transparent);font-size:13px;line-height:1.5;overflow:auto"></div></div><div style="display:flex;padding:6px 12px;background:var(--surface);border-top:var(--bw) solid var(--border);font:11px 'JetBrains Mono',monospace;color:var(--faint)"><span id="mdLines">0 lines</span><span style="flex:1"></span><span>Markdown · pkg/ui</span></div></div></div>`;
       default: return `<div class="muted">Preview unavailable</div>`;
     }
@@ -1382,6 +1385,10 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
     if (!d) return;
     if (window.V04_DEMOS && window.V04_DEMOS[slug]) {
       d._cleanup = window.V04_DEMOS[slug].mount(d, (msg) => { const o = $("[data-out]", d); if (o) o.textContent = msg; }) || null;
+      return;
+    }
+    if (slug === "data_grid" && window.DATA_GRID_DEMOS) {
+      d._cleanup = window.DATA_GRID_DEMOS.bind(d) || null;
       return;
     }
     const out = (msg) => { const o = $("[data-out]", d); if (o) o.textContent = msg; };
@@ -1429,7 +1436,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
     } else if (slug === "sheet") {
       $("#sheetOpen", d).addEventListener("click", () => $("#sheetPanel", d).classList.remove("hidden"));
       $("#sheetClose", d).addEventListener("click", () => $("#sheetPanel", d).classList.add("hidden"));
-    } else if (slug === "data_table") {
+    } else if (slug === "plain_grid") {
       const rows = [["Button", "Core interaction", "D"], ["Ruler", "Hairline scale", "A"], ["Command palette", "Fuzzy index", "A"], ["Stat card", "Metric summary", "D"]];
       let sel = 0;
       const draw = () => {
@@ -1442,12 +1449,12 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       $("#spGen", d).addEventListener("click", draw); draw();
     } else if (slug === "magnetic_button") {
       const b = $("#magBtn", d);
-      b.addEventListener("mousemove", (e) => { const r = b.getBoundingClientRect(); const dx = (e.clientX - r.left - r.width / 2) * 0.14, dy = (e.clientY - r.top - r.height / 2) * 0.22; b.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(1.045)`; });
+      b.addEventListener("mousemove", (e) => { const r = b.getBoundingClientRect(), z = window.PreviewZoom.scale(b); const dx = (e.clientX - r.left - r.width / 2) / z * 0.14, dy = (e.clientY - r.top - r.height / 2) / z * 0.22; b.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(1.045)`; });
       b.addEventListener("mouseleave", () => b.style.transform = "");
       b.addEventListener("click", () => out("message emitted: .Start"));
     } else if (slug === "spotlight_card") {
       const c = $("#spotCard", d);
-      c.addEventListener("mousemove", (e) => { const r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px"); c.classList.add("lit"); });
+      c.addEventListener("mousemove", (e) => { const r = c.getBoundingClientRect(), z = window.PreviewZoom.scale(c); c.style.setProperty("--mx", (e.clientX - r.left) / z + "px"); c.style.setProperty("--my", (e.clientY - r.top) / z + "px"); c.classList.add("lit"); });
       c.addEventListener("mouseleave", () => c.classList.remove("lit"));
     } else if (slug === "floating_dock") {
       const labels = ["Home", "Search", "Inbox", "Graph", "Settings"], sym = ["◆", "⌕", "▤", "◫", "⚙"];
@@ -1550,7 +1557,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       let dragging = false, prog = 0;
       const knob = $("#slideKnob", d), fill = $("#slideFill", d), lbl = $("#slideLabel", d);
       const set = (v) => { prog = Math.max(0, Math.min(1, v)); knob.style.left = `calc(4px + ${prog} * (100% - 48px))`; fill.style.width = (prog * 100) + "%"; lbl.style.opacity = String(1 - prog * 0.7); };
-      const fromEvent = (e) => { const r = d.querySelector("#slideTrack").getBoundingClientRect(); set((e.clientX - r.left - 24) / (r.width - 48)); };
+      const fromEvent = (e) => { const track = d.querySelector("#slideTrack"), r = track.getBoundingClientRect(), z = window.PreviewZoom.scale(track); set((e.clientX - r.left - 24 * z) / (r.width - 48 * z)); };
       knob.addEventListener("pointerdown", (e) => { dragging = true; knob.setPointerCapture(e.pointerId); });
       knob.addEventListener("pointermove", (e) => { if (dragging) fromEvent(e); });
       knob.addEventListener("pointerup", () => { dragging = false; if (prog >= 0.9) { out("message emitted: .Publish · confirmed"); set(0); lbl.textContent = "Slide to publish"; } else set(0); });
@@ -1563,7 +1570,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
     } else if (slug === "hover_reveal_list") {
       const items = ["tokens.blood", "button.blood", "liquid_button.blood", "serum.gallery.main"];
       let active = 2;
-      const draw = () => { $("#hrev", d).innerHTML = `<div class="hr-list">${items.map((x, i) => `<button class="${i === active ? "on" : ""}" data-i="${i}">${x}</button>`).join("")}</div><div class="hr-preview"><div class="k">PREVIEW · fade-enter</div><h3>${items[active]}</h3><p class="muted">${active === 3 ? "Native gallery app with 3 tabs and theme switching." : "Blood v0.0.26 source · Serum palette · headless tested."}</p></div>`; $$(".hr-list button", d).forEach((b) => b.addEventListener("click", () => { active = +b.dataset.i; draw(); out("active: " + items[active]); })); };
+      const draw = () => { $("#hrev", d).innerHTML = `<div class="hr-list">${items.map((x, i) => `<button class="${i === active ? "on" : ""}" data-i="${i}">${x}</button>`).join("")}</div><div class="hr-preview"><div class="k">PREVIEW · fade-enter</div><h3>${items[active]}</h3><p class="muted">${active === 3 ? "Native gallery app with 3 tabs and theme switching." : "Blood v0.0.28 source · Serum palette · headless tested."}</p></div>`; $$(".hr-list button", d).forEach((b) => b.addEventListener("click", () => { active = +b.dataset.i; draw(); out("active: " + items[active]); })); };
       draw();
     } else if (slug === "toast_stack") {
       const titles = ["Indexed 48,291 files", "Palette ready", "All checks passed"];
@@ -1603,7 +1610,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       card.addEventListener("pointerup", () => dragging = false);
     } else if (slug === "footer_four_grids") {
       const groups = [["Product",["Components","Themes","Registry"]],["Docs",["Introduction","Installation","Theming"]],["Community",["GitHub","Discussions","X / Twitter"]]];
-      $("#f4", d).innerHTML = `<div class="f4-top"><div class="f4-brand"><b>◈ SerumUI</b><p class="muted">Precision UI, built in Blood.</p></div>${groups.map((g) => `<div><div class="k">${g[0]}</div>${g[1].map((l) => `<div class="f4-link">${l}</div>`).join("")}</div>`).join("")}</div><div class="f4-bot">© 2026 SerumUI · MIT · Built for Blood v0.0.26</div>`;
+      $("#f4", d).innerHTML = `<div class="f4-top"><div class="f4-brand"><b>◈ SerumUI</b><p class="muted">Precision UI, built in Blood.</p></div>${groups.map((g) => `<div><div class="k">${g[0]}</div>${g[1].map((l) => `<div class="f4-link">${l}</div>`).join("")}</div>`).join("")}</div><div class="f4-bot">© 2026 SerumUI · MIT · Built for Blood v0.0.28</div>`;
     } else if (slug === "backlight") {
       let level = 0; const levels = [0.35, 0.7, 1.0];
       $("#blBtn", d).addEventListener("click", () => { level = (level + 1) % 3; $("#bl", d).style.setProperty("--i", levels[level]); });
@@ -1643,7 +1650,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       draw();
     } else if (slug === "folder_stack") {
       const labels = ["src","components","gallery"]; let active = 1;
-      const draw = () => { $("#fstack", d).innerHTML = `<div class="fs-tabs">${labels.map((l,i)=>`<button class="${i===active?"on":""}" data-i="${i}" style="--i:${i}">📁 ${l}</button>`).join("")}</div><div class="fs-sheet"><div class="k">${labels[active]}</div><p class="muted">${active===1 ? "68 .blood component sources" : "Blood v0.0.26 package"}</p></div>`; $$(".fs-tabs button", d).forEach((b) => b.addEventListener("click", () => { active = +b.dataset.i; draw(); out("active: " + labels[active]); })); };
+      const draw = () => { $("#fstack", d).innerHTML = `<div class="fs-tabs">${labels.map((l,i)=>`<button class="${i===active?"on":""}" data-i="${i}" style="--i:${i}">📁 ${l}</button>`).join("")}</div><div class="fs-sheet"><div class="k">${labels[active]}</div><p class="muted">${active===1 ? "68 .blood component sources" : "Blood v0.0.28 package"}</p></div>`; $$(".fs-tabs button", d).forEach((b) => b.addEventListener("click", () => { active = +b.dataset.i; draw(); out("active: " + labels[active]); })); };
       draw();
     } else if (slug === "border_beam") {
       let t = 0; const timer = setInterval(() => {
@@ -1660,7 +1667,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       const draw = () => { $("#cmenu", d).innerHTML = `<div class="cm-wrap">${labels.map((l,i)=>`<button class="cm-item ${i===active?"on":""}" data-i="${i}" style="--a:${i}">${l}</button>`).join("")}<div class="cm-core">◈</div></div>`; $$(".cm-item", d).forEach((b) => b.addEventListener("click", () => { active = +b.dataset.i; draw(); out("picked: " + labels[active]); })); };
       draw();
     } else if (slug === "terminal_window") {
-      const lines = ["$ blood pkg lock","ok: locked 8 dependencies","$ blood check","ok: check (77 components)","$ blood lint","ok: 0 errors, 1 advice"];
+      const lines = ["$ blood pkg lock","ok: locked 8 dependencies","$ blood check","ok: check (78 components)","$ blood lint","ok: 0 errors, 1 advice"];
       $("#termBody", d).innerHTML = lines.map((l) => `<div class="${l.startsWith("$") ? "pr" : ""}">${esc(l)}</div>`).join("");
     } else if (slug === "code_diff") {
       const lines = ["  pub fn palette(theme, pack)","-   let accent = 0xe8605b","+   let accent = ui.tokens.ink(.Accent)","    let border = p.border","-   border_w: 1.0","+   border_w: p.border_w"];
@@ -1725,8 +1732,17 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
     }
   }
 
-  function refreshDemos() { if (slugFromHash()) { if (demoCleanup) demoCleanup(); bindDemo(slugFromHash()); } }
-  function slugFromHash() { const m = location.hash.match(/^#\/components\/([a-z_]+)$/); return m && S.components[m[1]] ? m[1] : null; }
+  function refreshDemos() {
+    const route = parseRoute();
+    if (route.type === "component") {
+      if (demoCleanup) demoCleanup();
+      bindDemo(route.slug);
+    }
+  }
+  function slugFromHash() {
+    const route = parseRoute();
+    return route.type === "component" ? route.slug : null;
+  }
 
   const BLEED_SLUGS = new Set([
     "aurora","balatro","ferrofluid","molten_metal","liquid_chrome",
@@ -1737,22 +1753,131 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
     return `Install and use SerumUI's \`${slug}\` component (${c.file}):\n\nAgent references (exact signatures, rules, starter example):\n- SKILL.md: https://serumui.pages.dev/skills/serumui/SKILL.md\n- llms-full.txt: https://serumui.pages.dev/llms-full.txt\n- Skill install: \`npx skills add rishabhx29/serumui --skill serumui\`\n\n\`\`\`sh\n${cmd}\n\`\`\`\n\nSignature:\n\`\`\`blood\n${c.signature}\n\`\`\`\n\nUsage:\n\`\`\`blood\n${c.usage}\n\`\`\``;
   }
 
+      function componentReferenceHTML(component, options) {
+        const settings = options || {};
+        const usageId = settings.ids ? ' id="usage"' : "";
+        const signatureId = settings.ids ? ' id="props"' : "";
+        return `
+          <h2${usageId}>Usage</h2>
+          <div class="code-wrap"><div class="code-head"><span>Blood · namespace serumui.components</span><span class="grow"></span><button class="copy-btn" data-copy="${esc(component.usage)}">Copy</button></div><pre class="code-lines">${highlight(component.usage)}</pre></div>
+          <h2${signatureId}>Signature &amp; parameters</h2>
+          <div class="code-wrap" style="margin-bottom:14px"><div class="code-head"><span>Signature</span><span class="grow"></span><button class="copy-btn" data-copy="${esc(component.signature)}">Copy</button></div><pre>${highlight(component.signature)}</pre></div>
+          <table class="api"><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody>${component.props.map((p) => `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td class="muted">${esc(p[2])}</td></tr>`).join("")}</tbody></table>`;
+      }
+      window.SERUMUI_COMPONENT_REFERENCE = componentReferenceHTML;
+
+      function dataGridTypeTable(title, rows) {
+        return `<h3>${title}</h3><table class="api"><thead><tr><th>Field / variant</th><th>Type</th><th>Default / behavior</th></tr></thead><tbody>${rows.map((row) => {
+          const cells = window.DATA_GRID_DEMOS.referenceCells(row, title);
+          return `<tr><td>${esc(cells[0])}</td><td>${esc(cells[1])}</td><td class="muted">${esc(cells[2])}</td></tr>`;
+        }).join("")}</tbody></table>`;
+      }
+
+      function dataGridDocsHTML(component) {
+        const columns = [
+          ["id", "str", "Required; stable source index used by actions and state."],
+          ["label", "str", "Required visible header label."],
+          ["width", "f32", "148.0"],
+          ["min_width", "f32", "72.0; enforced by Resize."],
+          ["sortable", "bool", "true"],
+          ["filterable", "bool", "true"],
+          ["filter_kind", "DataGridFilterKind", ".Text; .Number, .Date, .Set, or .Boolean selects the typed controls."],
+          ["editable", "bool", "false"],
+          ["resizable", "bool", "true"],
+          ["movable", "bool", "true"],
+          ["format", "DataGridFormat", ".Auto; .Plain, .Currency, .Percent, .Boolean."],
+          ["editor", "DataGridEditor", ".Auto; .Text, .Number, .Boolean, .Date, .Select."],
+          ["options", "Vec<str>", "[]; allowed values when editor is .Select."]
+        ];
+        const rowFields = [
+          ["id", "str", "Required stable row identity; IDs must be unique."],
+          ["selectable", "bool", "true; disabled rows are skipped by selection actions."],
+          ["cells", "Vec<DataGridValue>", "[]; index aligns with the column definition index."]
+        ];
+        const state = [
+          ["sort_column / sort", "u64 / DataGridSort", "0 / .None; stable single-column sort."],
+          ["query", "str", "\"\"; global text query."],
+          ["filters / filter_specs", "Vec<str> / Vec<DataGridFilterSpec>", "Legacy per-column text plus typed operator, range, and set conditions."],
+          ["filter_join / panel", "DataGridFilterJoin / DataGridPanel", ".All / .None; combine conditions and control the filter panel."],
+          ["page / page_size", "u64 / u64", "0 / 25; zero size normalizes to 25."],
+          ["selected", "Vec<str>", "[]; stable selected row IDs."],
+          ["order / widths / hidden", "Vec<u64> / Vec<f32> / Vec<bool>", "Caller-owned source order, width, and visibility."],
+          ["focus_row / focus_column", "str / u64", "\"\" / 0; roving grid focus."],
+          ["edit_row / edit_column / edit_text / edit_error", "str / u64 / str / str", "Caller-observed edit lifecycle."],
+          ["selection", "DataGridSelection", ".Multiple; also supports .None and .Single."],
+          ["row_height", "f32", "36.0; default host-controlled row density."],
+          ["resized_rows / row_heights", "Vec<str> / Vec<f32>", "[]; persisted overrides keyed by stable row ID."]
+        ];
+        const values = [
+          ["DataGridValue", "Text / Integer / Number / Boolean / Date / Empty", "Typed stored values; Date accepts YYYY-MM-DD input."],
+          ["DataGridSort", "None / Asc / Desc", "Cycles per source column."],
+          ["DataGridEditor", "Auto / Text / Number / Boolean / Date / Select", "Basic validated editor choice."],
+          ["DataGridFilterOp / Kind / Join", "Operator / typed input / All or Any", "Text, numeric, date, boolean, range, and set filtering."],
+          ["DataGridFormat", "Auto / Plain / Currency / Percent / Boolean", "Presentation formatting for typed cells."]
+        ];
+        const actions = [
+          ["Sort", "Cycle a stable single-column sort."],
+          ["Query / Filter / ClearFilters", "Update global search, legacy per-column filters, and clear active conditions."],
+          ["SetFilter / AddFilter / RemoveFilter", "Apply and compose type-aware conditions."],
+          ["SetRangeFilter / SetFilterValues", "Apply numeric/date ranges or include/exclude sets."],
+          ["SetFilterJoin / OpenPanel / ClosePanel", "Choose AND/OR behavior and open or close the typed filter panel."],
+          ["Page / PageSize", "Update pagination; the reducer clamps the page."],
+          ["Select / SelectPage / ClearSelection", "Mutate stable-ID selection."],
+          ["Focus", "Move the roving row/column focus target."],
+          ["Edit / EditText / EditError", "Enter, update and validate the caller-owned edit."],
+          ["CommitEdit / CancelEdit", "Commit or cancel the current draft."],
+          ["Resize / ResizeRow / Move", "Mutate column width, stable-ID row height, or source order."],
+          ["ToggleColumn / ShowAllColumns", "Hide one column or restore visibility."],
+          ["Export", "Signal the host to deliver generated CSV."]
+        ];
+        const helpers = [
+          ["DataGridValue.text(cell)", "Return the stable unformatted text representation of one typed value."],
+          ["data_grid_state(columns)", "Initialize order, width, filter, and visibility vectors."],
+          ["data_grid_apply(state, action, rows, columns)", "Pure reducer for all state actions; initializes missing vectors and clamps pages."],
+          ["data_grid_visible_rows / data_grid_page_rows", "Resolve search, filters, stable sort, and the current page."],
+          ["data_grid_formatted_value(cell, format)", "Apply Plain, Currency, Percent or Boolean presentation formatting."],
+          ["data_grid_value_from_text(previous, text)", "Parse typed edit input; invalid integer, number, boolean and date values return .None."],
+          ["data_grid_edit_value(column, previous, text)", "Applies typed parsing plus editor-specific Select option validation."],
+          ["data_grid_csv(rows, columns, state)", "Quote visible page values and neutralize spreadsheet formula prefixes."]
+        ];
+        return `
+          <section id="dgd-global-reference">${componentReferenceHTML(component, { ids: true })}</section>
+          <section id="data-grid-types">
+            <h2 id="data-grid-configuration">Configuration and state</h2>
+            <p class="muted">All state is caller-owned. Initialize layout vectors with <span class="mono">data_grid_state(columns)</span>, retain stable row and column identities across refreshes, and apply every emitted action before re-rendering.</p>
+            ${dataGridTypeTable("DataGridColumn", columns)}
+            ${dataGridTypeTable("DataGridRow", rowFields)}
+            ${dataGridTypeTable("DataGridState", state)}
+            ${dataGridTypeTable("Values and supporting models", values)}
+            ${dataGridTypeTable("DataGridAction", actions)}
+            ${dataGridTypeTable("Public helpers", helpers)}
+          </section>
+          <h2 id="data-grid-behavior">Interaction and platform behavior</h2>
+          <p>Arrow keys move row and column focus, Space toggles selection, Enter begins editing, Enter commits, and Escape cancels. Column resize handles also accept Left/Right Arrow, row resize handles accept Up/Down Arrow, and pointer drags preserve widths and row heights by stable IDs.</p>
+          <p>The component distributes extra room across visible columns on wide viewports and proportionally compacts ordinary column counts on narrow viewports. The web showcase retains local horizontal scrolling; Blood 0.0.26 exposes only vertical scroll state, so an unusually wide native column set may clip until the host hides columns.</p>
+          <p>Custom locale formatting, file downloads, clipboard writes, touch-host pointer delivery, and pointer capture remain host responsibilities. The native API supplies typed values and stable state while the host applies validated edits to source records.</p>`;
+      }
+
   function componentHTML(slug) {
     const c = S.components[slug];
     const cat = S.categories.find((x) => x.items.includes(slug));
+    const pageTitle = c.title;
+    const pageDescription = c.description;
     const flat = flatNames();
     const pos = flat.indexOf(slug);
     const prev = flat[pos - 1], next = flat[pos + 1];
     const cmd = `python registry/add.py --registry . --out src ${slug}`;
     const isBleed = BLEED_SLUGS.has(slug);
-    const isFlat = ["command_palette", "sheet", "data_table"].includes(slug);
+    const isDataGrid = slug === "data_grid";
+    const isFlat = ["command_palette", "sheet", "plain_grid", "data_grid"].includes(slug);
     const widthStyle = previewCustomW && previewViewport === "desktop" ? ` style="width:${previewCustomW}px"` : "";
     const vpAttr = previewCustomW ? "custom" : previewViewport;
     return `
       <div class="crumb"><span>Components</span><span>/</span><span>${cat.label}</span><span>/</span><span class="on">${c.title}</span></div>
-      <h1 class="page">${c.title}</h1>
-      <p class="lead">${esc(c.description)}</p>
-      <div class="badges"><span class="pill accent">${c.fit} · ${c.fit === "D" ? "Direct" : "Adaptable"}</span><span class="pill">${esc(c.file)}</span><span class="pill">Blood v0.0.26</span></div>
+      <h1 class="page">${esc(pageTitle)}</h1>
+      <p class="lead">${esc(pageDescription)}</p>
+      <div class="badges"><span class="pill accent">${c.fit} · ${c.fit === "D" ? "Direct" : "Adaptable"}</span><span class="pill">${esc(c.file)}</span><span class="pill">Blood v0.0.28</span></div>
+      ${isDataGrid ? `<div class="dgd-docs-root" id="d">${window.DATA_GRID_DEMOS ? window.DATA_GRID_DEMOS.html() : '<div class="pill">DataGrid examples unavailable</div>'}</div>` : `
       <div class="pv-toolbar" id="viewTabs">
         <div class="pv-seg">
           <button class="${!codeMode ? "on" : ""}" data-m="preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
@@ -1788,14 +1913,12 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
           </div>
         </div>
       `}
+      `}
       <h2 id="installation">Installation</h2>
       <div class="cmd-bar"><span class="prompt">$</span><code>${cmd}</code><button class="copy-btn" data-copy="${cmd}">Copy</button></div>
-      <p class="muted" style="font-size:12.5px;margin-top:10px">Or fetch the manifest at <span class="mono">registry/r/${slug}.json</span>. Components are copied into your project with no runtime dependency on SerumUI.</p>
-      <h2 id="usage">Usage</h2>
-      <div class="code-wrap"><div class="code-head"><span>Blood · namespace serumui.components</span><span class="grow"></span><button class="copy-btn" data-copy="${esc(c.usage)}">Copy</button></div><pre class="code-lines">${highlight(c.usage)}</pre></div>
-      <h2 id="props">Signature &amp; parameters</h2>
-      <div class="code-wrap" style="margin-bottom:14px"><div class="code-head"><span>Signature</span><span class="grow"></span><button class="copy-btn" data-copy="${esc(c.signature)}">Copy</button></div><pre>${highlight(c.signature)}</pre></div>
-      <table class="api"><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody>${c.props.map((p) => `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td class="muted">${esc(p[2])}</td></tr>`).join("")}</tbody></table>
+      <p class="muted" style="font-size:12.5px;margin-top:10px">Import the copied file through <span class="mono">serumui.components</span>. The manifest is <span class="mono">registry/r/${slug}.json</span> (<a href="../registry/r/${slug}.json" target="_blank">local path ↗</a>, <a href="https://serumui.pages.dev/registry/r/${slug}.json" target="_blank">published URL ↗</a>). Components are copied into your project with no runtime dependency on SerumUI.</p>
+      ${slug === "data_grid" ? "" : componentReferenceHTML(c, { ids: true })}
+      ${slug === "data_grid" ? dataGridDocsHTML(c) : ""}
       <div class="pager">
         ${prev ? `<a href="#/components/${prev}"><div class="d">← Previous</div><div class="t">${S.components[prev].title}</div></a>` : "<div></div>"}
         ${next ? `<a class="next" href="#/components/${next}"><div class="d">Next →</div><div class="t">${S.components[next].title}</div></a>` : "<div></div>"}
@@ -1847,7 +1970,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       <span class="eyebrow">GETTING STARTED</span><h1 class="page">Introduction</h1>
       <p class="lead">SerumUI is a copy-paste component library for the Blood programming language, built on top of official <span class="mono">pkg/ui</span> and <span class="mono">ui.kit</span>.</p>
       <h2>Why SerumUI exists</h2>
-      <p class="muted">Blood v0.0.26 already ships ~24 basic widgets in <span class="mono">ui.kit</span>. What's missing is the layer above: a coherent design system, higher-level components, an examples gallery, and a registry agents can consume. SerumUI is that layer.</p>
+      <p class="muted">Blood v0.0.28 already ships ~24 basic widgets in <span class="mono">ui.kit</span>. What's missing is the layer above: a coherent design system, higher-level components, an examples gallery, and a registry agents can consume. SerumUI is that layer.</p>
       <div class="grid2" style="margin-top:18px">
         <div class="card"><div class="k">Agent-Ready</div><h3 style="margin-top:6px">SKILL.md, llms-full.txt &amp; add.py</h3><p>Install the <a href="../skills/serumui/SKILL.md" target="_blank" style="color:var(--accent)">SKILL.md</a> agent skill (<span class="mono">npx skills add rishabhx29/serumui --skill serumui</span>) or point your agent at <a href="../llms-full.txt" target="_blank" style="color:var(--accent)">/llms-full.txt</a> (exact signatures + starter), <a href="../llms.txt" target="_blank" style="color:var(--accent)">/llms.txt</a>, or <a href="../registry.json" target="_blank" style="color:var(--accent)">/registry.json</a>. Zero runtime dependency on SerumUI.</p></div>
         <div class="card"><div class="k">Architecture</div><h3 style="margin-top:6px">Message-driven draw helpers</h3><p>Components are <span class="mono">fn draw&lt;Msg&gt;(mut v: ui.View&lt;Msg&gt;, ...)</span> functions with frame-stable keys, typed messages, and <span class="mono">pkg/motion</span> springs. No JSX, no DOM, no CSS.</p></div>
@@ -1860,12 +1983,12 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
         <tr><td>Registry</td><td class="muted">registry/**, skills/**</td><td class="muted">${totalCount} JSON manifests, SKILL.md, llms-full.txt, add.py installer, OpenAPI spec</td></tr>
       </tbody></table>
       <h2>Pre-alpha warning</h2>
-      <p class="muted">Blood is pre-1.0 with no backward compatibility guarantees, an experimental Windows backend, and unaudited crypto/TLS. SerumUI targets <span class="mono">v0.0.26</span>, so pin your toolchain and expect API churn.</p>`;
+      <p class="muted">Blood is pre-1.0 with no backward compatibility guarantees, an experimental Windows backend, and unaudited crypto/TLS. SerumUI targets <span class="mono">v0.0.28</span>, so pin your toolchain and expect API churn.</p>`;
     if (id === "installation") return `
       <span class="eyebrow">GETTING STARTED</span><h1 class="page">Installation</h1>
-      <p class="lead">Set up the Blood v0.0.26 toolchain, then copy only the components you need into your own package.</p>
-      <h2>1. Install Blood v0.0.26</h2>
-      <div class="code-wrap"><div class="code-head"><span>shell</span><span class="grow"></span><button class="copy-btn" data-copy="curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-windows-x86_64.zip -o blood.zip">Copy</button></div><pre>curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-windows-x86_64.zip -o blood.zip
+      <p class="lead">Set up the Blood v0.0.28 toolchain, then copy only the components you need into your own package.</p>
+      <h2>1. Install Blood v0.0.28</h2>
+      <div class="code-wrap"><div class="code-head"><span>shell</span><span class="grow"></span><button class="copy-btn" data-copy="curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-windows-x86_64.zip -o blood.zip">Copy</button></div><pre>curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-windows-x86_64.zip -o blood.zip
 unzip blood.zip -d blood
 ./blood/bin/blood.exe --version</pre></div>
       <p class="muted" style="font-size:12.5px;margin-top:10px">Native compile and test require Clang 16+ and Windows SDK / MSVC Build Tools. <span class="mono">blood check</span> and <span class="mono">blood lint</span> work without them.</p>
@@ -1971,12 +2094,30 @@ ${flatNames().join(" · ")}</pre></div>
     return { type: "home" };
   }
 
+  // Sidebar position and filter survive reloads (per tab) and anything that resets the scroller.
+  // navTop is the position in the unfiltered list; scrolling a filtered list doesn't change it.
+  const NAV_KEY = "serumui.nav";
+  let navTop = 0;
+  const saveNav = () => sessionStorage.setItem(NAV_KEY, JSON.stringify({ top: navTop, filter }));
+
+  function loadNav() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(NAV_KEY));
+      navTop = Number(saved?.top) || 0;
+      filter = typeof saved?.filter === "string" ? saved.filter : "";
+    } catch (_) {}
+  }
+
+  function markActiveNav(route) {
+    $$(".nav-item").forEach((b) => b.classList.toggle("on", b.dataset.h === location.hash || (route.type === "featured" && b.dataset.h === "#/components/featured")));
+  }
+
   function render() {
     const route = parseRoute();
     const isHome = route.type === "home";
     document.body.classList.toggle("is-home", isHome);
     document.body.classList.toggle("is-component", route.type === "component");
-    if (route.type !== "component" && previewFs) {
+    if ((route.type !== "component" || codeMode) && previewFs) {
       previewFs = false;
       document.body.classList.remove("pv-is-fs");
     }
@@ -1996,7 +2137,9 @@ ${flatNames().join(" · ")}</pre></div>
       e.preventDefault();
       document.getElementById(a.dataset.to)?.scrollIntoView({ behavior: "smooth" });
     }));
-    $$(".nav-item").forEach((b) => b.classList.toggle("on", b.dataset.h === location.hash || (route.type === "featured" && b.dataset.h === "#/components/featured")));
+    const componentHash = route.type === "component" ? `#/components/${route.slug}` : location.hash;
+    $$(".nav-item").forEach((b) => b.classList.toggle("on", b.dataset.h === componentHash || (route.type === "featured" && b.dataset.h === "#/components/featured")));
+    if (!filter && !$("#side").scrollTop) $("#side").scrollTop = navTop;
     $$(".topnav a").forEach((a) => {
       const k = a.dataset.k;
       const on = (route.type === "home" && k === "home")
@@ -2032,7 +2175,7 @@ ${flatNames().join(" · ")}</pre></div>
         const cmd = `python registry/add.py --registry . --out src ${route.slug}`;
         aiBtn.addEventListener("click", () => toastCopy(aiBtn, aiPromptFor(route.slug, c, cmd)));
       }
-      if (codeMode) {
+      if (codeMode && route.slug !== "data_grid") {
         const c = S.components[route.slug];
         fetch("../" + c.file).then((r) => r.text()).then((t) => { $("#sourceCode").innerHTML = highlight(t); }).catch(() => { $("#sourceCode").textContent = "Source unavailable (open via local HTTP server)."; });
         $("#copySource").addEventListener("click", (e) => fetch("../" + c.file).then((r) => r.text()).then((t) => toastCopy(e.currentTarget, t)));
@@ -2047,16 +2190,20 @@ ${flatNames().join(" · ")}</pre></div>
         const fsClose = $("#pvFsClose");
         const handle = $("#pvResizeHandle");
 
+        const zoom = window.PreviewZoom.bind(frame);
         const setFs = (on) => {
           previewFs = !!on;
           frame?.classList.toggle("is-fullscreen", previewFs);
           document.body.classList.toggle("pv-is-fs", previewFs);
+          zoom.reset();
           setTimeout(() => window.dispatchEvent(new Event("resize")), 40);
         };
         const onFsKey = (e) => { if (e.key === "Escape" && previewFs) setFs(false); };
         document.addEventListener("keydown", onFsKey);
         fsBtn?.addEventListener("click", () => setFs(!previewFs));
         fsClose?.addEventListener("click", () => setFs(false));
+        // a re-render while fullscreen (e.g. back/forward) must restore the body class that hides the header
+        if (previewFs) setFs(true);
 
         $$("#viewTabs [data-vp]").forEach((btn) => btn.addEventListener("click", () => {
           previewViewport = btn.dataset.vp;
@@ -2117,6 +2264,7 @@ ${flatNames().join(" · ")}</pre></div>
         });
 
         demoCleanup = () => {
+          zoom.destroy();
           document.removeEventListener("keydown", onFsKey);
           window.removeEventListener("pointermove", onResizeMove);
           window.removeEventListener("pointerup", onResizeEnd);
@@ -2169,9 +2317,12 @@ ${flatNames().join(" · ")}</pre></div>
     const side = $("#side");
     const pos = $("#sideFilter") ? $("#sideFilter").selectionStart : 0;
     side.innerHTML = navHTML();
+    markActiveNav(parseRoute());
     const inp = $("#sideFilter");
     inp.focus(); inp.setSelectionRange(pos, pos);
     inp.addEventListener("input", (e) => { filter = e.target.value; renderNavOnly(); });
+    if (!filter) side.scrollTop = navTop;
+    saveNav();
   }
 
   function init() {
@@ -2182,9 +2333,15 @@ ${flatNames().join(" · ")}</pre></div>
     $("#packMenu").innerHTML = Object.entries(S.packs).map(([k, p]) =>
       `<button data-pack="${k}" class="${k === pack ? "on" : ""}"><i class="swatch-dot" style="background:${p.colors.accent}"></i><span>${p.label}</span><span class="meta">${p.dark ? "dark" : "light"}</span></button>`
     ).join("");
+    loadNav();
     $("#side").innerHTML = navHTML();
+    // A hidden sidebar (home page) reports 0, which must not overwrite the saved position.
+    $("#side").addEventListener("scroll", (e) => { if (e.target.clientHeight && !filter) { navTop = e.target.scrollTop; saveNav(); } }, { passive: true });
     $("#sideFilter").addEventListener("input", (e) => { filter = e.target.value; renderNavOnly(); });
-    $("#side").addEventListener("click", (e) => { const b = e.target.closest("[data-h]"); if (b) location.hash = b.dataset.h; });
+    $("#side").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-h]");
+      if (b) location.hash = b.dataset.h;
+    });
     $("#packBtn").addEventListener("click", (e) => { e.stopPropagation(); $("#packMenu").classList.toggle("hidden"); });
     $$(".pack-menu button").forEach((b) => b.addEventListener("click", () => { applyPack(b.dataset.pack); $("#packMenu").classList.add("hidden"); }));
     document.addEventListener("click", (e) => { if (!e.target.closest(".pack-wrap")) $("#packMenu").classList.add("hidden"); });

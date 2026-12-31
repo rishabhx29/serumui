@@ -4,11 +4,14 @@ pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, values: [f32], w: f32, h: f
     // Future upgrade path: v.canvas(key, ui.Size { w, h }, |mut ctx| { ... }) once the
     // exact ui.canvas.Ctx stroke/line methods are pinned. Bounded 48-bar rendering uses
     // only verified v.rect / ui.Box API and never traps on empty or non-finite input.
-    let safe_w = if std.f32.is_finite(w) && w > 4.0 { w } else { 64.0 }
+    let req_w = if std.f32.is_finite(w) && w > 4.0 { w } else { 64.0 }
+    let safe_w = if v.width() > 36.0 { std.num.min<f32>(req_w, v.width() - 32.0) } else { req_w }
     let safe_h = if std.f32.is_finite(h) && h > 4.0 { h } else { 28.0 }
     let count = std.num.min(values.len(), 48u64)
     let col_w = safe_w / (if count > 0u64 { count.to_f32() } else { 1.0 })
-    let bar_w = std.num.max(col_w - 1.0, 1.0)
+    // Narrow sparklines drop the 1pt gap so the bars still fit.
+    let bar_gap: f32 = if col_w >= 2.0 { 1.0 } else { 0.0 }
+    let bar_w = std.num.max(col_w - bar_gap, 1.0)
     let usable_h = std.num.max(safe_h - 2.0, 1.0)
 
     let lo: f32 = 0.0
@@ -47,7 +50,7 @@ pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, values: [f32], w: f32, h: f
         if !seen || span <= 0.000001 {
             v.rect("flat", ui.Box { style: flat_sid, w: .Fill, h: .Fixed { pt: 2.0 } })
         } else {
-            v.row("bars", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 1.0 }) { mut v =>
+            v.row("bars", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: bar_gap }) { mut v =>
                 for i in 0..count {
                     let x = values[i]
                     let norm = if std.f32.is_finite(x) { (x - lo) / span } else { 0.0 }

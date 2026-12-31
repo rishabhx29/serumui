@@ -28,7 +28,9 @@ pub fn terminal_window<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: seru
     let dot_grn = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x27c93fu32, 1.0)), corners: .Capsule })
     let cursor_sid = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })
 
-    v.col(key, ui.Box { style: shell_sid, w: .Fixed { pt: 520.0 }, h: .Hug }) { mut v =>
+    let shell_w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 520.0) } else { 520.0 }
+
+    v.col(key, ui.Box { style: shell_sid, w: .Fixed { pt: shell_w }, h: .Hug }) { mut v =>
         v.row("titlebar", ui.Box { style: bar_sid, w: .Fill, h: .Fixed { pt: 36.0 }, align: .Center, gap: 8.0 }) { mut v =>
             v.rect("dot0", ui.Box { w: .Fixed { pt: 12.0 }, h: .Fixed { pt: 12.0 }, style: dot_red })
             v.rect("dot1", ui.Box { w: .Fixed { pt: 12.0 }, h: .Fixed { pt: 12.0 }, style: dot_yel })

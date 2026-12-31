@@ -14,7 +14,7 @@ test "button sends its message" {
     let _ = w.step_with(PrimTestState {}, mut sh, ui.OutlineText {}, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
         button(mut v, "go", "Go", ButtonSpec {}, p, .Go)
     })
-    let id = ui.key("root").child("go")
+    let id = ui.key("go")
     let s = PrimTestState {}
     w.input_with(mut s, .Activate { id: id }, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
         button(mut v, "go", "Go", ButtonSpec {}, p, .Go)
@@ -36,7 +36,7 @@ test "disabled button sends no message" {
     let _ = w.step_with(PrimTestState {}, mut sh, ui.OutlineText {}, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
         button(mut v, "go", "Go", spec, p, .Go)
     })
-    let id = ui.key("root").child("go")
+    let id = ui.key("go")
     let s = PrimTestState {}
     w.input_with(mut s, .Activate { id: id }, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
         button(mut v, "go", "Go", spec, p, .Go)
@@ -50,36 +50,31 @@ test "disabled button sends no message" {
     assert s.clicks == 0
 }
 
-test "confirm button arms then confirms" {
+priv fn confirm_draw(s: PrimTestState, mut v: ui.View<PrimTestMsg>) {
     let p = serumui.palette(ui.tokens.Theme.Dark, serumui.Pack.CrimsonNocturne)
+    confirm_button(mut v, "del", "Delete", s.stage == 1, p, .Arm, .Confirm)
+}
+
+priv fn confirm_on(mut s: PrimTestState, move msg: PrimTestMsg, move cmds: ui.Cmds<PrimTestMsg>) -> ui.Cmds<PrimTestMsg> {
+    match msg {
+        .Arm => s.stage = 1
+        .Confirm => s.stage = 2
+        _ => {}
+    }
+    move cmds
+}
+
+test "confirm button arms then confirms" {
     let w = ui.Scene.open<PrimTestMsg>(64, 320.0, 160.0)
     let sh = ui.FakeShell {}
-    let _ = w.step_with(PrimTestState {}, mut sh, ui.OutlineText {}, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
-        confirm_button(mut v, "del", "Delete", false, p, .Arm, .Confirm)
-    })
-    let id = ui.key("root").child("del")
     let s = PrimTestState {}
-    w.input_with(mut s, .Activate { id: id }, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
-        confirm_button(mut v, "del", "Delete", false, p, .Arm, .Confirm)
-    }, |mut s: PrimTestState, move msg: PrimTestMsg, move cmds: ui.Cmds<PrimTestMsg>| -> ui.Cmds<PrimTestMsg> {
-        match msg {
-            .Arm => s.stage = 1
-            .Confirm => s.stage = 2
-            _ => {}
-        }
-        move cmds
-    })
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, confirm_draw)
+    let id = ui.key("del")
+    w.input_with(mut s, .Activate { id: id }, confirm_draw, confirm_on)
     assert s.stage == 1
-    w.input_with(mut s, .Activate { id: id }, |_s: PrimTestState, mut v: ui.View<PrimTestMsg>| {
-        confirm_button(mut v, "del", "Delete", true, p, .Arm, .Confirm)
-    }, |mut s: PrimTestState, move msg: PrimTestMsg, move cmds: ui.Cmds<PrimTestMsg>| -> ui.Cmds<PrimTestMsg> {
-        match msg {
-            .Arm => s.stage = 1
-            .Confirm => s.stage = 2
-            _ => {}
-        }
-        move cmds
-    })
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, confirm_draw)
+    w.input_with(mut s, .Activate { id: id }, confirm_draw, confirm_on)
     assert s.stage == 2
 }
 

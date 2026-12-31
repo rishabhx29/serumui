@@ -5,7 +5,7 @@ priv const PARTICLE_MAX: u64 = 48u64
 
 pub fn particle_field<Msg>(mut v: ui.View<Msg>, key: str, count: u64, tick: u64, p: serumui.Palette) {
     let n = std.num.clamp(count, 0u64, PARTICLE_MAX)
-    let w: f32 = 320.0
+    let w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 160.0, 320.0) } else { 320.0 }
     let h: f32 = 176.0
     let cx: f32 = w * 0.5
     let cy: f32 = h * 0.5

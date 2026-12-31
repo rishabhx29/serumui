@@ -37,7 +37,7 @@
             "schema": { "type": "string", "enum": [
               "button", "shimmer_button", "confirm_button", "icon_button",
               "badge", "status_dot", "card", "kbd", "ruler", "equaliser",
-              "progress_bar", "skeleton", "command_palette", "data_table",
+              "progress_bar", "skeleton", "command_palette", "data_table", "plain_grid", "data_grid",
               "stat_card", "sparkline", "tabs", "stepper", "toast", "sheet",
               "magnetic_button", "spotlight_card", "floating_dock", "spotlight_navbar",
               "marquee", "number_ticker", "flip_words", "glow_border", "kinetic_loader",

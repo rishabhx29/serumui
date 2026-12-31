@@ -5,8 +5,10 @@ Run from the repository root:
 """
 from __future__ import annotations
 
+import argparse
 import json
 import re
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -101,6 +103,7 @@ def extract_palettes(tokens_src: str) -> list[tuple[str, dict[str, str]]]:
 
 def build() -> str:
     reg = json.loads((ROOT / "registry.json").read_text(encoding="utf-8"))
+    ver = reg.get("blood", "0.0.28")
     components = reg["components"]
     by_cat: dict[str, list[dict]] = defaultdict(list)
     for c in components:
@@ -121,7 +124,7 @@ def build() -> str:
     lines.append("")
     lines.append(
         f"> Complete, source-derived reference for **SerumUI** ({len(components)} copy-paste native UI components "
-        f"for Blood `v{reg.get('blood', '0.0.26')}`, built on `pkg/ui` and `ui.kit`, zero CSS). "
+        f"for Blood `v{ver}`, built on `pkg/ui` and `ui.kit`, zero CSS). "
         "Generated directly from `src/components/*.blood` and `src/tokens.blood` via `scripts/build_llms.py`."
     )
     lines.append("")
@@ -151,7 +154,7 @@ def build() -> str:
     lines.append("```")
     lines.append("`registry/add.py` automatically copies `tokens.blood`, `theme.blood`, `motion.blood` (and `particles.blood` for particle components) beside your selected `components/*.blood` files.")
     lines.append("")
-    lines.append("## 2. Minimal working app (Blood v0.0.26)")
+    lines.append(f"## 2. Minimal working app (Blood v{ver})")
     lines.append("")
     lines.append("Copy this into `src/main.blood` after installing `button`, `badge`, `card`, and `tabs`:")
     lines.append("")
@@ -180,7 +183,7 @@ def build() -> str:
     lines.append("    v.col(\"root\", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: root_style }) { mut v =>")
     lines.append("        v.row(\"header\", ui.Box { align: .Center, gap: 12.0 }) { mut v =>")
     lines.append("            v.text(\"title\", \"My Blood App\", title_style)")
-    lines.append("            serumui.components.badge(mut v, \"ver\", \"v0.0.26\", .Accent, p)")
+    lines.append(f"            serumui.components.badge(mut v, \"ver\", \"v{ver}\", .Accent, p)")
     lines.append("            v.space()")
     lines.append("            serumui.components.tabs(mut v, \"tabs\", [\"Overview\", \"Settings\"], s.tab, 260.0, p, |i| Msg.Tab(i))")
     lines.append("            serumui.components.button(mut v, \"mode\", if s.light { \"Dark\" } else { \"Light\" }, secondary, p, .ToggleTheme)")
@@ -211,7 +214,7 @@ def build() -> str:
     lines.append("- **No CSS, DOM, JSX, HTML, or `import` statements.** Always use full namespaces: `ui.*`, `ui.tokens.*`, `serumui.*`, `serumui.components.*`, `std.*`.")
     lines.append("- **Always call `v.style(...)` inside `draw`**, never cache `ui.StyleId` across frames.")
     lines.append("- **Every widget needs a frame-stable unique `key: str`** among its siblings (use `v.row_ix(i, ...)` for dynamic lists).")
-    lines.append("- **Colors:** use `ui.Color.srgb(r, g, b, a)` (with `u8` RGB and `f32` alpha) or `ui.Color.from_rgb(0xrrggbbu32, a)`. **`Color.rgb` and `Color.rgba` do NOT exist** in Blood `v0.0.26`.")
+    lines.append(f"- **Colors:** use `ui.Color.srgb(r, g, b, a)` (with `u8` RGB and `f32` alpha) or `ui.Color.from_rgb(0xrrggbbu32, a)`. **`Color.rgb` and `Color.rgba` do NOT exist** in Blood `v{ver}`.")
     lines.append("- **Clickable containers:** `v.button(key, label, move msg)` takes **only** 3 arguments (no box/closure). For custom clickable cards or keycaps, use `v.col(key, box) { mut v => v.on_click(move msg); ... }` or `v.button_box(...)`.")
     lines.append("- **`focus_for` scoping:** call `v.scope_id().child(\"child_key\")` **inside** the parent container closure so it resolves the real node ID.")
     lines.append("- **Canvas budget:** keep every `v.canvas` call under `256` strokes / `128` triangles (see `particle_scene` splitting into two canvases).")
@@ -274,12 +277,23 @@ def build() -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def main() -> None:
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--check", action="store_true", help="verify llms-full.txt is up to date without writing")
+    args = ap.parse_args()
     content = build()
     out_path = ROOT / "llms-full.txt"
+    if args.check:
+        current = out_path.read_text(encoding="utf-8") if out_path.exists() else ""
+        if current != content:
+            print(f"{out_path} is stale; run `python3 scripts/build_llms.py`", file=sys.stderr)
+            return 1
+        print(f"{out_path} is up to date")
+        return 0
     out_path.write_text(content, encoding="utf-8")
     print(f"Wrote {out_path} ({len(content):,} chars, {content.count(chr(10))} lines)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

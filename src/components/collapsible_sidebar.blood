@@ -40,7 +40,9 @@ pub fn collapsible_sidebar<Msg>(
     p: serumui.Palette, pick: |u64| -> Msg
 ) {
     let count = std.num.min(items.len(), 6u64)
-    let side_w: f32 = if expanded { 210.0 } else { 58.0 }
+    let shell_w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 560.0) } else { 560.0 }
+    let side_w: f32 = if expanded { std.num.min<f32>(210.0, shell_w * 0.55) } else { 58.0 }
+    let dash_inner = shell_w - side_w - 24.0
     let sel: u64 = if count > 0u64 { std.num.min(active, count - 1u64) } else { 0u64 }
 
     let shell_sid = v.style(ui.Style {
@@ -90,7 +92,7 @@ pub fn collapsible_sidebar<Msg>(
         color: .Some(p.text)
     })
 
-    v.row(key, ui.Box { w: .Fixed { pt: 560.0 }, h: .Fixed { pt: 290.0 }, style: shell_sid }) { mut v =>
+    v.row(key, ui.Box { w: .Fixed { pt: shell_w }, h: .Fixed { pt: 290.0 }, style: shell_sid }) { mut v =>
         v.col("side", ui.Box {
             w: .Fixed { pt: side_w }
             h: .Fill
@@ -142,13 +144,19 @@ pub fn collapsible_sidebar<Msg>(
             }
             v.row("top4", ui.Box { w: .Fill, h: .Fixed { pt: 70.0 }, gap: 9.0 }) { mut v =>
                 skel_card(mut v, "sk0", 70.0, p, false)
-                skel_card(mut v, "sk1", 70.0, p, false)
-                skel_card(mut v, "sk2", 70.0, p, false)
-                skel_card(mut v, "sk3", 70.0, p, false)
+                if dash_inner >= 160.0 {
+                    skel_card(mut v, "sk1", 70.0, p, false)
+                }
+                if dash_inner >= 325.0 {
+                    skel_card(mut v, "sk2", 70.0, p, false)
+                    skel_card(mut v, "sk3", 70.0, p, false)
+                }
             }
             v.row("bot2", ui.Box { w: .Fill, h: .Fixed { pt: 142.0 }, gap: 10.0 }) { mut v =>
                 skel_card(mut v, "sk4", 142.0, p, true)
-                skel_card(mut v, "sk5", 142.0, p, true)
+                if dash_inner >= 160.0 {
+                    skel_card(mut v, "sk5", 142.0, p, true)
+                }
             }
         }
     }

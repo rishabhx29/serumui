@@ -28,7 +28,7 @@ priv fn bb_perim_y(d: f32, w: f32, h: f32) -> f32 {
 pub fn border_beam<Msg>(mut v: ui.View<Msg>, key: str, title: str, phase: f32, p: serumui.Palette, body: |mut ui.View<Msg>| -> ()) {
     let ph: f32 = if std.f32.is_finite(phase) { std.num.clamp<f32>(phase, 0.0, 100000.0) } else { 0.0 }
     let frac = ph - ph.to_u64().to_f32()
-    let shell_w: f32 = 348.0
+    let shell_w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 348.0) } else { 348.0 }
     let shell_h: f32 = 172.0
     let per = 2.0 * (shell_w + shell_h)
     let c0 = ui.Color.from_rgb(0xff3264u32, 1.0)

@@ -8,7 +8,8 @@ pub fn tabs<Msg>(
     if labels.len() == 0u64 || !std.f32.is_finite(width) || width <= 4.0 { return }
     let count = labels.len()
     let sel = std.num.min(selected, count - 1u64)
-    let item_w = (width - 4.0) / count.to_f32()
+    let shown_w = if v.width() > 36.0 { std.num.min<f32>(width, v.width() - 32.0) } else { width }
+    let item_w = (shown_w - 4.0) / count.to_f32()
     let shell_sid = v.style(ui.Style {
         radius: 9.0
         pad: ui.Insets.xy(2.0, 2.0)
@@ -26,7 +27,7 @@ pub fn tabs<Msg>(
         radius: 2.0
     })
 
-    v.stack(key, ui.Box { style: shell_sid, w: .Fixed { pt: width }, h: .Fixed { pt: 34.0 } }) { mut v =>
+    v.stack(key, ui.Box { style: shell_sid, w: .Fixed { pt: shown_w }, h: .Fixed { pt: 34.0 } }) { mut v =>
         v.row("rail", ui.Box.fill()) { mut v =>
             v.decorative()
             v.spacer("left", .Fixed { pt: sel.to_f32() * item_w }, .Fill)

@@ -3,7 +3,7 @@ namespace serumui.components
 
 pub fn animated_beam<Msg>(mut v: ui.View<Msg>, key: str, from: str, to: str, phase: f32, p: serumui.Palette) {
     let t: f32 = if std.f32.is_finite(phase) { std.num.clamp(phase, 0.0, 1.0) } else { 0.0 }
-    let beam_w: f32 = 160.0
+    let beam_w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 208.0, 40.0, 160.0) } else { 160.0 }
     let dot_w: f32 = 8.0
     let pill_sid = v.style(ui.Style {
         bg: .Some(p.surface)

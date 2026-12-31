@@ -85,8 +85,9 @@
       lc.on(persp, "mousemove", function (e) {
         var r = rot.getBoundingClientRect();
         if (!r.width || !r.height) return;
-        var x = (e.clientX - r.left - r.width / 2) / 25;
-        var y = (e.clientY - r.top - r.height / 2) / 25;
+        var z = window.PreviewZoom.scale(rot);
+        var x = (e.clientX - r.left - r.width / 2) / z / 25;
+        var y = (e.clientY - r.top - r.height / 2) / z / 25;
         rot.style.transform = "rotateY(" + x.toFixed(2) + "deg) rotateX(" + y.toFixed(2) + "deg)";
         rot.style.setProperty("--rv-sx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
         rot.style.setProperty("--rv-sy", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
@@ -1176,9 +1177,9 @@
 
       var arenaW = 640, arenaH = 430;
       function measureArena() {
-        var r = arena.getBoundingClientRect();
-        arenaW = r.width || 640;
-        arenaH = r.height || 430;
+        // layout size, not the on-screen size: card positions are CSS px even when the preview is zoomed
+        arenaW = arena.offsetWidth || 640;
+        arenaH = arena.offsetHeight || 430;
       }
       measureArena();
 
@@ -1318,7 +1319,6 @@
           e.preventDefault();
           e.stopPropagation();
           measureArena();
-          var ar = arena.getBoundingClientRect();
           c.dragging = true;
           c.settling = false;
           c.hovering = true;
@@ -1347,8 +1347,9 @@
           var r = c.el.getBoundingClientRect();
           var centerX = r.left + r.width / 2;
           var centerY = r.top + r.height / 2;
-          var dx = e.clientX - centerX;
-          var dy = e.clientY - centerY;
+          var z = window.PreviewZoom.scale(c.el);
+          var dx = (e.clientX - centerX) / z;
+          var dy = (e.clientY - centerY) / z;
           c.trx = -dy / 300 * 25;
           c.try_ = dx / 300 * 25;
           c.tglare = Math.min(0.22, Math.abs(dx) / 300 * 0.22);
@@ -1369,8 +1370,9 @@
         var c = drag.c;
         var nowT = e.timeStamp || performance.now();
         var dtMs = Math.max(6, nowT - drag.lastTime);
-        var dx = e.clientX - drag.lastX;
-        var dy = e.clientY - drag.lastY;
+        var z = window.PreviewZoom.scale(c.el);
+        var dx = (e.clientX - drag.lastX) / z;
+        var dy = (e.clientY - drag.lastY) / z;
         c.x += dx;
         c.y += dy;
         // Exponential moving average of velocity (px/s)

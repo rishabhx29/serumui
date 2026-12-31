@@ -600,8 +600,7 @@
           mode = m;
           applyModeUI();
           states.forEach((s) => {
-            const r = s.card.getBoundingClientRect();
-            s.tx = r.width / 2; s.ty = r.height / 2;
+            s.tx = s.card.offsetWidth / 2; s.ty = s.card.offsetHeight / 2;
             if (mode === "orb") {
               s.x = s.tx; s.y = s.ty; s.vx = 0; s.vy = 0;
               s.vis = 0.5; s.tv = 0.6;
@@ -625,7 +624,8 @@
           const onMove = (e) => {
             const r = s.card.getBoundingClientRect();
             s.rect = r;
-            const mx = e.clientX - r.left, my = e.clientY - r.top;
+            const z = window.PreviewZoom.scale(s.card);
+            const mx = (e.clientX - r.left) / z, my = (e.clientY - r.top) / z;
             s.card.style.setProperty("--mx", mx.toFixed(1) + "px");
             s.card.style.setProperty("--my", my.toFixed(1) + "px");
             s.tx = mx; s.ty = my;

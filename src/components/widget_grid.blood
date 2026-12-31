@@ -10,7 +10,7 @@ priv fn metric_for(i: u64) -> str {
 }
 
 priv fn widget_tile_box<Msg>(
-    mut v: ui.View<Msg>, key: str, i: u64, label: str, is_drag: bool, p: serumui.Palette
+    mut v: ui.View<Msg>, key: str, i: u64, label: str, is_drag: bool, tile_w: f32, p: serumui.Palette
 ) {
     let tile_sid = v.style(ui.Style {
         bg: .Some(p.surface)
@@ -34,7 +34,7 @@ priv fn widget_tile_box<Msg>(
     })
     let bar_c: ui.Color = if i % 4u64 == 1u64 { p.ok } else { p.accent }
 
-    v.col(key, ui.Box { w: .Fixed { pt: 172.0 }, h: .Fixed { pt: 102.0 }, style: tile_sid, gap: 4.0 }) { mut v =>
+    v.col(key, ui.Box { w: .Fixed { pt: tile_w }, h: .Fixed { pt: 102.0 }, style: tile_sid, gap: 4.0 }) { mut v =>
         v.text("title", label, title_sid)
         v.text("metric", metric_for(i), metric_sid)
         v.row("bars", ui.Box { w: .Fill, h: .Fixed { pt: 20.0 }, gap: 3.0, align: .End }) { mut v =>
@@ -70,17 +70,20 @@ pub fn widget_grid<Msg>(
         blocks_input: false
     })
 
+    // The 2x2 grid shrinks horizontally when the viewport is narrower than the 376pt frame.
+    let s: f32 = if v.width() > 32.0 { std.num.clamp<f32>((v.width() - 32.0) / 376.0, 0.65, 1.0) } else { 1.0 }
+
     // Position 4 tiles on a 2x2 grid (cell 180x112) inside a fixed frame using non-negative spacers.
-    v.stack(key, ui.Box { w: .Fixed { pt: 376.0 }, h: .Fixed { pt: 234.0 }, style: frame_sid }) { mut v =>
+    v.stack(key, ui.Box { w: .Fixed { pt: 376.0 * s }, h: .Fixed { pt: 234.0 }, style: frame_sid }) { mut v =>
         // Accent drop slot behind the dragged origin
         if dragged < count {
-            let sx = 8.0 + (dragged % 2u64).to_f32() * 180.0
+            let sx = (8.0 + (dragged % 2u64).to_f32() * 180.0) * s
             let sy = 8.0 + (dragged / 2u64).to_f32() * 112.0
             v.col("slot_layer", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 v.spacer("stop", .Fill, .Fixed { pt: sy })
                 v.row("srow", ui.Box { w: .Fill, h: .Fixed { pt: 102.0 } }) { mut v =>
                     v.spacer("slead", .Fill, .Fixed { pt: sx })
-                    v.rect("drop_slot", ui.Box { w: .Fixed { pt: 172.0 }, h: .Fill, style: slot_sid })
+                    v.rect("drop_slot", ui.Box { w: .Fixed { pt: 172.0 * s }, h: .Fill, style: slot_sid })
                     v.decorative()
                     v.spacer("stail", .Fill, .Fill)
                 }
@@ -90,13 +93,13 @@ pub fn widget_grid<Msg>(
             let is_d = dragged < count && i == dragged
             let nx: f32 = if is_d { ox } else { -ox * 0.1 }
             let ny: f32 = if is_d { oy } else { -oy * 0.1 }
-            let bx = std.num.clamp<f32>(8.0 + (i % 2u64).to_f32() * 180.0 + nx, 4.0, 200.0)
+            let bx = std.num.clamp<f32>(8.0 + (i % 2u64).to_f32() * 180.0 + nx, 4.0, 200.0) * s
             let by = std.num.clamp<f32>(8.0 + (i / 2u64).to_f32() * 112.0 + ny, 4.0, 128.0)
             v.col("pos${i}", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 v.spacer("top", .Fill, .Fixed { pt: by })
                 v.row("line", ui.Box { w: .Fill, h: .Fixed { pt: 102.0 } }) { mut v =>
                     v.spacer("lead", .Fill, .Fixed { pt: bx })
-                    widget_tile_box(mut v, "tile${i}", i, labels[i], is_d, p)
+                    widget_tile_box(mut v, "tile${i}", i, labels[i], is_d, 172.0 * s, p)
                     v.spacer("tail", .Fill, .Fill)
                 }
             }

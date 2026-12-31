@@ -10,11 +10,11 @@ pub fn sheet<Msg>(
     let stack_sid = v.style(ui.Style {
         overlay: true
         blocks_input: true
+        animate: true
     })
     let scrim_sid = v.style(ui.Style {
         bg: .Some(p.bg.with_alpha(0.74))
         overlay: true
-        animate: true
     })
     let panel_sid = v.style(ui.Style {
         bg: .Some(p.raised)
@@ -46,6 +46,10 @@ pub fn sheet<Msg>(
         bg: .Some(p.subtle.with_alpha(0.22))
     })
 
+    let panel_w: f32 = if v.width() > 16.0 { std.num.min<f32>(680.0, v.width() - 16.0) } else { 680.0 }
+    let panel_h: f32 = if v.height() > 16.0 { std.num.min<f32>(520.0, v.height() - 16.0) } else { 520.0 }
+    let body_h: f32 = std.num.clamp<f32>(panel_h - 90.0, 80.0, 420.0)
+
     v.stack(key, ui.Box { style: stack_sid, w: .Fill, h: .Fill }) { mut v =>
         v.rect("scrim", ui.Box { style: scrim_sid, w: .Fill, h: .Fill })
         v.on_click(move close)
@@ -53,14 +57,14 @@ pub fn sheet<Msg>(
             v.spacer("top", .Fill, .Fill)
             v.row("dock", ui.Box { h: .Hug }) { mut v =>
                 v.spacer("left", .Fill, .Fill)
-                v.col("panel", ui.Box { style: panel_sid, w: .Fixed { pt: 680.0 }, max_h: 520.0, gap: 12.0 }) { mut v =>
+                v.col("panel", ui.Box { style: panel_sid, w: .Fixed { pt: panel_w }, max_h: panel_h, gap: 12.0 }) { mut v =>
                     v.row("head", ui.Box { h: .Hug, align: .Center, gap: 10.0 }) { mut v =>
                         v.text("title", title, title_sid)
                         v.spacer("gap", .Fill, .Fill)
                         v.text("close", "×", close_sid)
                     }
                     v.rect("rule", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: hair_sid })
-                    v.scroll("body", ui.Box { w: .Fill, max_h: 420.0 }) { mut v =>
+                    v.scroll("body", ui.Box { w: .Fill, max_h: body_h }) { mut v =>
                         body(mut v)
                     }
                 }

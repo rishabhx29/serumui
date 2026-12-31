@@ -54,7 +54,9 @@ pub fn code_diff<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: serumui.Pa
         if lines[i].starts_with("-") { dels += 1u64 }
     }
 
-    v.col(key, ui.Box { style: shell_sid, w: .Fixed { pt: 620.0 }, h: .Hug }) { mut v =>
+    let shell_w: f32 = if v.width() > 0.0 { std.num.clamp<f32>(v.width() - 32.0, 200.0, 620.0) } else { 620.0 }
+
+    v.col(key, ui.Box { style: shell_sid, w: .Fixed { pt: shell_w }, h: .Hug }) { mut v =>
         v.row("header", ui.Box { style: head_sid, w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center, gap: 8.0 }) { mut v =>
             v.rect("fico", ui.Box { w: .Fixed { pt: 12.0 }, h: .Fixed { pt: 14.0 }, style: v.style(ui.Style { bg: .Some(p.faint), radius: 2.0 }) })
             v.text("filename", "src/theme.blood", file_sid)
@@ -86,9 +88,10 @@ pub fn code_diff<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: serumui.Pa
                     font: ui.Font.sized(11.5, ui.FACE_TABULAR_MONO)
                     color: .Some(if is_hunk { p.link } else if is_add { p.ok } else if is_del { p.danger } else { p.text })
                 })
-                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 22.0 }, gap: 8.0, style: row_sid, align: .Center }) { mut v =>
-                    v.text_box("old", old_s, .Fixed { pt: 28.0 }, .Fill, num_sid)
-                    v.text_box("new", new_s, .Fixed { pt: 28.0 }, .Fill, num_sid)
+                // min_h, not a fixed height, so long code lines can wrap on narrow cards.
+                v.row_ix(i, ui.Box { w: .Fill, h: .Hug, min_h: 22.0, gap: 8.0, style: row_sid, align: .Center }) { mut v =>
+                    v.text_box("old", old_s, .Fixed { pt: 28.0 }, .Hug, num_sid)
+                    v.text_box("new", new_s, .Fixed { pt: 28.0 }, .Hug, num_sid)
                     v.text("code", lines[i], txt_sid)
                 }
             }

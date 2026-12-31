@@ -2,7 +2,7 @@
   "name": "serum",
   "version": "0.5.0",
   "description": "Blood-themed, copy-paste component library for the Blood programming language (pkg/ui and ui.kit), with six Blood-family theme packs, a live gallery and an agent-friendly registry.",
-  "blood": "0.0.26",
+  "blood": "0.0.28",
   "namespace": "serumui.components",
   "registry": "https://serumui.pages.dev/registry/r/{name}.json",
   "components": [
@@ -193,14 +193,42 @@
       "namespace": "serumui.components",
       "category": "data",
       "files": [
-        "src/components/datatable.blood"
+        "src/components/plain_grid.blood"
       ],
       "requires": [
         "ui",
         "motion"
       ],
       "bloodFit": "D",
-      "description": "Compact data grid with headers, rows and a selection callback over stable keys."
+      "description": "Compatibility alias for the plain grid with headers, rows and a selection callback over stable keys."
+    },
+    {
+      "name": "plain_grid",
+      "namespace": "serumui.components",
+      "category": "data",
+      "files": [
+        "src/components/plain_grid.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Plain presentation grid with headers, rows and a selection callback over stable keys."
+    },
+    {
+      "name": "data_grid",
+      "namespace": "serumui.components",
+      "category": "data",
+      "files": [
+        "src/components/data_grid.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Controlled typed grid with responsive wide/narrow layout, search, compound typed filters, stable sorting, pagination, selection, basic editing, column/row resize with keyboard paths, reorder/visibility, and CSV export."
     },
     {
       "name": "stat_card",

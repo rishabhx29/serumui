@@ -11,11 +11,64 @@ struct State {
     ruler_ticks: u64 = 24
     clicks: u64 = 0
     sheet_open: bool = false
+    grid: serumui.components.DataGridState = serumui.components.DataGridState {}
+    grid_rows: Vec<serumui.components.DataGridRow> = gallery_grid_rows()
 }
 
 @derive(Eq) enum Msg {
     Pack(u64), ToggleLight, Tab(u64), Query(str), Pick(u64), Arm, Confirm,
-    ProgressUp, ProgressDown, CloseSheet, OpenSheet, Reset
+    ProgressUp, ProgressDown, CloseSheet, OpenSheet, Reset,
+    Grid(serumui.components.DataGridAction)
+}
+
+fn gallery_grid_columns() -> Vec<serumui.components.DataGridColumn> {
+    [
+        serumui.components.DataGridColumn { id: "name", label: "Component", width: 170.0, editable: true }
+        serumui.components.DataGridColumn { id: "origin", label: "Origin", width: 150.0, editable: true }
+        serumui.components.DataGridColumn { id: "fit", label: "Fit", width: 84.0 }
+        serumui.components.DataGridColumn { id: "status", label: "Status", width: 108.0 }
+    ]
+}
+
+fn gallery_grid_rows() -> Vec<serumui.components.DataGridRow> {
+    [
+        serumui.components.DataGridRow {
+            id: "platform"
+            cells: [.Text { value: "Platform" }, .Text { value: "SerumUI" }, .Text { value: "D" }, .Text { value: "Active" }]
+        }
+        serumui.components.DataGridRow {
+            id: "button"
+            cells: [.Text { value: "Button" }, .Text { value: "Native kit" }, .Text { value: "D" }, .Text { value: "Ready" }]
+        }
+        serumui.components.DataGridRow {
+            id: "plain-grid"
+            cells: [.Text { value: "PlainGrid" }, .Text { value: "SerumUI" }, .Text { value: "D" }, .Text { value: "Ready" }]
+        }
+        serumui.components.DataGridRow {
+            id: "data-grid"
+            cells: [.Text { value: "DataGrid" }, .Text { value: "SerumUI" }, .Text { value: "D" }, .Text { value: "New" }]
+        }
+        serumui.components.DataGridRow {
+            id: "stat-card"
+            cells: [.Text { value: "Stat card" }, .Text { value: "SerumUI" }, .Text { value: "D" }, .Text { value: "Ready" }]
+        }
+    ]
+}
+
+fn commit_gallery_grid_edit(mut rows: Vec<serumui.components.DataGridRow>, state: serumui.components.DataGridState) {
+    if state.edit_row.is_empty() { return }
+    for row in mut rows {
+        if row.id == state.edit_row && state.edit_column < row.cells.len() {
+            let parsed = serumui.components.data_grid_value_from_text(
+                row.cells[state.edit_column],
+                state.edit_text,
+            )
+            if parsed is .Some(value) {
+                row.cells[state.edit_column] = value
+            }
+            return
+        }
+    }
 }
 
 fn pack_at(i: u64) -> Option<serumui.Pack> {
@@ -42,7 +95,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     v.col("root", ui.Box { h: .Fill, style: root_style }) { mut v =>
         v.row("header", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
             v.text("title", "Serum", title_style)
-            serumui.components.badge(mut v, "version", "for Blood v0.0.26", .Neutral, p)
+            serumui.components.badge(mut v, "version", "for Blood v0.0.28", .Neutral, p)
             v.space()
             serumui.components.tabs(mut v, "tabs", ["Primitives", "Composites", "Data",], s.tab, 360.0, p, |i| Msg.Tab(i))
             serumui.components.button(mut v, "theme", if s.light { "Dark" } else { "Light" }, secondary, p, .ToggleLight)
@@ -119,7 +172,17 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     ["Shimmer Button", "Magic UI", "Ready"],
                     ["Command Palette", "ObsidianUI", "Ready"],
                 ]
-                serumui.components.data_table(mut v, "table", ["Component", "Origin", "Status",], rows, s.selected, p, |i| Msg.Pick(i))
+                serumui.components.plain_grid(mut v, "table", ["Component", "Origin", "Status",], rows, s.selected, p, |i| Msg.Pick(i))
+                v.text("data-grid-head", "Interactive DataGrid", section_style)
+                serumui.components.data_grid(
+                    mut v,
+                    "data-grid",
+                    gallery_grid_columns(),
+                    s.grid_rows,
+                    s.grid,
+                    p,
+                    |action| Msg.Grid(action.clone()),
+                )
             }
         }
     }
@@ -171,6 +234,17 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
         .CloseSheet => s.sheet_open = false
         .OpenSheet => s.sheet_open = true
         .Reset => s = State {}
+        .Grid(action) => {
+            if action is .CommitEdit {
+                commit_gallery_grid_edit(mut s.grid_rows, s.grid)
+            }
+            s.grid = serumui.components.data_grid_apply(
+                s.grid,
+                action,
+                s.grid_rows,
+                gallery_grid_columns(),
+            )
+        }
     }
     move cmds
 }

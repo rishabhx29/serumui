@@ -4,7 +4,7 @@ namespace serumui.components
 pub fn circle_menu<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], active: u64, p: serumui.Palette, pick: |u64| -> Msg) {
     let count = std.num.min(labels.len(), 8u64)
     let sel = if count == 0u64 { 0u64 } else { std.num.min(active, count - 1u64) }
-    let field_w: f32 = 308.0
+    let field_w: f32 = if v.width() > 32.0 { std.num.clamp<f32>(v.width() - 32.0, 248.0, 308.0) } else { 308.0 }
     let field_h: f32 = 276.0
     let cx: f32 = field_w * 0.5
     let cy: f32 = field_h * 0.5

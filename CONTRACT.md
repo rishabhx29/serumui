@@ -62,9 +62,17 @@ pub fn command_palette<Msg>(
     mut v: ui.View<Msg>, key: str, query: str, items: [str], selected: u64,
     p: serumui.Palette, pick: |u64| -> Msg, move close: Msg
 )
+pub fn plain_grid<Msg>(
+    mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64,
+    p: serumui.Palette, pick: |u64| -> Msg
+)
 pub fn data_table<Msg>(
     mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64,
     p: serumui.Palette, pick: |u64| -> Msg
+)
+pub fn data_grid<Msg>(
+    mut v: ui.View<Msg>, key: str, columns: [DataGridColumn], rows: Vec<DataGridRow>,
+    state: DataGridState, p: serumui.Palette, on_action: |DataGridAction| -> Msg
 )
 pub fn stat_card<Msg>(
     mut v: ui.View<Msg>, key: str, label: str, value: str, delta: str, positive: bool,

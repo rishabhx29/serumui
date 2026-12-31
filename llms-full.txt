@@ -1,6 +1,6 @@
 # SerumUI — Full Agent Reference (llms-full.txt)
 
-> Complete, source-derived reference for **SerumUI** (77 copy-paste native UI components for Blood `v0.0.26`, built on `pkg/ui` and `ui.kit`, zero CSS). Generated directly from `src/components/*.blood` and `src/tokens.blood` via `scripts/build_llms.py`.
+> Complete, source-derived reference for **SerumUI** (79 copy-paste native UI components for Blood `v0.0.28`, built on `pkg/ui` and `ui.kit`, zero CSS). Generated directly from `src/components/*.blood` and `src/tokens.blood` via `scripts/build_llms.py`.
 
 ## Quick links
 - Live showcase (main): https://serumui.pages.dev/
@@ -28,7 +28,7 @@ python3 registry/add.py --registry https://serumui.pages.dev --out ./src button 
 ```
 `registry/add.py` automatically copies `tokens.blood`, `theme.blood`, `motion.blood` (and `particles.blood` for particle components) beside your selected `components/*.blood` files.
 
-## 2. Minimal working app (Blood v0.0.26)
+## 2. Minimal working app (Blood v0.0.28)
 
 Copy this into `src/main.blood` after installing `button`, `badge`, `card`, and `tabs`:
 
@@ -57,7 +57,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: root_style }) { mut v =>
         v.row("header", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
             v.text("title", "My Blood App", title_style)
-            serumui.components.badge(mut v, "ver", "v0.0.26", .Accent, p)
+            serumui.components.badge(mut v, "ver", "v0.0.28", .Accent, p)
             v.space()
             serumui.components.tabs(mut v, "tabs", ["Overview", "Settings"], s.tab, 260.0, p, |i| Msg.Tab(i))
             serumui.components.button(mut v, "mode", if s.light { "Dark" } else { "Light" }, secondary, p, .ToggleTheme)
@@ -88,7 +88,7 @@ pub fn main() -> u8 {
 - **No CSS, DOM, JSX, HTML, or `import` statements.** Always use full namespaces: `ui.*`, `ui.tokens.*`, `serumui.*`, `serumui.components.*`, `std.*`.
 - **Always call `v.style(...)` inside `draw`**, never cache `ui.StyleId` across frames.
 - **Every widget needs a frame-stable unique `key: str`** among its siblings (use `v.row_ix(i, ...)` for dynamic lists).
-- **Colors:** use `ui.Color.srgb(r, g, b, a)` (with `u8` RGB and `f32` alpha) or `ui.Color.from_rgb(0xrrggbbu32, a)`. **`Color.rgb` and `Color.rgba` do NOT exist** in Blood `v0.0.26`.
+- **Colors:** use `ui.Color.srgb(r, g, b, a)` (with `u8` RGB and `f32` alpha) or `ui.Color.from_rgb(0xrrggbbu32, a)`. **`Color.rgb` and `Color.rgba` do NOT exist** in Blood `v0.0.28`.
 - **Clickable containers:** `v.button(key, label, move msg)` takes **only** 3 arguments (no box/closure). For custom clickable cards or keycaps, use `v.col(key, box) { mut v => v.on_click(move msg); ... }` or `v.button_box(...)`.
 - **`focus_for` scoping:** call `v.scope_id().child("child_key")` **inside** the parent container closure so it resolves the real node ID.
 - **Canvas budget:** keep every `v.canvas` call under `256` strokes / `128` triangles (see `particle_scene` splitting into two canvases).
@@ -112,7 +112,7 @@ Semantic fields on `serumui.Palette`: `bg`, `sunken`, `surface`, `raised`, `over
 | `HighContrast` | `#000000` | `#0d0d0d` | `#141414` | `#c8c8c8` | `#ffffff` | `#d6d6d6` | `#ff6b63` | `#80ffa0` | `#ffd166` | `#ff9992` | `2.0` |
 | `PlasmaNord` | `#0e1218` | `#19202a` | `#202834` | `#374252` | `#e4e9f0` | `#a0adbd` | `#d96b8a` | `#a3be8c` | `#ebcb8b` | `#bf616a` | `1.0` |
 
-## 5. Exact Component API Reference (77 components)
+## 5. Exact Component API Reference (79 components)
 
 All functions live in `namespace serumui.components`. `bloodFit`: `D` = direct `pkg/ui` layout, `A` = adapted with `v.canvas` or springs.
 
@@ -222,14 +222,44 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn liquid_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, phase: u64, pressed: bool, p: serumui.Palette, move msg: Msg)
 ```
 
-### Data (3)
+### Data (5)
 
-#### `data_table` (`D`) — `src/components/datatable.blood`
-Compact data grid with headers, rows and a selection callback over stable keys.
+#### `data_table` (`D`) — `src/components/plain_grid.blood`
+Compatibility alias for the plain grid with headers, rows and a selection callback over stable keys.
 
 Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src data_table`
 ```blood
 pub fn data_table<Msg>( mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64, p: serumui.Palette, pick: |u64| -> Msg )
+```
+
+#### `plain_grid` (`D`) — `src/components/plain_grid.blood`
+Plain presentation grid with headers, rows and a selection callback over stable keys.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src plain_grid`
+```blood
+pub fn plain_grid<Msg>( mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64, p: serumui.Palette, pick: |u64| -> Msg )
+```
+
+#### `data_grid` (`D`) — `src/components/data_grid.blood`
+Controlled typed grid with responsive wide/narrow layout, search, compound typed filters, stable sorting, pagination, selection, basic editing, column/row resize with keyboard paths, reorder/visibility, and CSV export.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src data_grid`
+```blood
+pub enum DataGridSort { None Asc Desc }
+pub enum DataGridSelection { None Single Multiple }
+pub enum DataGridFilterOp { Contains Equals NotEquals StartsWith EndsWith GreaterThan GreaterThanOrEqual LessThan LessThanOrEqual Before After InRange NotInRange IsTrue IsFalse IsEmpty NotEmpty InSet NotInSet }
+pub enum DataGridFilterJoin { All Any }
+pub enum DataGridFilterKind { Text Number Date Set Boolean }
+pub struct DataGridFilterSpec { pub column: u64 pub op: DataGridFilterOp = .Contains pub text: str = "" pub text_to: str = "" pub values: Vec<str> = [] }
+pub enum DataGridPanel { None Filters }
+pub enum DataGridFormat { Auto Plain Currency Percent Boolean }
+pub enum DataGridEditor { Auto Text Number Boolean Date Select }
+pub enum DataGridValue { Text { value: str } Integer { value: i64 } Number { value: f64 } Boolean { value: bool } Date { value: str } Empty }
+pub struct DataGridColumn { pub id: str pub label: str pub width: f32 = 148.0 pub min_width: f32 = 72.0 pub sortable: bool = true pub filterable: bool = true pub filter_kind: DataGridFilterKind = .Text pub editable: bool = false pub resizable: bool = true pub movable: bool = true pub format: DataGridFormat = .Auto pub editor: DataGridEditor = .Auto pub options: Vec<str> = [] }
+pub struct DataGridRow { pub id: str pub selectable: bool = true pub cells: Vec<DataGridValue> = [] }
+pub struct DataGridState { pub sort_column: u64 = 0u64 pub sort: DataGridSort = .None pub query: str = "" pub filters: Vec<str> = [] pub filter_specs: Vec<DataGridFilterSpec> = [] pub filter_join: DataGridFilterJoin = .All pub panel: DataGridPanel = .None pub page: u64 = 0u64 pub page_size: u64 = 25u64 pub selected: Vec<str> = [] pub order: Vec<u64> = [] pub widths: Vec<f32> = [] pub hidden: Vec<bool> = [] pub selection: DataGridSelection = .Multiple pub focus_row: str = "" pub focus_column: u64 = 0u64 pub edit_row: str = "" pub edit_column: u64 = 0u64 pub edit_text: str = "" pub edit_error: str = "" pub row_height: f32 = 36.0 pub resized_rows: Vec<str> = [] pub row_heights: Vec<f32> = [] }
+pub enum DataGridAction { Sort { column: u64 } Query { text: str } Filter { column: u64, text: str } SetFilter { column: u64, op: DataGridFilterOp, text: str } AddFilter { column: u64, op: DataGridFilterOp, text: str } SetRangeFilter { column: u64, op: DataGridFilterOp, from: str, to: str } SetFilterValues { column: u64, values: Vec<str>, include: bool } ClearColumnFilter { column: u64 } RemoveFilter { at: u64 } SetFilterJoin { join: DataGridFilterJoin } ClearFilters Page { page: u64 } PageSize { size: u64 } Select { row_id: str, additive: bool } SelectPage ClearSelection Focus { row_id: str, column: u64 } Edit { row_id: str, column: u64 } EditText { text: str } EditError { message: str } CommitEdit CancelEdit Resize { column: u64, width: f32 } ResizeRow { row_id: str, height: f32 } Move { column: u64, before: u64 } ToggleColumn { column: u64 } ShowAllColumns OpenPanel { panel: DataGridPanel } ClosePanel Export }
+pub fn data_grid<Msg>( mut v: ui.View<Msg>, key: str, columns: [DataGridColumn], rows: Vec<DataGridRow>, state: DataGridState, p: serumui.Palette, on_action: |DataGridAction| -> Msg, )
 ```
 
 #### `stat_card` (`D`) — `src/components/statcard.blood`

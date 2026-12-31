@@ -34,7 +34,7 @@ priv fn palette_draw(_s: TestState, mut v: ui.View<TestMsg>) {
 priv fn table_draw(_s: TestState, mut v: ui.View<TestMsg>) {
     let headers = ["Name", "Status", "Latency"]
     let rows: Vec<Vec<str>> = [["Alpha", "ok", "12ms"], ["Beta", "warn", "48ms"], ["Gamma", "ok", "9ms"]]
-    data_table(mut v, "table", headers, rows, 999u64, test_palette(), |i| TestMsg.Pick(i))
+    plain_grid(mut v, "table", headers, rows, 999u64, test_palette(), |i| TestMsg.Pick(i))
 }
 
 priv fn tabs_draw(_s: TestState, mut v: ui.View<TestMsg>) {
@@ -44,14 +44,18 @@ priv fn tabs_draw(_s: TestState, mut v: ui.View<TestMsg>) {
 
 priv fn smoke_draw(_s: TestState, mut v: ui.View<TestMsg>) {
     let p = test_palette()
-    stat_card(mut v, "kpi", "Revenue", "$42,800", "+12.4%", true, p)
-    sparkline(mut v, "spark", [1.0, 3.0, 2.0, 5.0, 4.0, 8.0], 120.0, 32.0, p)
-    stepper(mut v, "steps", ["Collect", "Analyse", "Report"], 999u64, p)
-    toast(mut v, "notice", "Saved", "Draft updated", BadgeTone.Ok, p, TestMsg.None, "Undo")
-    sheet(mut v, "sheet", "Case study", p, |mut v| { v.label("Body") }, TestMsg.Close)
+    v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.col("flow", ui.Box { w: .Fill, h: .Fill, gap: 8.0 }) { mut v =>
+            stat_card(mut v, "kpi", "Revenue", "$42,800", "+12.4%", true, p)
+            sparkline(mut v, "spark", [1.0, 3.0, 2.0, 5.0, 4.0, 8.0], 120.0, 32.0, p)
+            stepper(mut v, "steps", ["Collect", "Analyse", "Report"], 999u64, p)
+            toast(mut v, "notice", "Saved", "Draft updated", BadgeTone.Ok, p, TestMsg.None, "Undo")
+        }
+        sheet(mut v, "sheet", "Case study", p, |mut v| { v.label("Body") }, TestMsg.Close)
+    }
 }
 
-test "data table clamps out-of-range selection and picks a clicked row" {
+test "PlainGrid clamps out-of-range selection and picks a clicked row" {
     let s = TestState {}
     let w = ui.Scene.open<TestMsg>(64, 640.0, 480.0)
     let sh = ui.FakeShell {}
@@ -86,10 +90,10 @@ test "tabs clamp selection and pick the activated label" {
 
 test "composite smoke renders KPI, sparkline, stepper, toast and sheet without traps" {
     let s = TestState {}
-    let w = ui.Scene.open<TestMsg>(64, 720.0, 640.0)
+    let w = ui.Scene.open<TestMsg>(256, 720.0, 640.0)
     let sh = ui.FakeShell {}
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, smoke_draw)
-    let scrim = ui.key("sheet").child("scrim")
+    let scrim = ui.key("root").child("sheet").child("scrim")
     w.input_with(mut s, .Activate { id: scrim }, smoke_draw, test_on)
     assert s.closed
 }
@@ -100,7 +104,8 @@ test "composites survive empty inputs and out-of-range selection" {
     let sh = ui.FakeShell {}
     let _ = w.step_with(TestState {}, mut sh, ui.OutlineText {}, |_s: TestState, mut v: ui.View<TestMsg>| {
         command_palette(mut v, "pal", "", [], 99u64, p, |i| TestMsg.Pick(i), TestMsg.Close)
-        data_table(mut v, "dt", [], Vec.new<Vec<str>>(), 99u64, p, |i| TestMsg.Pick(i))
+        plain_grid(mut v, "dt", [], Vec.new<Vec<str>>(), 99u64, p, |i| TestMsg.Pick(i))
+        data_table(mut v, "legacy-dt", [], Vec.new<Vec<str>>(), 99u64, p, |i| TestMsg.Pick(i))
         tabs(mut v, "tb", [], 99u64, 0.0, p, |i| TestMsg.Pick(i))
         stepper(mut v, "st", [], 99u64, p)
         sparkline(mut v, "sp", [], -5.0, -5.0, p)

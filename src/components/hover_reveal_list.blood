@@ -1,14 +1,28 @@
 // Clickable list rows paired with an elevated preview card and crimson hairline.
 namespace serumui.components
 
-pub fn hover_reveal_list<Msg>(
-    mut v: ui.View<Msg>, key: str, items: [str], active: u64, p: serumui.Palette,
-    pick: |u64| -> Msg
+priv fn hr_rows<Msg>(
+    mut v: ui.View<Msg>, items: [str], sel: u64, w: ui.Sizing, p: serumui.Palette, pick: |u64| -> Msg
 ) {
-    let count = items.len()
-    if count == 0u64 { return }
-    let sel = std.num.min(active, count - 1u64)
+    v.col("rows", ui.Box { w: w, h: .Hug, gap: 4.0 }) { mut v =>
+        for i in 0..items.len() {
+            let is_sel = i == sel
+            let row_sid = v.style(ui.Style {
+                font: ui.Font.sized(13.0, ui.FACE_MEDIUM)
+                color: .Some(if is_sel { p.text } else { p.muted })
+                bg: .Some(if is_sel { p.selected } else { ui.Color.clear() })
+                hover_bg: .Some(p.selected)
+                pad: ui.Insets.xy(12.0, 10.0)
+                radius: 8.0
+                animate: true
+            })
+            v.button_box("row${i}", items[i], .Fill, .Fixed { pt: 38.0 }, row_sid, pick(i))
+            v.describe(if is_sel { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+        }
+    }
+}
 
+priv fn hr_preview<Msg>(mut v: ui.View<Msg>, items: [str], sel: u64, p: serumui.Palette) {
     let card_sid = v.style(ui.Style {
         bg: .Some(p.raised)
         border: .Some(p.border.with_alpha(0.6))
@@ -40,34 +54,37 @@ pub fn hover_reveal_list<Msg>(
         font: ui.Font.sized(11.5, ui.FACE_REGULAR)
         color: .Some(p.muted)
     })
-
-    v.row(key, ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Start }) { mut v =>
-        v.col("rows", ui.Box { w: .Fixed { pt: 200.0 }, h: .Hug, gap: 4.0 }) { mut v =>
-            for i in 0..count {
-                let is_sel = i == sel
-                let row_sid = v.style(ui.Style {
-                    font: ui.Font.sized(13.0, ui.FACE_MEDIUM)
-                    color: .Some(if is_sel { p.text } else { p.muted })
-                    bg: .Some(if is_sel { p.selected } else { ui.Color.clear() })
-                    hover_bg: .Some(p.selected)
-                    pad: ui.Insets.xy(12.0, 10.0)
-                    radius: 8.0
-                    animate: true
-                })
-                v.button_box("row${i}", items[i], .Fill, .Fixed { pt: 38.0 }, row_sid, pick(i))
-                v.describe(if is_sel { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
-            }
+    v.row("preview", ui.Box { style: card_sid, w: .Fill, h: .Fixed { pt: 150.0 }, gap: 10.0, align: .Start }) { mut v =>
+        v.decorative()
+        v.rect("hairline", ui.Box { style: hair_sid, w: .Fixed { pt: 2.0 }, h: .Fill })
+        v.decorative()
+        v.col("preview_body", ui.Box { w: .Fill, h: .Fill, gap: 6.0 }) { mut v =>
+            v.decorative()
+            v.text("tag", "PREVIEW", tag_sid)
+            v.text("active_title", items[sel], preview_sid)
+            v.text("meta", "${sel + 1u64} / ${items.len()}", meta_sid)
         }
-        v.row("preview", ui.Box { style: card_sid, w: .Fill, h: .Fixed { pt: 150.0 }, gap: 10.0, align: .Start }) { mut v =>
-            v.decorative()
-            v.rect("hairline", ui.Box { style: hair_sid, w: .Fixed { pt: 2.0 }, h: .Fill })
-            v.decorative()
-            v.col("preview_body", ui.Box { w: .Fill, h: .Fill, gap: 6.0 }) { mut v =>
-                v.decorative()
-                v.text("tag", "PREVIEW", tag_sid)
-                v.text("active_title", items[sel], preview_sid)
-                v.text("meta", "${sel + 1u64} / ${count}", meta_sid)
-            }
+    }
+}
+
+pub fn hover_reveal_list<Msg>(
+    mut v: ui.View<Msg>, key: str, items: [str], active: u64, p: serumui.Palette,
+    pick: |u64| -> Msg
+) {
+    let count = items.len()
+    if count == 0u64 { return }
+    let sel = std.num.min(active, count - 1u64)
+
+    // Narrow screens put the preview under the list instead of squeezing it.
+    if v.width() > 0.0 && v.width() < 512.0 {
+        v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 12.0 }) { mut v =>
+            hr_rows(mut v, items, sel, .Fill, p, pick)
+            hr_preview(mut v, items, sel, p)
+        }
+    } else {
+        v.row(key, ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Start }) { mut v =>
+            hr_rows(mut v, items, sel, .Fixed { pt: 200.0 }, p, pick)
+            hr_preview(mut v, items, sel, p)
         }
     }
 }

@@ -179,47 +179,55 @@ pub fn markdown_editor<Msg>(
 
     let show_editor = !(mode is .Preview)
     let show_preview = !(mode is .Write)
+    // Below 600pt the toolbar gets its own row and Split stacks editor over preview.
+    let narrow = v.width() > 0.0 && v.width() < 600.0
+    let stack_split = narrow && show_editor && show_preview
+    let tabs_w: f32 = if narrow { std.num.clamp<f32>(v.width() - 142.0, 150.0, 210.0) } else { 210.0 }
 
     v.col(key, ui.Box { style: shell_sid, w: .Fill, h: .Hug }) { mut v =>
         // Top chrome: filename + formatting toolbar + Write/Split/Preview mode tabs
         v.row("header", ui.Box { style: bar_sid, w: .Fill, h: .Fixed { pt: 44.0 }, align: .Center, gap: 6.0 }) { mut v =>
             v.text("title", shown_title, title_sid)
-            v.spacer("lflex", .Fixed { pt: 8.0 }, .Fill)
-            v.button_box("act_h", "H", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Heading))
-            v.button_box("act_b", "B", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Bold))
-            v.button_box("act_i", "I", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Italic))
-            v.button_box("act_code", "</>", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Code))
-            v.button_box("act_q", ">", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Quote))
-            v.button_box("act_li", "-", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.List))
-            v.button_box("act_link", "[]", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Link))
+            if !narrow {
+                v.spacer("lflex", .Fixed { pt: 8.0 }, .Fill)
+                md_tools(mut v, tool_sid, on_action)
+            }
             v.spacer("rflex", .Fill, .Fill)
-            tabs(mut v, "mode", ["Write", "Split", "Preview"], md_mode_index(mode), 210.0, p, |i| {
+            tabs(mut v, "mode", ["Write", "Split", "Preview"], md_mode_index(mode), tabs_w, p, |i| {
                 if i == 0u64 { on_mode(.Write) } else if i == 1u64 { on_mode(.Split) } else { on_mode(.Preview) }
             })
+        }
+        if narrow {
+            v.row("toolbar", ui.Box { style: bar_sid, w: .Fill, h: .Fixed { pt: 36.0 }, align: .Center, gap: 6.0 }) { mut v =>
+                md_tools(mut v, tool_sid, on_action)
+            }
         }
         v.rect("top_rule", ui.Box { w: .Fill, h: .Fixed { pt: p.border_w }, style: hair_sid })
         v.decorative()
 
-        // Main body: editor, preview, or split side-by-side
-        v.row("body", ui.Box { w: .Fill, h: .Fixed { pt: h }, align: .Start }) { mut v =>
-            if show_editor {
-                let editor_id = v.scope_id().child("md_input")
-                let editor_sid = v.style(ui.Style {
-                    bg: .Some(p.bg)
-                    color: .Some(p.text)
-                    font: ui.Font.sized(13.0, ui.FACE_TABULAR_MONO)
-                    pad: ui.Insets.all(12.0)
-                    focus_for: editor_id
-                })
-                v.editor_in_styled("md_input", shown_title, .Fill, .Fill, editor_sid, doc, owner)
-            }
-            if show_editor && show_preview {
-                v.rect("split_rule", ui.Box { w: .Fixed { pt: p.border_w }, h: .Fill, style: hair_sid })
+        // Main body: editor, preview, or split (side-by-side, stacked when narrow)
+        if stack_split {
+            v.col("body", ui.Box { w: .Fill, h: .Fixed { pt: h * 2.0 + p.border_w } }) { mut v =>
+                md_editor_pane(mut v, shown_title, doc, owner, p)
+                v.rect("split_rule", ui.Box { w: .Fill, h: .Fixed { pt: p.border_w }, style: hair_sid })
                 v.decorative()
-            }
-            if show_preview {
                 v.col("preview_pane", ui.Box { style: preview_pane_sid, w: .Fill, h: .Fill }) { mut v =>
                     markdown_preview(mut v, "preview", preview_lines, p)
+                }
+            }
+        } else {
+            v.row("body", ui.Box { w: .Fill, h: .Fixed { pt: h }, align: .Start }) { mut v =>
+                if show_editor {
+                    md_editor_pane(mut v, shown_title, doc, owner, p)
+                }
+                if show_editor && show_preview {
+                    v.rect("split_rule", ui.Box { w: .Fixed { pt: p.border_w }, h: .Fill, style: hair_sid })
+                    v.decorative()
+                }
+                if show_preview {
+                    v.col("preview_pane", ui.Box { style: preview_pane_sid, w: .Fill, h: .Fill }) { mut v =>
+                        markdown_preview(mut v, "preview", preview_lines, p)
+                    }
                 }
             }
         }
@@ -233,4 +241,28 @@ pub fn markdown_editor<Msg>(
             v.text("fmt", "Markdown  ·  pkg/ui", stat_sid)
         }
     }
+}
+
+priv fn md_tools<Msg>(mut v: ui.View<Msg>, tool_sid: ui.StyleId, on_action: |MarkdownAction| -> Msg) {
+    v.button_box("act_h", "H", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Heading))
+    v.button_box("act_b", "B", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Bold))
+    v.button_box("act_i", "I", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Italic))
+    v.button_box("act_code", "</>", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Code))
+    v.button_box("act_q", ">", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Quote))
+    v.button_box("act_li", "-", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.List))
+    v.button_box("act_link", "[]", .Hug, .Fixed { pt: 24.0 }, tool_sid, on_action(.Link))
+}
+
+priv fn md_editor_pane<Msg>(
+    mut v: ui.View<Msg>, label: str, doc: ui.SharedDocument, owner: ui.authority.Owner, p: serumui.Palette
+) {
+    let editor_id = v.scope_id().child("md_input")
+    let editor_sid = v.style(ui.Style {
+        bg: .Some(p.bg)
+        color: .Some(p.text)
+        font: ui.Font.sized(13.0, ui.FACE_TABULAR_MONO)
+        pad: ui.Insets.all(12.0)
+        focus_for: editor_id
+    })
+    v.editor_in_styled("md_input", label, .Fill, .Fill, editor_sid, doc, owner)
 }

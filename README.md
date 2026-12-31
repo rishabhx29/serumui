@@ -12,12 +12,12 @@
 
 **Native, copy-paste UI component library and registry for the [Blood](https://blood-lang.org) programming language.**
 
-77 components built on `pkg/ui` and `ui.kit` &middot; 6 Blood-family palettes &middot; Zero CSS dependencies
+78 components built on `pkg/ui` and `ui.kit` &middot; 6 Blood-family palettes &middot; Zero CSS dependencies
 
 <br>
 
-[![Blood v0.0.26](https://img.shields.io/badge/Blood-v0.0.26-e8605b?style=flat-square&labelColor=080b0f)](https://github.com/anomalyco/blood/releases/tag/v0.0.26)
-[![Components](https://img.shields.io/badge/Components-77-dee2e7?style=flat-square&labelColor=080b0f)](https://serumui.pages.dev/site/#/components/featured)
+[![Blood v0.0.28](https://img.shields.io/badge/Blood-v0.0.28-e8605b?style=flat-square&labelColor=080b0f)](https://github.com/anomalyco/blood/releases/tag/v0.0.28)
+[![Components](https://img.shields.io/badge/Components-78-dee2e7?style=flat-square&labelColor=080b0f)](https://serumui.pages.dev/site/#/components/featured)
 [![Palettes](https://img.shields.io/badge/Palettes-6-e8605b?style=flat-square&labelColor=080b0f)](https://serumui.pages.dev/site/#/docs/theming)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7ccd8e?style=flat-square&labelColor=080b0f)](LICENSE)
 
@@ -49,7 +49,9 @@ SerumUI brings the copy-paste component ownership model to native Blood applicat
 - **Web:** runs through `ui.web` in WebAssembly with a lightweight DOM bridge for text input and accessibility.
 - **Showcase:** [`serumui.pages.dev`](https://serumui.pages.dev) provides an interactive browser preview so you can inspect components and swap palettes before compiling.
 
-> **Compatibility:** SerumUI targets **Blood `v0.0.26`**. Blood is pre-1.0 software with breaking changes expected before 1.0, and Windows `pkg/ui` support remains experimental. Verify changes against headless scene tests (`blood test`), `ui.web`, and macOS/Linux CI.
+> **Compatibility:** SerumUI targets **Blood `v0.0.28`**. Blood is pre-1.0 software with breaking changes expected before 1.0, and Windows `pkg/ui` support remains experimental. Verify changes against headless scene tests (`blood test`), `ui.web`, and macOS/Linux CI.
+>
+> **Automatic upgrades:** a scheduled GitHub workflow checks for new Blood releases, updates `package.lock`, applies Blood's bundled `blood rewrite` migrations, syncs docs/registry/site, verifies with `blood check`/`blood test`, and opens (and merges when green) a PR — with an automated agent repair loop for breaking changes the rewrite rules miss. See [`docs/UPGRADING.md`](docs/UPGRADING.md) or run `python3 scripts/blood_upgrade.py --check` locally.
 
 ---
 
@@ -118,9 +120,30 @@ serumui.components.text_editor(
 )
 ```
 
+For dense application data, `data_grid` accepts typed cells and caller-owned state. The host
+maps `DataGridAction` into its message type and applies a validated `.CommitEdit` to its source
+rows. The component keeps search, compound typed filters, stable sorting, paging, selection,
+basic editing, column resize/reorder/visibility, CSV export, and responsive scrolling consistent.
+
+```blood
+let columns = [
+    serumui.components.DataGridColumn {
+        id: "name", label: "Name", width: 180.0, editable: true
+    }
+    serumui.components.DataGridColumn {
+        id: "status", label: "Status", width: 120.0
+    }
+]
+
+serumui.components.data_grid(
+    mut v, "records", columns, s.rows, s.grid, p,
+    |action| Msg.Grid(action.clone())
+)
+```
+
 ---
 
-## Component Catalog (77)
+## Component Catalog (78)
 
 Interactive previews, live palette switching, and full `.blood` source are available on [**serumui.pages.dev**](https://serumui.pages.dev/site/#/components/featured).
 
@@ -134,7 +157,7 @@ Interactive previews, live palette switching, and full `.blood` source are avail
 | **Particles** | 6 | `particle_scene`, `particle_glyph`, `particle_cube`, `particle_sphere`, `particle_heart`, `particle_torus` |
 | **Blocks** | 5 | `footer_four_grids`, `collapsible_sidebar`, `widget_grid`, `calendar_grid`, `terminal_window` |
 | **Inputs** | 5 | `switch_toggle`, `ai_composer`, `slide_to_confirm`, `text_editor`, `markdown_editor` |
-| **Data** | 3 | `data_table`, `stat_card`, `sparkline` |
+| **Data** | 4 | `plain_grid`, `data_grid`, `stat_card`, `sparkline` |
 | **Indicators** | 2 | `status_dot`, `progress_bar` |
 | **Overlays** | 2 | `command_palette`, `sheet` |
 | **Badges** | 1 | `badge` |
@@ -162,10 +185,10 @@ All six packs share the exact `pkg/ui/tokens/theme.blood` ladder and expose the 
 
 | Resource | Description |
 |---|---|
-| [`/llms-full.txt`](https://serumui.pages.dev/llms-full.txt) | Full agent reference: exact signatures for all 77 components, starter example, and Blood rules |
+| [`/llms-full.txt`](https://serumui.pages.dev/llms-full.txt) | Full agent reference: exact signatures for all 78 components, starter example, and Blood rules |
 | [`/skills/serumui/SKILL.md`](https://serumui.pages.dev/skills/serumui/SKILL.md) | Drop-in agent skill (`SKILL.md`) for Claude Code, Codex, OpenCode, and T3 Code |
 | [`/llms.txt`](https://serumui.pages.dev/llms.txt) | Compact agent-facing catalog and install guide |
-| [`/registry.json`](https://serumui.pages.dev/registry.json) | Full machine-readable index of all 77 components |
+| [`/registry.json`](https://serumui.pages.dev/registry.json) | Full machine-readable index of all 78 components |
 | [`/registry/r/{name}.json`](https://serumui.pages.dev/registry/r/button.json) | Per-component manifest (`files`, `requires`, `bloodFit`, `inspiredBy`) |
 | [`/registry/openapi.json`](https://serumui.pages.dev/registry/openapi.json) | OpenAPI 3.1 schema for the registry |
 | [`registry/add.py`](registry/add.py) | Zero-dependency Python copy-paste installer |
@@ -180,7 +203,7 @@ serumui/
 │   ├── tokens.blood          # Six serumui.Pack definitions and semantic Palette roles
 │   ├── theme.blood           # Theme helpers
 │   ├── motion.blood          # Shared spring presets
-│   └── components/           # 77 registry components across .blood files
+│   └── components/           # 78 registry components across .blood files
 ├── gallery/                  # Native Blood gallery app (serum.gallery.main)
 ├── registry/
 │   ├── add.py                # CLI installer

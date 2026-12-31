@@ -3,7 +3,8 @@ namespace serumui.components
 
 pub fn marquee<Msg>(mut v: ui.View<Msg>, key: str, items: [str], phase: f32, width: f32, p: serumui.Palette) {
     if items.len() == 0u64 { return }
-    let w: f32 = if std.f32.is_finite(width) { std.num.max<f32>(4.0, width) } else { 4.0 }
+    let w_req: f32 = if std.f32.is_finite(width) { std.num.max<f32>(4.0, width) } else { 4.0 }
+    let w: f32 = if v.width() > 32.0 { std.num.min<f32>(w_req, v.width() - 32.0) } else { w_req }
     let raw: f32 = if std.f32.is_finite(phase) { phase } else { 0.0 }
     let ph: f32 = std.num.clamp<f32>(raw, 0.0, 1.0)
     let shift: f32 = std.num.max<f32>(0.0, ph * w)

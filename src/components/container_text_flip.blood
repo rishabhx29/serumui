@@ -35,6 +35,38 @@ priv fn ctf_letter_row<Msg>(mut v: ui.View<Msg>, key: str, word: str, t: f32, ba
     }
 }
 
+priv fn ctf_body<Msg>(
+    mut v: ui.View<Msg>, est_w: f32, cur_word: str, prev_word: str, anim_t: f32, out_op: f32,
+    pill_sid: ui.StyleId, p: serumui.Palette
+) {
+    let white_col = ui.Color.from_rgb(0xffffffu32, 1.0)
+    let prev_sid = v.style(ui.Style {
+        font: ui.Font.aligned(28.0, ui.FACE_BOLD, .Center)
+        color: .Some(white_col.with_alpha(0.4))
+        opacity: out_op
+        scale: 1.0 + (1.0 - out_op) * 0.1
+        blocks_input: false
+        animate: true
+    })
+    let lead_sid = v.style(ui.Style {
+        font: ui.Font.sized(18.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.muted)
+    })
+    v.text("lead", "Make interfaces feel", lead_sid)
+    v.col("pill", ui.Box { w: .Fixed { pt: est_w }, h: .Hug, align: .Center, justify: .Center, style: pill_sid }) { mut v =>
+        v.spring_size()
+        v.stack("flip", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center }) { mut v =>
+            if out_op > 0.01 && prev_word != "" {
+                v.text("prev", prev_word, prev_sid)
+            }
+            v.col("cur_wrap", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                v.decorative()
+                ctf_letter_row(mut v, "cur", cur_word, anim_t, white_col)
+            }
+        }
+    }
+}
+
 pub fn container_text_flip<Msg>(
     mut v: ui.View<Msg>, key: str, front: str, back: str, progress: f32, p: serumui.Palette
 ) {
@@ -61,8 +93,6 @@ pub fn container_text_flip<Msg>(
 
     // Estimate pill width from UTF-8 byte length (upper bound on glyph count), spring animated
     let est_w = std.num.clamp<f32>(cur_word.len().to_f32() * 15.0 + 38.0, 108.0, 260.0)
-    let white_col = ui.Color.from_rgb(0xffffffu32, 1.0)
-
     let pill_bg = ui.Color.mix_srgb(ui.Color.from_rgb(0x374151u32, 1.0), ui.Color.from_rgb(0x1f2937u32, 1.0), 0.4)
     let pill_sid = v.style(ui.Style {
         bg: .Some(pill_bg)
@@ -75,32 +105,15 @@ pub fn container_text_flip<Msg>(
         shadow_alpha: 0.36
         animate: true
     })
-    let prev_sid = v.style(ui.Style {
-        font: ui.Font.aligned(28.0, ui.FACE_BOLD, .Center)
-        color: .Some(white_col.with_alpha(0.4))
-        opacity: out_op
-        scale: 1.0 + (1.0 - out_op) * 0.1
-        blocks_input: false
-        animate: true
-    })
-    let lead_sid = v.style(ui.Style {
-        font: ui.Font.sized(18.0, ui.FACE_SEMIBOLD)
-        color: .Some(p.muted)
-    })
 
-    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 72.0 }, gap: 12.0, align: .Center }) { mut v =>
-        v.text("lead", "Make interfaces feel", lead_sid)
-        v.col("pill", ui.Box { w: .Fixed { pt: est_w }, h: .Hug, align: .Center, justify: .Center, style: pill_sid }) { mut v =>
-            v.spring_size()
-            v.stack("flip", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center }) { mut v =>
-                if out_op > 0.01 && prev_word != "" {
-                    v.text("prev", prev_word, prev_sid)
-                }
-                v.col("cur_wrap", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
-                    v.decorative()
-                    ctf_letter_row(mut v, "cur", cur_word, anim_t, white_col)
-                }
-            }
+    // Lead and pill need about 470pt side by side; below that the pill drops underneath.
+    if v.width() > 0.0 && v.width() < 502.0 {
+        v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+            ctf_body(mut v, est_w, cur_word, prev_word, anim_t, out_op, pill_sid, p)
+        }
+    } else {
+        v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 72.0 }, gap: 12.0, align: .Center }) { mut v =>
+            ctf_body(mut v, est_w, cur_word, prev_word, anim_t, out_op, pill_sid, p)
         }
     }
 }

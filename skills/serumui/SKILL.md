@@ -1,13 +1,13 @@
 ---
 name: serumui
-description: Build and style native Blood pkg/ui apps with SerumUI (77 copy-paste components, 6 palettes, zero CSS). Activate whenever a user asks to build, design, refactor, or improve UI in Blood using SerumUI, pkg/ui, ui.kit, serumui.Palette, or Blood components.
+description: Build and style native Blood pkg/ui apps with SerumUI (78 copy-paste components, 6 palettes, zero CSS). Activate whenever a user asks to build, design, refactor, or improve UI in Blood using SerumUI, pkg/ui, ui.kit, serumui.Palette, or Blood components.
 license: MIT
 ---
 
-# SerumUI — Foolproof Agent Skill (Blood `v0.0.26`)
+# SerumUI — Foolproof Agent Skill (Blood `v0.0.28`)
 
-SerumUI is a **copy-paste native UI library** for the **Blood programming language (`v0.0.26`)**, built on `pkg/ui` and `ui.kit`.
-- **77 native components** in `namespace serumui.components`
+SerumUI is a **copy-paste native UI library** for the **Blood programming language (`v0.0.28`)**, built on `pkg/ui` and `ui.kit`.
+- **78 native components** in `namespace serumui.components`
 - **6 Blood-family palettes** in `serumui.Pack`
 - **Zero CSS, zero HTML, zero JSX, zero DOM, zero runtime dependency on SerumUI**
 
@@ -15,11 +15,11 @@ SerumUI is a **copy-paste native UI library** for the **Blood programming langua
 
 ## Golden Rule (Follow This Exact 7-Step Order)
 
-1. **DO NOT invent component names.** Pick ONLY from the 77 components listed below (or official `pkg/ui` primitives).
+1. **DO NOT invent component names.** Pick ONLY from the 78 components listed below (or official `pkg/ui` primitives).
 2. **Choose components using the "I Need X → Use Y" table** in Section 3.
 3. **Install** SerumUI or copy ONLY the chosen component `.blood` files with `registry/add.py`.
 4. **Confirm exact parameter lists** from Section 5 below or from `https://serumui.pages.dev/llms-full.txt` BEFORE writing code.
-5. **Follow the Blood `v0.0.26` syntax rules** in Section 7 (`ui.Color.srgb`, `0u64`, `12.0`, `v.style` inside `draw`, unique sibling keys).
+5. **Follow the Blood `v0.0.28` syntax rules** in Section 7 (`ui.Color.srgb`, `0u64`, `12.0`, `v.style` inside `draw`, unique sibling keys).
 6. **Wire `State` → `Msg` → `draw` → `on` → `ui.run(...)`** using the copy-paste starter / app-shell patterns in Section 6.
 7. **Run `blood check` and `blood lint`** (and `blood test` if Clang is available). Fix every error before finishing.
 
@@ -36,7 +36,7 @@ blood pkg add ui.authority
 blood pkg add ui.tokens
 
 # Copy components from the live registry:
-python3 registry/add.py --registry https://serumui.pages.dev --out ./src button badge card tabs switch_toggle stat_card data_table
+python3 registry/add.py --registry https://serumui.pages.dev --out ./src button badge card tabs switch_toggle stat_card plain_grid data_grid
 
 # List all available component names:
 python3 registry/add.py --registry https://serumui.pages.dev --list
@@ -124,7 +124,8 @@ Use this table FIRST so you never invent non-existent components like `modal`, `
 | Highlighted / featured card | `spotlight_card`, `glow_border`, `border_beam` | Use `border_beam` or `glow_border` for active/hero focus |
 | Bento dashboard grid | `bento_grid` or `widget_grid` | `widget_grid` supports drag-to-rearrange |
 | KPI / metric number card | `stat_card` (or `number_ticker` + `sparkline`) | `stat_card` shows value + delta + positive/negative tone |
-| Data table / grid with selectable rows | `data_table` | Takes `headers: [str]`, `rows: Vec<Vec<str>>`, `pick: \|u64\| -> Msg` |
+| Plain selectable table | `plain_grid` | Takes `headers: [str]`, `rows: Vec<Vec<str>>`, `pick: \|u64\| -> Msg` |
+| Interactive typed data grid | `data_grid` | Controlled search, compound typed filters, stable sort, pagination, selection, basic editing, column resize/reorder/visibility, CSV, and responsive scrolling |
 | Small line chart / trend | `sparkline` | Canvas sparkline within the 256-stroke budget |
 | Notification / feedback toast | `toast` or `toast_stack` | Single actionable toast or layered stack |
 | Empty state (no files, no search results) | `empty_state` | Title + detail + action button |
@@ -139,7 +140,7 @@ Use this table FIRST so you never invent non-existent components like `modal`, `
 
 ---
 
-## 4. Complete Catalog (All 77 Components)
+## 4. Complete Catalog (All 78 Components)
 
 All live in `namespace serumui.components`.
 `D` = Direct `pkg/ui` layout (lightweight, best default for real apps).
@@ -148,7 +149,7 @@ All live in `namespace serumui.components`.
 - **Badges (1):** `badge` (`D`)
 - **Blocks (5):** `footer_four_grids` (`D`), `collapsible_sidebar` (`A`), `widget_grid` (`A`), `calendar_grid` (`A`), `terminal_window` (`D`)
 - **Buttons (6):** `button` (`D`), `shimmer_button` (`A`), `confirm_button` (`D`), `icon_button` (`D`), `magnetic_button` (`A`), `liquid_button` (`A`)
-- **Data (3):** `data_table` (`D`), `stat_card` (`D`), `sparkline` (`A`)
+- **Data (4):** `plain_grid` (`D`), `data_grid` (`D`), `stat_card` (`D`), `sparkline` (`A`)
 - **Display (16):** `marquee` (`A`), `number_ticker` (`A`), `flip_words` (`A`), `code_block` (`D`), `ascii_glitch_ripple` (`A`), `animated_beam` (`A`), `typing_animation` (`A`), `animated_list` (`A`), `sparkles_text` (`A`), `ascii_art` (`A`), `text_hover_effect` (`A`), `container_text_flip` (`A`), `backlight` (`A`), `dither_grid` (`A`), `particle_field` (`A`), `code_diff` (`D`)
 - **Feedback (7):** `equaliser` (`A`), `skeleton` (`D`), `toast` (`D`), `kinetic_loader` (`A`), `toast_stack` (`A`), `pulse_rings` (`A`), `empty_state` (`D`)
 - **Indicators (2):** `status_dot` (`D`), `progress_bar` (`D`)
@@ -193,7 +194,8 @@ pub fn ruler<Msg>(mut v: ui.View<Msg>, key: str, progress: f32, ticks: u64, p: s
 // Controls & Feedback
 pub fn switch_toggle<Msg>(mut v: ui.View<Msg>, key: str, label: str, on: bool, p: serumui.Palette, move msg: Msg)
 pub fn stat_card<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: str, delta: str, positive: bool, p: serumui.Palette)
-pub fn data_table<Msg>(mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64, p: serumui.Palette, pick: |u64| -> Msg)
+pub fn plain_grid<Msg>(mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64, p: serumui.Palette, pick: |u64| -> Msg)
+pub fn data_grid<Msg>(mut v: ui.View<Msg>, key: str, columns: [DataGridColumn], rows: Vec<DataGridRow>, state: DataGridState, p: serumui.Palette, on_action: |DataGridAction| -> Msg)
 pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, values: [f32], w: f32, h: f32, p: serumui.Palette)
 pub fn skeleton<Msg>(mut v: ui.View<Msg>, key: str, w: f32, h: f32, p: serumui.Palette)
 pub fn toast<Msg>(mut v: ui.View<Msg>, key: str, title: str, detail: str, tone: BadgeTone, p: serumui.Palette, move action: Msg, action_label: str)
@@ -207,13 +209,13 @@ pub fn text_editor<Msg>(mut v: ui.View<Msg>, key: str, label: str, doc: ui.Share
 ```
 
 For any component NOT listed above, fetch its **exact** signature before calling it:
-- Single file with all 77 signatures: `https://serumui.pages.dev/llms-full.txt`
+- Single file with all 78 signatures: `https://serumui.pages.dev/llms-full.txt`
 - Per-component manifest: `https://serumui.pages.dev/registry/r/{name}.json`
 - Mirror: `https://serumui.bloodpkgs.org/llms-full.txt`
 
 ---
 
-## 6. Copy-Paste Patterns (Blood `v0.0.26`)
+## 6. Copy-Paste Patterns (Blood `v0.0.28`)
 
 ### Pattern A — Minimal Working App
 ```blood
@@ -241,7 +243,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: root_style }) { mut v =>
         v.row("header", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
             v.text("title", "My Blood App", title_style)
-            serumui.components.badge(mut v, "ver", "v0.0.26", .Accent, p)
+            serumui.components.badge(mut v, "ver", "v0.0.28", .Accent, p)
             v.space()
             serumui.components.tabs(mut v, "tabs", ["Overview", "Settings"], s.tab, 260.0, p, |i| Msg.Tab(i))
             serumui.components.button(mut v, "mode", if s.light { "Dark" } else { "Light" }, secondary, p, .ToggleTheme)
@@ -306,7 +308,7 @@ fn draw_shell(s: State, mut v: ui.View<Msg>) {
 
 ---
 
-## 7. Critical Blood `v0.0.26` & `pkg/ui` Rules (Anti-Mistake Table)
+## 7. Critical Blood `v0.0.28` & `pkg/ui` Rules (Anti-Mistake Table)
 
 | Mistake agents make | Exact fix |
 |---|---|
@@ -327,7 +329,7 @@ fn draw_shell(s: State, mut v: ui.View<Msg>) {
 ### Visual Taste Rules (Make Apps Actually Look Good)
 - **Pick 1 palette** and stick to it everywhere (`.CrimsonNocturne` for bold dark apps, `.SlateLab` for productivity/editor tools, `.ArterialLight` for light apps).
 - **Use consistent spacing:** outer window padding `20.0–24.0`, section gaps `16.0`, inline row gaps `8.0–12.0`.
-- **Use `D` (direct) components for structure** (`card`, `tabs`, `button`, `badge`, `data_table`, `file_tree`, `stat_card`) and **at most 1–2 `A` (animated/canvas) hero accents per screen** (`particle_scene`, `border_beam`, `shimmer_button`).
+- **Use `D` (direct) components for structure** (`card`, `tabs`, `button`, `badge`, `plain_grid`, `data_grid`, `file_tree`, `stat_card`) and **at most 1–2 `A` (animated/canvas) hero accents per screen** (`particle_scene`, `border_beam`, `shimmer_button`).
 - **Always handle visual states:** show `empty_state` when lists are empty, `skeleton` / `kinetic_loader` while loading, `status_dot` for live status, and `confirm_button` for destructive actions.
 
 ---

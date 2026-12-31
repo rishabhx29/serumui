@@ -368,8 +368,9 @@
           const prev = before.get(c);
           if (!prev) return;
           const now = c.getBoundingClientRect();
-          const dx = prev.left - now.left;
-          const dy = prev.top - now.top;
+          const z = window.PreviewZoom.scale(c);
+          const dx = (prev.left - now.left) / z;
+          const dy = (prev.top - now.top) / z;
           if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
           if (c._rvFlip) c._rvFlip.cancel();
           c._rvFlip = c.animate(
@@ -417,14 +418,13 @@
             (!insertBefore && el.previousSibling === target);
           if (!alreadyThere) {
             // keep dragged card visually glued across layout shift
-            const layoutBeforeLeft = r.left - drag.tx;
-            const layoutBeforeTop = r.top - drag.ty;
             const before = flipsBefore();
             grid.insertBefore(el, refNode);
             el.style.transition = 'none';
             const rAfter = el.getBoundingClientRect();
-            drag.tx += layoutBeforeLeft - rAfter.left;
-            drag.ty += layoutBeforeTop - rAfter.top;
+            const z = window.PreviewZoom.scale(el);
+            drag.tx = (r.left - rAfter.left) / z;
+            drag.ty = (r.top - rAfter.top) / z;
             el.style.transform = `translate(${drag.tx}px, ${drag.ty}px) scale(1.03)`;
             flipsAfter(before, el);
           }
@@ -1120,7 +1120,7 @@
 
       function fitScale() {
         const w = stage.clientWidth || 840;
-        const target = Math.min(1.06, Math.max(0.36, (w - 16) / 832));
+        const target = Math.min(1.06, Math.max(0.22, (w - 16) / 832));
         scaler.style.transform = `scale(${target.toFixed(4)})`;
         stage.style.height = `${Math.round(332 * target + 24)}px`;
       }
