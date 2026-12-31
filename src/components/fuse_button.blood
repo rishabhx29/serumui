@@ -23,7 +23,7 @@ pub fn fuse_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, progress: f32
     } else if label == "" {
         "Confirm"
     } else {
-        label
+        label.clone()
     }
     let shell = v.style(ui.Style {
         bg: .Some(if done { ui.Color.mix_srgb(p.surface, p.ok, 0.1) } else { p.surface })

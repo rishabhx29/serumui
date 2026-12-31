@@ -8,7 +8,7 @@ pub fn agent_trace<Msg>(mut v: ui.View<Msg>, key: str, status: u64, label: str, 
     let head_txt = if st == 2u64 { "Thought for ${seconds}s" }
         else if st == 3u64 { "Stopped thinking" }
         else if st == 1u64 { "Verifying action" }
-        else { label }
+        else { label.clone() }
     let dot_col = if st == 2u64 { p.ok } else if st == 3u64 { p.faint } else { p.accent }
     let panel_sid = v.style(ui.Style {
         bg: .Some(p.surface)
