@@ -1,0 +1,15 @@
+{
+  "name": "agent_state_orb",
+  "namespace": "serumui.components",
+  "category": "inputs-ai",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/agent_state_orb.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "One dotted indicator for every agent action — 96 depth-sorted native dots morph between nine formations with a staggered ripple."
+}

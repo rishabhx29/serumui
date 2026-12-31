@@ -1,0 +1,16 @@
+{
+  "name": "light_rays",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/light_rays.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Light Rays) via awesomebits.vercel.app (MIT)",
+  "description": "Volumetric light rays fanning from an interactive aperture with atmospheric haze, cursor shadow occlusion and click-triggered radial pulses."
+}

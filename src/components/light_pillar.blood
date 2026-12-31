@@ -1,0 +1,135 @@
+// Light pillar: native canvas approximation of a twisting volumetric light
+// column. Layered wavy ribbons shade from cool link at the top to warm accent
+// and warn at the base, with a bright filament core. The WebGL2 web demo
+// ray-marches the full interference pillar with bloom and light pulses.
+namespace serumui.components
+
+pub fn light_pillar<Msg>(mut v: ui.View<Msg>, key: str, width: f32, glow: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let wdt = serumui.agent_dots.c01(width)
+    let glw = serumui.agent_dots.c01(glow)
+    let cx = w * 0.5
+    let segs: u64 = 12u64
+    let step = (h + 20.0) / segs.to_f32()
+
+    let top_c = ui.Color.mix_srgb(p.link, p.text, 0.30)
+    let mid_c = ui.Color.mix_srgb(p.accent, p.link, 0.45)
+    let bot_c = ui.Color.mix_srgb(p.accent, p.warn, 0.38)
+    let filament = ui.Color.mix_srgb(p.text, p.warn, 0.25)
+    let halo_e = mid_c.with_alpha(0.0)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // 4 layers x 12 segments x 2 tris = 96 tris (<= 128 cap). Filaments are lines.
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("pillar_beams", ui.Size { w: w, h: h }, |mut c, _| {
+            let layer: u64 = 0u64
+            while layer < 4u64 {
+                let lf = layer.to_f32()
+                // Layer 0 = wide halo, 1 = mid ribbon, 2 = bright core, 3 = inner filament body.
+                let halfw = if layer == 0u64 {
+                    26.0 + wdt * 26.0
+                } else if layer == 1u64 {
+                    16.0 + wdt * 16.0
+                } else if layer == 2u64 {
+                    7.0 + wdt * 7.0
+                } else {
+                    2.6 + wdt * 3.2
+                }
+                let alpha_mul = if layer == 0u64 {
+                    0.10 + glw * 0.08
+                } else if layer == 1u64 {
+                    0.28 + glw * 0.16
+                } else if layer == 2u64 {
+                    0.62 + glw * 0.22
+                } else {
+                    0.82
+                }
+                let sway = 10.0 + wdt * 24.0 + lf * 3.0
+                let twist = 0.028 + lf * 0.004
+                let phase0 = t * (0.9 + lf * 0.22) + lf * 1.35
+
+                let i: u64 = 0u64
+                while i < segs {
+                    let y0 = -10.0 + i.to_f32() * step
+                    let y1 = y0 + step
+                    let v0 = std.f32.clamp((y0 + 10.0) / (h + 20.0), 0.0, 1.0)
+                    let v1 = std.f32.clamp((y1 + 10.0) / (h + 20.0), 0.0, 1.0)
+                    let cen0 = cx + std.f32.sin(y0 * twist + phase0) * sway + std.f32.sin(y0 * 0.055 - t * 1.3 + lf) * 4.0
+                    let cen1 = cx + std.f32.sin(y1 * twist + phase0) * sway + std.f32.sin(y1 * 0.055 - t * 1.3 + lf) * 4.0
+                    let w0 = halfw * (0.72 + 0.34 * std.f32.sin(v0 * 3.1415927))
+                    let w1 = halfw * (0.72 + 0.34 * std.f32.sin(v1 * 3.1415927))
+                    let c_top0 = std.f32.clamp(v0 * 2.0, 0.0, 1.0)
+                    let col0 = if c_top0 < 0.5 {
+                        ui.Color.mix_srgb(top_c, mid_c, c_top0 * 2.0)
+                    } else {
+                        ui.Color.mix_srgb(mid_c, bot_c, (c_top0 - 0.5) * 2.0)
+                    }
+                    let c_top1 = std.f32.clamp(v1 * 2.0, 0.0, 1.0)
+                    let col1 = if c_top1 < 0.5 {
+                        ui.Color.mix_srgb(top_c, mid_c, c_top1 * 2.0)
+                    } else {
+                        ui.Color.mix_srgb(mid_c, bot_c, (c_top1 - 0.5) * 2.0)
+                    }
+                    let ink0 = col0.with_alpha(alpha_mul)
+                    let ink1 = col1.with_alpha(alpha_mul)
+                    let tl = ui.canvas.Pt.new(cen0 - w0, y0)
+                    let tr = ui.canvas.Pt.new(cen0 + w0, y0)
+                    let bl = ui.canvas.Pt.new(cen1 - w1, y1)
+                    let br = ui.canvas.Pt.new(cen1 + w1, y1)
+                    c.tri(tl, tr, br, ink0, ink0, ink1, 0u32)
+                    c.tri(tl, br, bl, ink0, ink1, ink1, 0u32)
+                    i = i + 1u64
+                }
+                layer = layer + 1u64
+            }
+
+            // Soft radial base bloom (lines only) and bright central filaments.
+            c.arc(
+                ui.canvas.Pt.new(cx, h - 6.0),
+                44.0 + wdt * 26.0,
+                0.0, 6.2831853,
+                ui.canvas.StrokeStyle { width: 26.0, ink: ui.Color.mix_srgb(p.accent, p.warn, 0.45).with_alpha(0.07 + glw * 0.06) }
+            )
+
+            let strand: u64 = 0u64
+            while strand < 3u64 {
+                let sf = strand.to_f32()
+                let offset = (sf - 1.0) * (5.0 + wdt * 5.0)
+                let seg: u64 = 0u64
+                while seg < 22u64 {
+                    let ya = (seg.to_f32() / 22.0) * h
+                    let yb = ((seg.to_f32() + 1.0) / 22.0) * h
+                    let sway = 10.0 + wdt * 24.0
+                    let xa = cx + offset + std.f32.sin(ya * 0.028 + t * 0.95 + sf * 1.2) * sway
+                    let xb = cx + offset + std.f32.sin(yb * 0.028 + t * 0.95 + sf * 1.2) * sway
+                    let fade = 0.30 + 0.55 * std.f32.sin(std.f32.clamp(ya / h, 0.0, 1.0) * 3.1415927)
+                    c.line(
+                        ui.canvas.Pt.new(xa, ya),
+                        ui.canvas.Pt.new(xb, yb),
+                        ui.canvas.StrokeStyle {
+                            width: if strand == 1u64 { 1.9 } else { 1.0 },
+                            ink: filament.with_alpha(fade * (0.35 + glw * 0.45) * (if strand == 1u64 { 1.0 } else { 0.55 }))
+                        }
+                    )
+                    seg = seg + 1u64
+                }
+                strand = strand + 1u64
+            }
+
+            // Top aperture sparkle.
+            let p0 = ui.canvas.Pt.new(cx, -8.0)
+            let p1 = ui.canvas.Pt.new(cx - 16.0 - wdt * 10.0, -8.0)
+            let p2 = ui.canvas.Pt.new(cx + 16.0 + wdt * 10.0, -8.0)
+            c.tri(p0, p1, p2, halo_e, halo_e, halo_e, 0u32)
+        })
+    }
+}

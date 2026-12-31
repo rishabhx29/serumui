@@ -1,0 +1,15 @@
+{
+  "name": "warm_tooltip",
+  "namespace": "serumui.components",
+  "category": "feedback",
+  "files": [
+    "src/components/warm_tooltip.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (WarmTooltip) via reactbits.dev (MIT)",
+  "description": "Warm Tooltip: trigger chip paired with a warm-accent bubble placed on the requested side (top, right, bottom or left)."
+}

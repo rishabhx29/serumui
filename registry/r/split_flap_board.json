@@ -1,0 +1,15 @@
+{
+  "name": "split_flap_board",
+  "namespace": "serumui.components",
+  "category": "display",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/split_flap_board.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Mechanical split-flap character row with a centre hinge and a falling top flap."
+}

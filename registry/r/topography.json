@@ -1,0 +1,10 @@
+{
+  "name": "topography",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": ["src/agent_dots.blood", "src/components/topography.blood"],
+  "requires": ["ui", "motion"],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Topography) via awesomebits.vercel.app (MIT)",
+  "description": "3D perspective topographic contour terrain with elevation shading, pulse waves, and interactive surface sculpting."
+}

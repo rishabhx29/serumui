@@ -1,0 +1,125 @@
+// Footer section: SerumUI original. Brand block with live status pill, three
+// link columns, newsletter CTA that flips to a success chip when `subscribed`,
+// giant wordmark strip and legal bar. Pressing Subscribe emits `subscribe`.
+namespace serumui.components
+
+pub fn footer_section<Msg>(mut v: ui.View<Msg>, key: str, subscribed: bool, p: serumui.Palette, move subscribe: Msg) {
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 20.0
+        pad: ui.Insets.all(22.0)
+        shadow_blur: 24.0
+        shadow_dy: 10.0
+        shadow_alpha: 0.24
+    })
+    let brand_sid = v.style(ui.Style {
+        font: ui.Font.sized(19.0, ui.FACE_BOLD)
+        color: .Some(p.text)
+    })
+    let tag_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let pill_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 999.0
+        pad: ui.Insets.xy(9.0, 4.0)
+        font: ui.Font.sized(10.5, ui.FACE_MEDIUM)
+        color: .Some(p.muted)
+    })
+    let dot_sid = v.style(ui.Style {
+        bg: .Some(p.ok)
+        corners: .Capsule
+    })
+    let head_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.text)
+    })
+    let link_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+        pad: ui.Insets.xy(0.0, 2.0)
+    })
+    let news_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let send_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        hover_bg: .Some(ui.Color.mix_srgb(p.accent, p.text, 0.14))
+        pressed_bg: .Some(ui.Color.mix_srgb(p.accent, p.sunken, 0.18))
+        radius: 10.0
+        color: .Some(p.bg)
+        font: ui.Font.aligned(12.0, ui.FACE_SEMIBOLD, .Center)
+        animate: true
+    })
+    let done_sid = v.style(ui.Style {
+        bg: .Some(ui.Color.mix_srgb(p.surface, p.ok, 0.12))
+        border: .Some(p.ok.with_alpha(0.45))
+        border_w: p.border_w
+        radius: 10.0
+        pad: ui.Insets.xy(12.0, 9.0)
+        font: ui.Font.sized(11.5, ui.FACE_SEMIBOLD)
+        color: .Some(p.ok)
+    })
+    let copy_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_REGULAR)
+        color: .Some(p.faint)
+    })
+    let legal_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let cols = [
+        ["Components", "Changelog", "Roadmap"],
+        ["Docs", "Theming", "Registry CLI"],
+        ["About", "Blog", "License"]
+    ]
+    let heads = ["Product", "Resources", "Company"]
+
+    v.col(key, ui.Box { w: .Fixed { pt: 820.0 }, h: .Hug, gap: 14.0, style: shell_sid }) { mut v =>
+        v.row("top", ui.Box { w: .Fill, h: .Hug, gap: 18.0, align: .Start }) { mut v =>
+            v.col("brand", ui.Box { w: .Fixed { pt: 200.0 }, h: .Hug, gap: 8.0, align: .Start }) { mut v =>
+                v.text("word", "SerumUI", brand_sid)
+                v.text("tag", "Precision components with a pulse. Crafted in Blood, ported to the web, MIT for everyone.", tag_sid)
+                v.row("status", ui.Box { w: .Hug, h: .Hug, gap: 6.0, align: .Center, style: pill_sid }) { mut v =>
+                    v.rect("status_dot", ui.Box { w: .Fixed { pt: 6.0 }, h: .Fixed { pt: 6.0 }, style: dot_sid })
+                    v.text("status_txt", "All systems operational", v.style(ui.Style {
+                        font: ui.Font.sized(10.5, ui.FACE_MEDIUM)
+                        color: .Some(p.muted)
+                    }))
+                }
+            }
+            for c in 0..3u64 {
+                v.col("col${c}", ui.Box { w: .Fixed { pt: 104.0 }, h: .Hug, gap: 2.0 }) { mut v =>
+                    v.text("head${c}", heads[c], head_sid)
+                    for k in 0..3u64 {
+                        v.text("link${k}", cols[c][k], link_sid)
+                    }
+                }
+            }
+            v.col("news", ui.Box { w: .Fill, h: .Hug, gap: 7.0, align: .Start }) { mut v =>
+                v.text("head", "Stay in the loop", head_sid)
+                v.text("copy", "One short email a month with new drops and motion notes. No noise, unsubscribe anytime.", news_sid)
+                if subscribed {
+                    v.text("done", "✓ You're on the list", done_sid)
+                } else {
+                    v.button_box("send", "Subscribe →", .Fill, .Fixed { pt: 38.0 }, send_sid, subscribe)
+                }
+            }
+        }
+        v.text("mark", "SerumUI", v.style(ui.Style {
+            font: ui.Font.aligned(56.0, ui.FACE_BOLD, .Center)
+            color: .Some(p.text.with_alpha(0.06))
+        }))
+        serumui.hairline(mut v, "rule", p)
+        v.row("bottom", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween, align: .Center }) { mut v =>
+            v.text("legal", "© 2026 SerumUI · MIT License", copy_sid)
+            v.text("links", "Privacy    Terms    Back to top ↑", legal_sid)
+        }
+    }
+}

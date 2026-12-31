@@ -1,0 +1,16 @@
+{
+  "name": "electric_border",
+  "namespace": "serumui.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/electric_border.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (Electric Border) via awesomebits.vercel.app (MIT)",
+  "description": "High-voltage rounded-rect border with crackling multi-strand arcs, hover-attracted lightning, click-to-surge perimeter pulses and chaos control."
+}

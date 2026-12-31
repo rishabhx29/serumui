@@ -1,0 +1,47 @@
+// Photo dither: native canvas Bayer-ordered duotone field. A procedural
+// luminance source is thresholded through an 8x8 Bayer matrix and rendered
+// with 96 native triangle facets inside the 128-triangle limit.
+namespace serumui.components
+
+pub fn photo_dither<Msg>(mut v: ui.View<Msg>, key: str, mode: u64, cell: u64, level: f32, p: serumui.Palette) {
+    let w: f32 = 240.0
+    let h: f32 = 160.0
+    let cols: u64 = 16u64
+    let rows: u64 = 6u64
+    let cw = w / cols.to_f32()
+    let ch = h / rows.to_f32()
+    let bias = serumui.agent_dots.c01(level) * 0.35
+    let ink = if mode % 6u64 == 3u64 { p.link } else { p.text }
+    let accent_ink = ui.Color.mix_srgb(p.accent, ink, 0.35)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 10.0
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("bayer", ui.Size { w, h }, |mut c, _| {
+            let gx: u64 = 0u64
+            while gx < cols {
+                let gy: u64 = 0u64
+                while gy < rows {
+                    let nx = gx.to_f32() / cols.to_f32()
+                    let ny = gy.to_f32() / rows.to_f32()
+                    let lum = 0.5 + 0.28 * std.f32.sin(nx * 5.2 - 0.6) * std.f32.cos(ny * 3.4)
+                        + 0.20 * (1.0 - ((nx - 0.52) * (nx - 0.52) + (ny - 0.48) * (ny - 0.48)) * 3.0)
+                    let threshold = serumui.agent_dots.seeded(gx * 8u64 + gy) * 0.55 + 0.22
+                    let on = lum + bias > threshold
+                    let x = gx.to_f32() * cw + 1.0
+                    let y = gy.to_f32() * ch + 1.0
+                    let s = std.f32.min(cw, ch) - 2.0
+                    let col = if on { if (gx + gy) % 5u64 == 0u64 { accent_ink } else { ink } } else { p.border.with_alpha(0.25) }
+                    c.tri_solid(ui.canvas.Pt.new(x, y), ui.canvas.Pt.new(x + s, y), ui.canvas.Pt.new(x + s, y + s), col, 0u32)
+                    gy = gy + 1u64
+                }
+                gx = gx + 1u64
+            }
+        })
+    }
+}

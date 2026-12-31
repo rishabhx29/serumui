@@ -1,0 +1,15 @@
+{
+  "name": "key_reveal",
+  "namespace": "serumui.components",
+  "category": "display",
+  "files": [
+    "src/components/key_reveal.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (KeyReveal) via reactbits.dev (MIT)",
+  "description": "Key Reveal: masked API key field with a drawn key glyph and a Reveal/Hide pill that emits toggle."
+}

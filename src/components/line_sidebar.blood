@@ -1,0 +1,56 @@
+// Line sidebar: numbered index where each row carries a vertical marker line
+// that lights up on the active entry. Pressing a row emits `select(index)`.
+namespace serumui.components
+
+pub fn line_sidebar<Msg>(mut v: ui.View<Msg>, key: str, active: u32, p: serumui.Palette, select: |u32| -> Msg) {
+    let items = ["Overview", "Components", "Motion", "Palettes", "Docs"]
+    let sel = std.num.min(active, 4u32)
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 14.0
+        pad: ui.Insets.all(8.0)
+        shadow_blur: 16.0
+        shadow_dy: 6.0
+        shadow_alpha: 0.24
+    })
+
+    v.col(key, ui.Box { w: .Fixed { pt: 300.0 }, h: .Hug, gap: 2.0, style: shell_sid }) { mut v =>
+        for i in 0..5u64 {
+            let on = i == sel.to_u64()
+            let row_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent_soft } else { ui.Color.clear() })
+                radius: 10.0
+                pad: ui.Insets { left: 10.0, top: 0.0, right: 8.0, bottom: 0.0 }
+                animate: true
+            })
+            let mark_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent } else { p.border })
+                radius: 2.0
+                animate: true
+            })
+            let btn_sid = v.style(ui.Style {
+                bg: .Some(ui.Color.clear())
+                hover_bg: .Some(p.text.with_alpha(0.04))
+                pressed_bg: .Some(p.text.with_alpha(0.08))
+                color: .Some(if on { p.text } else { p.muted })
+                hover_color: .Some(p.text)
+                radius: 8.0
+                font: ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Left)
+                pad: ui.Insets { left: 6.0, top: 0.0, right: 6.0, bottom: 0.0 }
+                animate: true
+            })
+            let num_sid = v.style(ui.Style {
+                font: ui.Font.sized(10.0, ui.FACE_TABULAR_MONO)
+                color: .Some(if on { p.accent } else { p.faint })
+            })
+            v.row("row${i}", ui.Box { w: .Fill, h: .Fixed { pt: 42.0 }, gap: 8.0, align: .Center, style: row_sid }) { mut v =>
+                v.rect("mark${i}", ui.Box { w: .Fixed { pt: 3.0 }, h: .Fixed { pt: if on { 24.0 } else { 12.0 } }, style: mark_sid })
+                v.text("idx${i}", "0${i + 1u64}", num_sid)
+                v.button_box("btn${i}", items[i], .Fill, .Fixed { pt: 36.0 }, btn_sid, select(i.to_u32()))
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+            }
+        }
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "magic_rings",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/magic_rings.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (MagicRings) via awesomebits.vercel.app (MIT)",
+  "description": "Glowing concentric rings pulsing outward in a wave, swelling toward the cursor and flaring on click. WebGL2 shader with a native canvas approximation."
+}

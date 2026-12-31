@@ -1,0 +1,16 @@
+{
+  "name": "decay_card",
+  "namespace": "serumui.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/decay_card.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (DecayCard) via reactbits.dev (MIT)",
+  "description": "Decay Card: procedural poster whose edges tear into jittered slices with chroma fringes as decay rises, then heal back flat. WebGL2 demo with a native canvas approximation."
+}

@@ -1,13 +1,13 @@
 ---
 name: serumui
-description: Build and style native Blood pkg/ui apps with SerumUI (78 copy-paste components, 6 palettes, zero CSS). Activate whenever a user asks to build, design, refactor, or improve UI in Blood using SerumUI, pkg/ui, ui.kit, serumui.Palette, or Blood components.
+description: Build and style native Blood pkg/ui apps with SerumUI (151 copy-paste components, 6 palettes, zero CSS). Activate whenever a user asks to build, design, refactor, or improve UI in Blood using SerumUI, pkg/ui, ui.kit, serumui.Palette, or Blood components.
 license: MIT
 ---
 
 # SerumUI — Foolproof Agent Skill (Blood `v0.0.28`)
 
 SerumUI is a **copy-paste native UI library** for the **Blood programming language (`v0.0.28`)**, built on `pkg/ui` and `ui.kit`.
-- **78 native components** in `namespace serumui.components`
+- **151 native components** in `namespace serumui.components`
 - **6 Blood-family palettes** in `serumui.Pack`
 - **Zero CSS, zero HTML, zero JSX, zero DOM, zero runtime dependency on SerumUI**
 
@@ -15,7 +15,7 @@ SerumUI is a **copy-paste native UI library** for the **Blood programming langua
 
 ## Golden Rule (Follow This Exact 7-Step Order)
 
-1. **DO NOT invent component names.** Pick ONLY from the 78 components listed below (or official `pkg/ui` primitives).
+1. **DO NOT invent component names.** Pick ONLY from the 151 components listed below (or official `pkg/ui` primitives).
 2. **Choose components using the "I Need X → Use Y" table** in Section 3.
 3. **Install** SerumUI or copy ONLY the chosen component `.blood` files with `registry/add.py`.
 4. **Confirm exact parameter lists** from Section 5 below or from `https://serumui.pages.dev/llms-full.txt` BEFORE writing code.
@@ -140,25 +140,27 @@ Use this table FIRST so you never invent non-existent components like `modal`, `
 
 ---
 
-## 4. Complete Catalog (All 78 Components)
+## 4. Complete Catalog (All 151 Components)
 
 All live in `namespace serumui.components`.
 `D` = Direct `pkg/ui` layout (lightweight, best default for real apps).
 `A` = Adapted with `v.canvas` or spring motion (best for highlights/heroes/visual polish).
 
 - **Badges (1):** `badge` (`D`)
-- **Blocks (5):** `footer_four_grids` (`D`), `collapsible_sidebar` (`A`), `widget_grid` (`A`), `calendar_grid` (`A`), `terminal_window` (`D`)
-- **Buttons (6):** `button` (`D`), `shimmer_button` (`A`), `confirm_button` (`D`), `icon_button` (`D`), `magnetic_button` (`A`), `liquid_button` (`A`)
-- **Data (4):** `plain_grid` (`D`), `data_grid` (`D`), `stat_card` (`D`), `sparkline` (`A`)
-- **Display (16):** `marquee` (`A`), `number_ticker` (`A`), `flip_words` (`A`), `code_block` (`D`), `ascii_glitch_ripple` (`A`), `animated_beam` (`A`), `typing_animation` (`A`), `animated_list` (`A`), `sparkles_text` (`A`), `ascii_art` (`A`), `text_hover_effect` (`A`), `container_text_flip` (`A`), `backlight` (`A`), `dither_grid` (`A`), `particle_field` (`A`), `code_diff` (`D`)
-- **Feedback (7):** `equaliser` (`A`), `skeleton` (`D`), `toast` (`D`), `kinetic_loader` (`A`), `toast_stack` (`A`), `pulse_rings` (`A`), `empty_state` (`D`)
+- **Blocks (9):** `footer_four_grids` (`D`), `collapsible_sidebar` (`A`), `widget_grid` (`A`), `calendar_grid` (`A`), `terminal_window` (`D`), `hero_section` (`D`), `pricing_section` (`D`), `faq_section` (`D`), `footer_section` (`D`)
+- **Buttons (12):** `button` (`D`), `shimmer_button` (`A`), `confirm_button` (`D`), `icon_button` (`D`), `magnetic_button` (`A`), `liquid_button` (`A`), `specular_button` (`A`), `fuse_button` (`A`), `pulse_heart` (`A`), `sling_button` (`A`), `fold_send` (`A`), `hold_button` (`A`)
+- **Data (5):** `plain_grid` (`D`), `data_grid` (`D`), `stat_card` (`D`), `sparkline` (`A`), `slosh_gauge` (`A`)
+- **Display (22):** `marquee` (`A`), `number_ticker` (`A`), `flip_words` (`A`), `code_block` (`D`), `ascii_glitch_ripple` (`A`), `animated_beam` (`A`), `typing_animation` (`A`), `animated_list` (`A`), `sparkles_text` (`A`), `ascii_art` (`A`), `text_hover_effect` (`A`), `container_text_flip` (`A`), `backlight` (`A`), `dither_grid` (`A`), `particle_field` (`A`), `code_diff` (`D`), `counter` (`A`), `key_reveal` (`A`), `split_flap_board` (`D`), `photo_dither` (`D`), `hypnotic_pattern` (`D`), `meta_balls` (`W`)
+- **Feedback (10):** `equaliser` (`A`), `skeleton` (`D`), `toast` (`D`), `kinetic_loader` (`A`), `toast_stack` (`A`), `pulse_rings` (`A`), `empty_state` (`D`), `status_mark` (`A`), `call_chip` (`A`), `warm_tooltip` (`A`)
 - **Indicators (2):** `status_dot` (`D`), `progress_bar` (`D`)
-- **Inputs (5):** `switch_toggle` (`D`), `ai_composer` (`A`), `slide_to_confirm` (`A`), `text_editor` (`D`), `markdown_editor` (`D`)
+- **Inputs (10):** `switch_toggle` (`D`), `ai_composer` (`A`), `slide_to_confirm` (`A`), `text_editor` (`D`), `markdown_editor` (`D`), `elastic_slider` (`A`), `rubber_segment` (`A`), `scrub_field` (`A`), `glide_select` (`A`), `spring_check` (`A`)
+- **Inputs & AI (4):** `agent_state_orb` (`A`), `crystal_prompt` (`A`), `agent_face` (`A`), `agent_trace` (`A`)
 - **Keyboard (1):** `mechanical_keyboard` (`A`)
-- **Navigation (10):** `ruler` (`A`), `tabs` (`D`), `stepper` (`D`), `floating_dock` (`A`), `spotlight_navbar` (`A`), `animated_accordion` (`A`), `file_tree` (`D`), `highlight_grid` (`A`), `hover_reveal_list` (`A`), `circle_menu` (`A`)
+- **Navigation (15):** `ruler` (`A`), `tabs` (`D`), `stepper` (`D`), `floating_dock` (`A`), `spotlight_navbar` (`A`), `animated_accordion` (`A`), `file_tree` (`D`), `highlight_grid` (`A`), `hover_reveal_list` (`A`), `circle_menu` (`A`), `pill_nav` (`A`), `card_nav` (`A`), `staggered_menu` (`A`), `line_sidebar` (`A`), `gooey_menu` (`A`)
 - **Overlays (2):** `command_palette` (`D`), `sheet` (`D`)
-- **Particles (6):** `particle_scene` (`A`), `particle_glyph` (`A` — 3D blood drop), `particle_cube` (`A`), `particle_sphere` (`A`), `particle_heart` (`A`), `particle_torus` (`A`)
-- **Surfaces (12):** `card` (`D`), `spotlight_card` (`A`), `glow_border` (`A`), `bento_grid` (`A`), `tilt_card` (`A`), `cards_block` (`D`), `comet_card` (`A`), `draggable_card` (`A`), `magic_card` (`A`), `glass_folder_cards` (`A`), `folder_stack` (`A`), `border_beam` (`A`)
+- **Particles (7):** `particle_scene` (`A`), `particle_glyph` (`A` — 3D blood drop), `particle_cube` (`A`), `particle_sphere` (`A`), `particle_heart` (`A`), `particle_torus` (`A`), `dot_sphere_orb` (`W`)
+- **Shaders (30):** `ghost_fibers` (`W`), `balatro` (`W`), `ferrofluid` (`W`), `galaxy` (`W`), `molten_metal` (`W`), `liquid_chrome` (`W`), `topography` (`W`), `crt_warp` (`W`), `holo_mosaic` (`W`), `radar` (`W`), `light_rays` (`W`), `light_tunnel` (`W`), `prismatic_burst` (`W`), `light_pillar` (`W`), `liquid_ether` (`W`), `prism` (`W`), `iridescence` (`W`), `silk` (`W`), `lightning` (`W`), `plasma_wave` (`W`), `magic_rings` (`W`), `dark_veil` (`W`), `grid_scan` (`W`), `acid_squares` (`W`), `heatwave` (`W`), `sliced_waves` (`W`), `pixel_blast` (`W`), `flux_lines` (`W`), `splash_cursor` (`W`), `aurora` (`W`)
+- **Surfaces (20):** `card` (`D`), `spotlight_card` (`A`), `glow_border` (`A`), `bento_grid` (`A`), `tilt_card` (`A`), `cards_block` (`D`), `comet_card` (`A`), `draggable_card` (`A`), `magic_card` (`A`), `glass_folder_cards` (`A`), `folder_stack` (`A`), `border_beam` (`A`), `pixel_card` (`A`), `profile_card` (`A`), `bounce_cards` (`A`), `decay_card` (`W`), `border_glow` (`A`), `sticker_peel` (`A`), `fluted_glass` (`W`), `electric_border` (`A`)
 - **Typography (1):** `kbd` (`D`)
 
 ---
@@ -209,7 +211,7 @@ pub fn text_editor<Msg>(mut v: ui.View<Msg>, key: str, label: str, doc: ui.Share
 ```
 
 For any component NOT listed above, fetch its **exact** signature before calling it:
-- Single file with all 78 signatures: `https://serumui.pages.dev/llms-full.txt`
+- Single file with all 151 signatures: `https://serumui.pages.dev/llms-full.txt`
 - Per-component manifest: `https://serumui.pages.dev/registry/r/{name}.json`
 - Mirror: `https://serumui.bloodpkgs.org/llms-full.txt`
 

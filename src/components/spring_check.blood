@@ -1,0 +1,46 @@
+// Spring check: checkbox row with a drawn tick and animated accent box. The
+// whole row is pressable and emits `toggle`.
+namespace serumui.components
+
+pub fn spring_check<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, p: serumui.Palette, move toggle: Msg) {
+    let row_sid = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(p.text.with_alpha(0.04))
+        pressed_bg: .Some(p.text.with_alpha(0.08))
+        radius: 10.0
+        pad: ui.Insets { left: 8.0, top: 0.0, right: 12.0, bottom: 0.0 }
+        animate: true
+    })
+    let box_sid = v.style(ui.Style {
+        bg: .Some(if checked { p.accent } else { ui.Color.clear() })
+        border: .Some(if checked { p.accent } else { ui.Color.mix_srgb(p.border, p.text, 0.25) })
+        border_w: 1.6
+        radius: 6.0
+        scale: if checked { 1.06 } else { 1.0 }
+        animate: true
+    })
+    let label_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.0, ui.FACE_MEDIUM)
+        color: .Some(if checked { p.text } else { p.muted })
+        animate: true
+    })
+
+    v.row(key, ui.Box { w: .Fixed { pt: 260.0 }, h: .Fixed { pt: 38.0 }, gap: 11.0, align: .Center, style: row_sid }) { mut v =>
+        v.on_click(move toggle)
+        v.describe(if checked { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+        v.stack("box", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, style: box_sid }) { mut v =>
+            v.decorative()
+            v.col("tick_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+                v.decorative()
+                v.canvas("tick", ui.Size { w: 20.0, h: 20.0 }, |mut c, _| {
+                    if checked {
+                        let ink = p.bg
+                        c.line(ui.canvas.Pt.new(4.6, 10.4), ui.canvas.Pt.new(8.4, 14.2), ui.canvas.StrokeStyle { width: 2.2, ink })
+                        c.line(ui.canvas.Pt.new(8.4, 14.2), ui.canvas.Pt.new(15.6, 6.2), ui.canvas.StrokeStyle { width: 2.2, ink })
+                    }
+                })
+            }
+        }
+        v.text("label", if label == "" { "Enable motion" } else { label }, label_sid)
+    }
+}

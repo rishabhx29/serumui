@@ -1,0 +1,16 @@
+{
+  "name": "grid_scan",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/grid_scan.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (GridScan) via awesomebits.vercel.app (MIT)",
+  "description": "3D perspective grid corridor swept by a glowing scanning beam that tracks your view. WebGL2 shader with a native canvas approximation."
+}

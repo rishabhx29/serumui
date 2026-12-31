@@ -1,0 +1,62 @@
+// Glide select: dropdown field. Pressing the field emits `toggle`; each open
+// option emits `select(index)`.
+namespace serumui.components
+
+pub fn glide_select<Msg>(mut v: ui.View<Msg>, key: str, options: [str], active: u32, open: bool, p: serumui.Palette, select: |u32| -> Msg, move toggle: Msg) {
+    let n = options.len()
+    if n == 0u64 { return }
+    let sel = std.num.min(active, (n - 1u64).to_u32())
+    let field_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        hover_bg: .Some(ui.Color.mix_srgb(p.surface, p.text, 0.04))
+        pressed_bg: .Some(ui.Color.mix_srgb(p.surface, p.text, 0.08))
+        border: .Some(if open { p.accent.with_alpha(0.7) } else { p.border })
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 12.0
+        color: .Some(p.text)
+        font: ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Left)
+        pad: ui.Insets.xy(14.0, 0.0)
+        shadow_blur: if open { 16.0 } else { 8.0 }
+        shadow_dy: 4.0
+        shadow_alpha: if open { 0.28 } else { 0.16 }
+        animate: true
+    })
+    let panel_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 12.0
+        pad: ui.Insets.all(5.0)
+        shadow_blur: 22.0
+        shadow_dy: 10.0
+        shadow_alpha: 0.34
+        fade_enter: true
+        animate: true
+    })
+
+    v.col(key, ui.Box { w: .Fixed { pt: 224.0 }, h: .Hug, gap: 6.0 }) { mut v =>
+        let head = "${options[sel.to_u64()]}  ${if open { "▴" } else { "▾" }}"
+        v.button_box("field", head, .Fill, .Fixed { pt: 42.0 }, field_sid, toggle)
+        v.describe(if open { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+        if open {
+            v.col("panel", ui.Box { w: .Fill, h: .Hug, gap: 2.0, style: panel_sid }) { mut v =>
+                for i in 0..n {
+                    let on = i == sel.to_u64()
+                    let opt_sid = v.style(ui.Style {
+                        bg: .Some(if on { p.accent_soft } else { ui.Color.clear() })
+                        hover_bg: .Some(if on { p.accent_soft } else { p.text.with_alpha(0.05) })
+                        pressed_bg: .Some(p.text.with_alpha(0.09))
+                        color: .Some(if on { p.accent } else { p.text })
+                        radius: 8.0
+                        font: ui.Font.aligned(12.5, if on { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }, .Left)
+                        pad: ui.Insets.xy(12.0, 0.0)
+                        animate: true
+                    })
+                    let mark = if on { "✓" } else { " " }
+                    v.button_box("opt${i}", "${mark}  ${options[i]}", .Fill, .Fixed { pt: 36.0 }, opt_sid, select(i.to_u32()))
+                    v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                }
+            }
+        }
+    }
+}

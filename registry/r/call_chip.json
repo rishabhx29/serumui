@@ -1,0 +1,15 @@
+{
+  "name": "call_chip",
+  "namespace": "serumui.components",
+  "category": "feedback",
+  "files": [
+    "src/components/call_chip.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (CallChip) via reactbits.dev (MIT)",
+  "description": "Call Chip: tool-call pill with terminal glyph, tool name and argument, timing readout and a Retry state; pressing emits retry."
+}

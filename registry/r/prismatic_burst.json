@@ -1,0 +1,16 @@
+{
+  "name": "prismatic_burst",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/prismatic_burst.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (PrismaticBurst) via awesomebits.vercel.app (MIT)",
+  "description": "Burst of prismatic light rays that leans toward the cursor and sends a wave of light outward on click. WebGL2 shader with a native canvas approximation."
+}

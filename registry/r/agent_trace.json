@@ -1,0 +1,14 @@
+{
+  "name": "agent_trace",
+  "namespace": "serumui.components",
+  "category": "inputs-ai",
+  "files": [
+    "src/components/agent_trace.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Live agent reasoning status with timer, thought fold, tool-call status line and verification gate."
+}

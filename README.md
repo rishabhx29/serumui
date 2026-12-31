@@ -12,12 +12,12 @@
 
 **Native, copy-paste UI component library and registry for the [Blood](https://blood-lang.org) programming language.**
 
-78 components built on `pkg/ui` and `ui.kit` &middot; 6 Blood-family palettes &middot; Zero CSS dependencies
+151 components built on `pkg/ui` and `ui.kit` &middot; 6 Blood-family palettes &middot; Zero CSS dependencies
 
 <br>
 
 [![Blood v0.0.28](https://img.shields.io/badge/Blood-v0.0.28-e8605b?style=flat-square&labelColor=080b0f)](https://github.com/anomalyco/blood/releases/tag/v0.0.28)
-[![Components](https://img.shields.io/badge/Components-78-dee2e7?style=flat-square&labelColor=080b0f)](https://serumui.pages.dev/site/#/components/featured)
+[![Components](https://img.shields.io/badge/Components-151-dee2e7?style=flat-square&labelColor=080b0f)](https://serumui.pages.dev/site/#/components/featured)
 [![Palettes](https://img.shields.io/badge/Palettes-6-e8605b?style=flat-square&labelColor=080b0f)](https://serumui.pages.dev/site/#/docs/theming)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7ccd8e?style=flat-square&labelColor=080b0f)](LICENSE)
 
@@ -143,26 +143,28 @@ serumui.components.data_grid(
 
 ---
 
-## Component Catalog (78)
+## Component Catalog (151)
 
 Interactive previews, live palette switching, and full `.blood` source are available on [**serumui.pages.dev**](https://serumui.pages.dev/site/#/components/featured).
 
 | Category | Count | Components |
 |---|---:|---|
-| **Display** | 16 | `marquee`, `number_ticker`, `flip_words`, `code_block`, `ascii_glitch_ripple`, `animated_beam`, `typing_animation`, `animated_list`, `sparkles_text`, `ascii_art`, `text_hover_effect`, `container_text_flip`, `backlight`, `dither_grid`, `particle_field`, `code_diff` |
-| **Surfaces** | 12 | `card`, `spotlight_card`, `glow_border`, `bento_grid`, `tilt_card`, `cards_block`, `comet_card`, `draggable_card`, `magic_card`, `glass_folder_cards`, `folder_stack`, `border_beam` |
-| **Navigation** | 10 | `ruler`, `tabs`, `stepper`, `floating_dock`, `spotlight_navbar`, `animated_accordion`, `file_tree`, `highlight_grid`, `hover_reveal_list`, `circle_menu` |
-| **Feedback** | 7 | `equaliser`, `skeleton`, `toast`, `kinetic_loader`, `toast_stack`, `pulse_rings`, `empty_state` |
-| **Buttons** | 6 | `button`, `shimmer_button`, `confirm_button`, `icon_button`, `magnetic_button`, `liquid_button` |
-| **Particles** | 6 | `particle_scene`, `particle_glyph`, `particle_cube`, `particle_sphere`, `particle_heart`, `particle_torus` |
-| **Blocks** | 5 | `footer_four_grids`, `collapsible_sidebar`, `widget_grid`, `calendar_grid`, `terminal_window` |
-| **Inputs** | 5 | `switch_toggle`, `ai_composer`, `slide_to_confirm`, `text_editor`, `markdown_editor` |
-| **Data** | 4 | `plain_grid`, `data_grid`, `stat_card`, `sparkline` |
+| **Display** | 22 | `marquee`, `number_ticker`, `flip_words`, `code_block`, `ascii_glitch_ripple`, `animated_beam`, `typing_animation`, `animated_list`, `sparkles_text`, `ascii_art`, `text_hover_effect`, `container_text_flip`, `backlight`, `dither_grid`, `particle_field`, `code_diff`, `counter`, `key_reveal`, `split_flap_board`, `photo_dither`, `hypnotic_pattern`, `meta_balls` |
+| **Surfaces** | 20 | `card`, `spotlight_card`, `glow_border`, `bento_grid`, `tilt_card`, `cards_block`, `comet_card`, `draggable_card`, `magic_card`, `glass_folder_cards`, `folder_stack`, `border_beam`, `pixel_card`, `profile_card`, `bounce_cards`, `decay_card`, `border_glow`, `sticker_peel`, `fluted_glass`, `electric_border` |
+| **Navigation** | 15 | `ruler`, `tabs`, `stepper`, `floating_dock`, `spotlight_navbar`, `animated_accordion`, `file_tree`, `highlight_grid`, `hover_reveal_list`, `circle_menu`, `pill_nav`, `card_nav`, `staggered_menu`, `line_sidebar`, `gooey_menu` |
+| **Feedback** | 10 | `equaliser`, `skeleton`, `toast`, `kinetic_loader`, `toast_stack`, `pulse_rings`, `empty_state`, `status_mark`, `call_chip`, `warm_tooltip` |
+| **Buttons** | 12 | `button`, `shimmer_button`, `confirm_button`, `icon_button`, `magnetic_button`, `liquid_button`, `specular_button`, `fuse_button`, `pulse_heart`, `sling_button`, `fold_send`, `hold_button` |
+| **Particles** | 7 | `particle_scene`, `particle_glyph`, `particle_cube`, `particle_sphere`, `particle_heart`, `particle_torus`, `dot_sphere_orb` |
+| **Blocks** | 9 | `footer_four_grids`, `collapsible_sidebar`, `widget_grid`, `calendar_grid`, `terminal_window`, `hero_section`, `pricing_section`, `faq_section`, `footer_section` |
+| **Inputs** | 10 | `switch_toggle`, `ai_composer`, `slide_to_confirm`, `text_editor`, `markdown_editor`, `elastic_slider`, `rubber_segment`, `scrub_field`, `glide_select`, `spring_check` |
+| **Inputs & AI** | 4 | `agent_state_orb`, `crystal_prompt`, `agent_face`, `agent_trace` |
+| **Data** | 5 | `plain_grid`, `data_grid`, `stat_card`, `sparkline`, `slosh_gauge` |
 | **Indicators** | 2 | `status_dot`, `progress_bar` |
 | **Overlays** | 2 | `command_palette`, `sheet` |
 | **Badges** | 1 | `badge` |
 | **Keyboard** | 1 | `mechanical_keyboard` |
 | **Typography** | 1 | `kbd` |
+| **Shaders** | 30 | `ghost_fibers`, `balatro`, `ferrofluid`, `galaxy`, `molten_metal`, `liquid_chrome`, `topography`, `crt_warp`, `holo_mosaic`, `radar`, `light_rays`, `light_tunnel`, `prismatic_burst`, `light_pillar`, `liquid_ether`, `prism`, `iridescence`, `silk`, `lightning`, `plasma_wave`, `magic_rings`, `dark_veil`, `grid_scan`, `acid_squares`, `heatwave`, `sliced_waves`, `pixel_blast`, `flux_lines`, `splash_cursor`, `aurora` |
 
 ---
 
@@ -185,10 +187,10 @@ All six packs share the exact `pkg/ui/tokens/theme.blood` ladder and expose the 
 
 | Resource | Description |
 |---|---|
-| [`/llms-full.txt`](https://serumui.pages.dev/llms-full.txt) | Full agent reference: exact signatures for all 78 components, starter example, and Blood rules |
+| [`/llms-full.txt`](https://serumui.pages.dev/llms-full.txt) | Full agent reference: exact signatures for all 151 components, starter example, and Blood rules |
 | [`/skills/serumui/SKILL.md`](https://serumui.pages.dev/skills/serumui/SKILL.md) | Drop-in agent skill (`SKILL.md`) for Claude Code, Codex, OpenCode, and T3 Code |
 | [`/llms.txt`](https://serumui.pages.dev/llms.txt) | Compact agent-facing catalog and install guide |
-| [`/registry.json`](https://serumui.pages.dev/registry.json) | Full machine-readable index of all 78 components |
+| [`/registry.json`](https://serumui.pages.dev/registry.json) | Full machine-readable index of all 151 components |
 | [`/registry/r/{name}.json`](https://serumui.pages.dev/registry/r/button.json) | Per-component manifest (`files`, `requires`, `bloodFit`, `inspiredBy`) |
 | [`/registry/openapi.json`](https://serumui.pages.dev/registry/openapi.json) | OpenAPI 3.1 schema for the registry |
 | [`registry/add.py`](registry/add.py) | Zero-dependency Python copy-paste installer |
@@ -203,7 +205,7 @@ serumui/
 │   ├── tokens.blood          # Six serumui.Pack definitions and semantic Palette roles
 │   ├── theme.blood           # Theme helpers
 │   ├── motion.blood          # Shared spring presets
-│   └── components/           # 78 registry components across .blood files
+│   └── components/           # 151 registry components across .blood files
 ├── gallery/                  # Native Blood gallery app (serum.gallery.main)
 ├── registry/
 │   ├── add.py                # CLI installer

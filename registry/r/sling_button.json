@@ -1,0 +1,16 @@
+{
+  "name": "sling_button",
+  "namespace": "serumui.components",
+  "category": "buttons",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/sling_button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (SlingButton) via reactbits.dev (MIT)",
+  "description": "Sling Button: pull-to-fire button where the label stretches away from the pointer, snaps back and launches an arrow on release."
+}

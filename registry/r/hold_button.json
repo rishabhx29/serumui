@@ -1,0 +1,16 @@
+{
+  "name": "hold_button",
+  "namespace": "serumui.components",
+  "category": "buttons",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/hold_button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (Hold Button) via awesomebits.vercel.app (MIT)",
+  "description": "Press-and-hold confirmation button with a rising liquid wave crest, dual-color label masking, ease-out snap-back on release, keyboard hold and confirmed state."
+}

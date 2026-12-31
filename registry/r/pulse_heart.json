@@ -1,0 +1,15 @@
+{
+  "name": "pulse_heart",
+  "namespace": "serumui.components",
+  "category": "buttons",
+  "files": [
+    "src/components/pulse_heart.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (PulseHeart) via reactbits.dev (MIT)",
+  "description": "Pulse Heart: like button with a spring-pulsed heart glyph, burst ring on toggle and an animated rolling count badge."
+}

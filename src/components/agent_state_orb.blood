@@ -1,0 +1,49 @@
+// Agent state orb: one dotted indicator for every agent action. The same dots
+// morph between nine formations with a staggered ripple, lit by the active
+// Serum accent. 96 native canvas triangles stay inside the 128-triangle limit.
+namespace serumui.components
+
+pub fn agent_state_orb<Msg>(mut v: ui.View<Msg>, key: str, action: u64, from: u64, morph: f32, tick: u64, p: serumui.Palette) {
+    let size: f32 = 180.0
+    let t = (tick % 36000u64).to_f32() * 0.0116667
+    let k = serumui.agent_dots.c01(morph)
+    let target = action % serumui.agent_dots.ACTION_COUNT
+    let prev = from % serumui.agent_dots.ACTION_COUNT
+    let bright = ui.Color.mix_srgb(p.text, p.accent, 0.55)
+    let base = ui.Color.mix_srgb(p.text, p.accent, 0.18)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: size }, h: .Fixed { pt: size }, style: frame_sid }) { mut v =>
+        v.canvas("dots", ui.Size { w: size, h: size }, |mut c, _| {
+            for i in 0u64..serumui.agent_dots.DOTS {
+                let (tx, ty, tz, tl) = serumui.agent_dots.sample(target, i, serumui.agent_dots.DOTS, t)
+                let (fx, fy, fz, fl) = serumui.agent_dots.sample(prev, i, serumui.agent_dots.DOTS, t)
+                let delay = serumui.agent_dots.seeded(i + 5u64) * 0.35
+                let e = serumui.agent_dots.c01((k - delay) / 0.65)
+                let s = e * e * (3.0 - 2.0 * e)
+                let x = fx + (tx - fx) * s
+                let y = fy + (ty - fy) * s
+                let z = fz + (tz - fz) * s
+                let light = fl + (tl - fl) * s
+                let (px, py, depth, sc) = serumui.agent_dots.project(x, y, z, size)
+                let r = std.f32.max(0.75, size / 90.0) * sc
+                let alpha = serumui.agent_dots.c01((0.22 + depth * 0.62) * light)
+                let col = if light > 0.95 { bright } else { base }
+                let ink = col.with_alpha(alpha)
+                c.tri_solid(
+                    ui.canvas.Pt.new(px, py - r * 1.15),
+                    ui.canvas.Pt.new(px + r, py + r * 0.72),
+                    ui.canvas.Pt.new(px - r * 0.82, py + r * 0.52),
+                    ink, 0u32
+                )
+            }
+        })
+    }
+}

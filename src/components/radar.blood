@@ -1,0 +1,164 @@
+// Radar: native canvas approximation of a polar sweep scope with concentric
+// range rings, degree bezel ticks, exponential phosphor trail and echoing
+// moving contacts. The WebGL2 web demo adds multi-pass HDR bloom, 3D tilt,
+// clutter returns and pointer heat.
+namespace serumui.components
+
+priv fn radar_pt(cx: f32, cy: f32, angle: f32, r: f32) -> ui.canvas.Pt {
+    ui.canvas.Pt.new(cx + std.f32.sin(angle) * r, cy - std.f32.cos(angle) * r)
+}
+
+priv fn radar_diamond(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, col: ui.Color) {
+    c.tri_solid(
+        ui.canvas.Pt.new(x, y - r),
+        ui.canvas.Pt.new(x + r, y),
+        ui.canvas.Pt.new(x, y + r),
+        col, 0u32
+    )
+    c.tri_solid(
+        ui.canvas.Pt.new(x, y - r),
+        ui.canvas.Pt.new(x, y + r),
+        ui.canvas.Pt.new(x - r, y),
+        col, 0u32
+    )
+}
+
+pub fn radar<Msg>(mut v: ui.View<Msg>, key: str, sweep_speed: f32, contacts: u64, tick: u64, p: serumui.Palette) {
+    let size: f32 = 240.0
+    let cx = size * 0.5
+    let cy = size * 0.5
+    let r_max: f32 = 96.0
+    let tau: f32 = 6.2831853
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let spd = if std.f32.is_finite(sweep_speed) { std.f32.clamp(sweep_speed, 0.0, 4.0) } else { 1.0 }
+    let sweep = std.f32.fract((t * spd) / 4.2) * tau
+    let n_contacts = std.num.clamp(contacts, 0u64, 12u64)
+
+    let ink = ui.Color.mix_srgb(p.ok, p.accent, 0.22)
+    let hi = ui.Color.mix_srgb(p.text, ink, 0.35)
+    let grid_ink = ui.Color.mix_srgb(p.border, ink, 0.32)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: size }, h: .Fixed { pt: size }, style: frame_sid }) { mut v =>
+        v.canvas("scope", ui.Size { w: size, h: size }, |mut c, _| {
+            // Phosphor sweep trail (20 angular wedge tris)
+            let trail_span: f32 = 1.95
+            let steps: u64 = 20u64
+            let si: u64 = 0u64
+            while si < steps {
+                let f0 = si.to_f32() / steps.to_f32()
+                let f1 = (si + 1u64).to_f32() / steps.to_f32()
+                let a0 = sweep - f1 * trail_span
+                let a1 = sweep - f0 * trail_span
+                let fade = std.f32.exp(-f0 * 2.9)
+                c.tri_solid(
+                    ui.canvas.Pt.new(cx, cy),
+                    radar_pt(cx, cy, a0, r_max),
+                    radar_pt(cx, cy, a1, r_max),
+                    ink.with_alpha(0.24 * fade), 0u32
+                )
+                si = si + 1u64
+            }
+
+            // Concentric range rings (4 rings as crisp line loops)
+            let ring_i: u64 = 1u64
+            while ring_i <= 4u64 {
+                let rr = r_max * (ring_i.to_f32() / 4.0)
+                let segs: u64 = 32u64
+                let ring_a = if ring_i == 4u64 { 0.58 } else { 0.24 }
+                let ring_col = if ring_i == 4u64 { ink.with_alpha(ring_a) } else { grid_ink.with_alpha(ring_a) }
+                let gi: u64 = 0u64
+                while gi < segs {
+                    let ga0 = (gi.to_f32() / segs.to_f32()) * tau
+                    let ga1 = ((gi + 1u64).to_f32() / segs.to_f32()) * tau
+                    c.line(
+                        radar_pt(cx, cy, ga0, rr),
+                        radar_pt(cx, cy, ga1, rr),
+                        ui.canvas.StrokeStyle { width: 1.0, ink: ring_col }
+                    )
+                    gi = gi + 1u64
+                }
+                ring_i = ring_i + 1u64
+            }
+
+            // Spokes and cardinal crosshair
+            let sp_i: u64 = 0u64
+            while sp_i < 6u64 {
+                let sa = (sp_i.to_f32() / 6.0) * tau
+                let is_cardinal = (sp_i % 3u64) == 0u64
+                c.line(
+                    radar_pt(cx, cy, sa, 6.0),
+                    radar_pt(cx, cy, sa, r_max),
+                    ui.canvas.StrokeStyle {
+                        width: 1.0,
+                        ink: grid_ink.with_alpha(if is_cardinal { 0.34 } else { 0.16 })
+                    }
+                )
+                c.line(
+                    radar_pt(cx, cy, sa + 3.1415927, 6.0),
+                    radar_pt(cx, cy, sa + 3.1415927, r_max),
+                    ui.canvas.StrokeStyle {
+                        width: 1.0,
+                        ink: grid_ink.with_alpha(if is_cardinal { 0.34 } else { 0.16 })
+                    }
+                )
+                sp_i = sp_i + 1u64
+            }
+
+            // Degree bezel ticks (36 ticks)
+            let ti: u64 = 0u64
+            while ti < 36u64 {
+                let ta = (ti.to_f32() / 36.0) * tau
+                let is_major = (ti % 3u64) == 0u64
+                let tlen = if is_major { 7.0 } else { 3.5 }
+                c.line(
+                    radar_pt(cx, cy, ta, r_max + 2.0),
+                    radar_pt(cx, cy, ta, r_max + 2.0 + tlen),
+                    ui.canvas.StrokeStyle {
+                        width: 1.0,
+                        ink: ink.with_alpha(if is_major { 0.56 } else { 0.25 })
+                    }
+                )
+                ti = ti + 1u64
+            }
+
+            // Leading sweep beam
+            c.line(
+                ui.canvas.Pt.new(cx, cy),
+                radar_pt(cx, cy, sweep, r_max),
+                ui.canvas.StrokeStyle { width: 2.0, ink: hi.with_alpha(0.92) }
+            )
+
+            // Moving contacts (max 12 x 2 tris = 24 tris + optional echo diamond max 24 tris)
+            let ci: u64 = 0u64
+            while ci < n_contacts {
+                let seed_a = serumui.agent_dots.seeded(ci * 13u64 + 5u64)
+                let seed_r = serumui.agent_dots.seeded(ci * 23u64 + 9u64)
+                let seed_v = serumui.agent_dots.seeded(ci * 31u64 + 3u64)
+                let c_ang = std.f32.fract(seed_a + t * (0.015 + seed_v * 0.025) * (if ci % 2u64 == 0u64 { 1.0 } else { -1.0 })) * tau
+                let c_r = r_max * (0.22 + seed_r * 0.68)
+                let behind = std.f32.fract((sweep - c_ang) / tau + 1.0)
+                let echo = std.f32.exp(-behind * 4.2)
+                let px = cx + std.f32.sin(c_ang) * c_r
+                let py = cy - std.f32.cos(c_ang) * c_r
+                let col = if ci % 4u64 == 0u64 { p.accent } else { ink }
+                if echo > 0.22 {
+                    let hr = 3.2 + (1.0 - echo) * 9.0
+                    radar_diamond(mut c, px, py, hr, col.with_alpha(echo * 0.34))
+                }
+                radar_diamond(mut c, px, py, 2.2 + echo * 1.4, ui.Color.mix_srgb(col, hi, echo * 0.55).with_alpha(0.28 + 0.72 * echo))
+                ci = ci + 1u64
+            }
+
+            // Center hub (2 tris)
+            radar_diamond(mut c, cx, cy, 3.2, hi.with_alpha(0.9))
+        })
+    }
+}

@@ -1,0 +1,136 @@
+// Slosh gauge: calibrated vertical level meter with spring-like sloshing
+// dual-layer liquid meniscus, right-edge tick scale, and tabular readout.
+namespace serumui.components
+
+priv fn sg_luma(c: ui.Color) -> f32 {
+    0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+}
+
+priv fn sg_ink_over(bg: ui.Color, p: serumui.Palette) -> ui.Color {
+    let dark_pick = if sg_luma(p.bg) < sg_luma(p.text) { p.bg } else { p.text }
+    let light_pick = if sg_luma(p.bg) > sg_luma(p.text) { p.bg } else { p.text }
+    if sg_luma(bg) > 0.50 { dark_pick } else { light_pick }
+}
+
+pub fn slosh_gauge<Msg>(mut v: ui.View<Msg>, key: str, label: str, level: f32, tilt: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 112.0
+    let h: f32 = 220.0
+    let lvl = serumui.agent_dots.c01(level)
+    let lean_in = if std.f32.is_finite(tilt) { std.f32.clamp(tilt, -1.0, 1.0) } else { 0.0 }
+    let t = (tick % 36000u64).to_f32() * 0.018
+    let base_y = h * (1.0 - lvl)
+    let pct = (lvl * 100.0 + 0.5).to_u64()
+
+    let liquid_col = ui.Color.mix_srgb(p.link, p.accent, 0.30)
+    let back_col = liquid_col.with_alpha(0.42)
+    let crest_col = ui.Color.mix_srgb(liquid_col, p.text, 0.38)
+    let glass_ink = sg_ink_over(p.sunken, p)
+    let liquid_ink = sg_ink_over(liquid_col, p)
+    let readout_col = if h - base_y > 32.0 { liquid_ink } else { glass_ink }
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 22.0
+        clip_children: true
+    })
+    let value_sid = v.style(ui.Style {
+        font: ui.Font.sized(24.0, ui.FACE_SEMIBOLD)
+        color: .Some(readout_col)
+    })
+    let unit_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.0, ui.FACE_MEDIUM)
+        color: .Some(readout_col.with_alpha(0.76))
+    })
+    let label_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_MEDIUM)
+        color: .Some(p.muted)
+    })
+
+    v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+        v.stack("vessel", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+            v.canvas("fluid", ui.Size { w, h }, |mut c, _| {
+                let edge_fade = serumui.agent_dots.c01(std.f32.min(base_y, h - base_y) / (0.20 * w))
+                let lean = lean_in * 0.20 * edge_fade
+                let swell = 0.032 * edge_fade
+                let cols: u64 = 12u64
+
+                // Back harmonic ripple layer (24 tris).
+                if lvl > 0.002 {
+                    let i: u64 = 0u64
+                    while i < cols {
+                        let u0 = i.to_f32() / cols.to_f32()
+                        let u1 = (i + 1u64).to_f32() / cols.to_f32()
+                        let x0 = u0 * w
+                        let x1 = u1 * w
+                        let p0 = u0 * 3.1415927
+                        let p1 = u1 * 3.1415927
+                        let r0 = 0.52 * lean * std.f32.cos(p0) - swell * (std.f32.sin(t * 1.7 + 1.1) * std.f32.cos(p0) + 0.5 * std.f32.cos(t * 2.43) * std.f32.cos(2.0 * p0))
+                        let r1 = 0.52 * lean * std.f32.cos(p1) - swell * (std.f32.sin(t * 1.7 + 1.1) * std.f32.cos(p1) + 0.5 * std.f32.cos(t * 2.43) * std.f32.cos(2.0 * p1))
+                        let y0 = std.f32.clamp(base_y - r0 * w, 0.0, h)
+                        let y1 = std.f32.clamp(base_y - r1 * w, 0.0, h)
+                        c.tri_solid(ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(x1, y1), ui.canvas.Pt.new(x0, h), back_col, 0u32)
+                        c.tri_solid(ui.canvas.Pt.new(x1, y1), ui.canvas.Pt.new(x1, h), ui.canvas.Pt.new(x0, h), back_col, 0u32)
+                        i = i + 1u64
+                    }
+                }
+
+                // Front primary meniscus body (24 tris -> 48 tris total, well under 128 cap).
+                if lvl > 0.002 {
+                    let j: u64 = 0u64
+                    while j < cols {
+                        let u0 = j.to_f32() / cols.to_f32()
+                        let u1 = (j + 1u64).to_f32() / cols.to_f32()
+                        let x0 = u0 * w
+                        let x1 = u1 * w
+                        let p0 = u0 * 3.1415927
+                        let p1 = u1 * 3.1415927
+                        let c0 = lean * (std.f32.cos(p0) + 0.16 * std.f32.cos(3.0 * p0))
+                            + swell * (std.f32.sin(t * 1.7 + 1.1) * std.f32.cos(p0) + 0.57 * std.f32.sin(t * 2.43) * std.f32.cos(2.0 * p0))
+                        let c1 = lean * (std.f32.cos(p1) + 0.16 * std.f32.cos(3.0 * p1))
+                            + swell * (std.f32.sin(t * 1.7 + 1.1) * std.f32.cos(p1) + 0.57 * std.f32.sin(t * 2.43) * std.f32.cos(2.0 * p1))
+                        let y0 = std.f32.clamp(base_y - c0 * w, 0.0, h)
+                        let y1 = std.f32.clamp(base_y - c1 * w, 0.0, h)
+                        c.tri_solid(ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(x1, y1), ui.canvas.Pt.new(x0, h), liquid_col, 0u32)
+                        c.tri_solid(ui.canvas.Pt.new(x1, y1), ui.canvas.Pt.new(x1, h), ui.canvas.Pt.new(x0, h), liquid_col, 0u32)
+                        if lvl < 0.99 {
+                            c.line(ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(x1, y1),
+                                ui.canvas.StrokeStyle { width: 1.5, ink: crest_col.with_alpha(0.76) })
+                        }
+                        j = j + 1u64
+                    }
+                }
+
+                // Calibrated right-edge scale (5 major divisions x 5 subticks = 24 lines).
+                let total_ticks: u64 = 25u64
+                let k: u64 = 1u64
+                while k < total_ticks {
+                    let major = (k % 5u64) == 0u64
+                    let ty = k.to_f32() * h / total_ticks.to_f32()
+                    let tx0 = w - (if major { 21.0 } else { 14.0 })
+                    let tx1 = w - 9.0
+                    let ink_base = if ty > base_y { liquid_ink } else { glass_ink }
+                    let alpha: f32 = if major { 0.58 } else { 0.26 }
+                    c.line(
+                        ui.canvas.Pt.new(tx0, ty),
+                        ui.canvas.Pt.new(tx1, ty),
+                        ui.canvas.StrokeStyle { width: if major { 1.5 } else { 1.0 }, ink: ink_base.with_alpha(alpha) }
+                    )
+                    k = k + 1u64
+                }
+            })
+            v.col("readout_wrap", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(14.0), style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+                v.decorative()
+                v.spacer("push_down", .Fill, .Fill)
+                v.row("readout", ui.Box { w: .Hug, h: .Hug, gap: 2.0, align: .End }) { mut v =>
+                    v.text("val", "${pct}", value_sid)
+                    v.text("unit", "%", unit_sid)
+                }
+            }
+        }
+        if label != "" {
+            v.text("label", label, label_sid)
+        }
+    })
+}

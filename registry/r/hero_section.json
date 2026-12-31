@@ -1,0 +1,15 @@
+{
+  "name": "hero_section",
+  "namespace": "serumui.components",
+  "category": "blocks",
+  "files": [
+    "src/components/hero_section.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "inspiredBy": "SerumUI original",
+  "description": "SerumUI original hero block: badge, headline, sub-copy, dual CTAs, install bar and four headline stats over a soft aurora band."
+}

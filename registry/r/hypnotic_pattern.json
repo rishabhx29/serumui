@@ -1,0 +1,15 @@
+{
+  "name": "hypnotic_pattern",
+  "namespace": "serumui.components",
+  "category": "display",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/hypnotic_pattern.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "description": "Seamless rotating op-art kaleidoscope tile; the web demo includes six 60 FPS shader styles."
+}

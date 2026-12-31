@@ -1,0 +1,16 @@
+{
+  "name": "prism",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/prism.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Prism) via awesomebits.vercel.app (MIT)",
+  "description": "Rotating spectral glass prism with volumetric dispersion, interactive tilt and live Serum tinting. WebGL2 shader with a native canvas approximation."
+}

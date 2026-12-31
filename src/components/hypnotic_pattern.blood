@@ -1,0 +1,61 @@
+// Hypnotic pattern: native canvas op-art kaleidoscope tile. Eight radial
+// petals with alternating ribbed wedges rotate from the Serum palette.
+// 96 native triangles stay inside the 128-triangle limit.
+namespace serumui.components
+
+pub fn hypnotic_pattern<Msg>(mut v: ui.View<Msg>, key: str, style: u64, tiles: u64, tick: u64, p: serumui.Palette) {
+    let size: f32 = 220.0
+    let cx: f32 = size * 0.5
+    let cy: f32 = size * 0.5
+    let t = (tick % 36000u64).to_f32() * 0.0116667
+    let spin = t * (0.18 + (style % 4u64).to_f32() * 0.05)
+    let petals: u64 = 8u64
+    let ribs: u64 = 12u64
+    let inks = [p.accent, p.link, p.text, ui.Color.mix_srgb(p.accent, p.text, 0.45)]
+    let base = ui.Color.mix_srgb(p.sunken, p.accent, 0.08)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 10.0
+        clip_children: true
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: size }, h: .Fixed { pt: size }, style: frame_sid }) { mut v =>
+        v.canvas("kaleido", ui.Size { w: size, h: size }, |mut c, _| {
+            let pi: u64 = 0u64
+            while pi < petals {
+                let a0 = (pi.to_f32() / petals.to_f32()) * 6.2831853 + spin
+                let a1 = ((pi + 1u64).to_f32() / petals.to_f32()) * 6.2831853 + spin
+                let ri: u64 = 0u64
+                while ri < ribs {
+                    let f0 = ri.to_f32() / ribs.to_f32()
+                    let f1 = (ri + 1u64).to_f32() / ribs.to_f32()
+                    let amp = 0.45 + 0.55 * std.f32.sin((f0 + (pi % 2u64).to_f32() * 0.5) * 3.1415927)
+                    let r0 = 8.0 + f0 * 96.0 * amp
+                    let r1 = 8.0 + f1 * 96.0 * amp
+                    let col = inks[(pi + ri / 3u64) % 4u64].with_alpha(0.35 + 0.55 * f0)
+                    c.tri_solid(
+                        ui.canvas.Pt.new(cx + std.f32.cos(a0) * r0, cy + std.f32.sin(a0) * r0),
+                        ui.canvas.Pt.new(cx + std.f32.cos(a0) * r1, cy + std.f32.sin(a0) * r1),
+                        ui.canvas.Pt.new(cx + std.f32.cos(a1) * r1, cy + std.f32.sin(a1) * r1), col, 0u32
+                    )
+                    ri = ri + 1u64
+                }
+                pi = pi + 1u64
+            }
+            let core = ui.Color.mix_srgb(p.text, p.accent, 0.5)
+            let n: u64 = 24u64
+            let j: u64 = 0u64
+            while j < 24u64 {
+                let b0 = (j.to_f32() / n.to_f32()) * 6.2831853
+                let b1 = ((j + 1u64).to_f32() / n.to_f32()) * 6.2831853
+                c.tri_solid(ui.canvas.Pt.new(cx, cy),
+                    ui.canvas.Pt.new(cx + std.f32.cos(b0) * 10.0, cy + std.f32.sin(b0) * 10.0),
+                    ui.canvas.Pt.new(cx + std.f32.cos(b1) * 10.0, cy + std.f32.sin(b1) * 10.0), core, 0u32)
+                j = j + 1u64
+            }
+        })
+    }
+}

@@ -1,0 +1,75 @@
+// Fuse button: two-step action. The first press lights a fuse along the top rim
+// (`progress` 0..1); once `done` the hit area undoes back to idle.
+namespace serumui.components
+
+pub fn fuse_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, progress: f32, done: bool, p: serumui.Palette, move arm: Msg, move undo: Msg) {
+    let t = if done { 1.0 } else { serumui.agent_dots.c01(progress) }
+    let w: f32 = 224.0
+    let h: f32 = 46.0
+    let burning = !done && t > 0.005
+    let line_col = if done { p.ok } else { p.accent }
+    let rim = if done {
+        p.ok.with_alpha(0.6)
+    } else if burning {
+        ui.Color.mix_srgb(p.border, p.accent, 0.4 + 0.4 * t)
+    } else {
+        p.border
+    }
+    let text = if done {
+        "Undo"
+    } else if burning {
+        let pct = (t * 100.0 + 0.5).to_u64()
+        "${label} ${pct}%"
+    } else if label == "" {
+        "Confirm"
+    } else {
+        label
+    }
+    let shell = v.style(ui.Style {
+        bg: .Some(if done { ui.Color.mix_srgb(p.surface, p.ok, 0.1) } else { p.surface })
+        border: .Some(rim)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 12.0
+        clip_children: true
+        animate: true
+        shadow_blur: if burning || done { 14.0 } else { 0.0 }
+        shadow_alpha: if done { 0.25 } else { 0.2 * t }
+    })
+    let btn = v.style(ui.Style {
+        font: ui.Font.aligned(13.5, ui.FACE_SEMIBOLD, .Center)
+        bg: .Some(ui.Color.clear())
+        color: .Some(if done { p.ok } else { p.text })
+        hover_bg: .Some(p.text.with_alpha(0.05))
+        pressed_bg: .Some(p.text.with_alpha(0.09))
+        radius: 12.0
+        pad: ui.Insets.xy(14.0, 0.0)
+        focus_for: v.scope_id().child(key)
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        v.col("fuse_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("fuse", ui.Size { w, h }, |mut c, _| {
+                let x0: f32 = 16.0
+                let x1: f32 = w - 16.0
+                let y: f32 = 5.5
+                c.line(ui.canvas.Pt.new(x0, y), ui.canvas.Pt.new(x1, y), ui.canvas.StrokeStyle { width: 1.4, ink: p.border })
+                if t > 0.002 {
+                    let tip = x0 + (x1 - x0) * t
+                    c.line(ui.canvas.Pt.new(x0, y), ui.canvas.Pt.new(tip, y), ui.canvas.StrokeStyle { width: 1.8, ink: line_col })
+                    if !done {
+                        // sparks at the burning tip
+                        c.line(ui.canvas.Pt.new(tip, y), ui.canvas.Pt.new(tip + 3.0, y - 3.4), ui.canvas.StrokeStyle { width: 1.2, ink: p.warn })
+                        c.line(ui.canvas.Pt.new(tip, y), ui.canvas.Pt.new(tip + 4.0, y + 2.2), ui.canvas.StrokeStyle { width: 1.2, ink: p.accent })
+                        c.arc(ui.canvas.Pt.new(tip, y), 3.2, 0.0, 6.2831853, ui.canvas.StrokeStyle { width: 1.0, ink: p.accent.with_alpha(0.6) })
+                    }
+                }
+            })
+        }
+        if done {
+            v.button_box("action", text, .Fill, .Fill, btn, move undo)
+        } else {
+            v.button_box("action", text, .Fill, .Fill, btn, move arm)
+        }
+    }
+}

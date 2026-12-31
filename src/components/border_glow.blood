@@ -1,0 +1,64 @@
+// Border glow: card whose gradient rim, corner wash and outer halo ignite as
+// `focus` (0..1) approaches the edge.
+namespace serumui.components
+
+pub fn border_glow<Msg>(mut v: ui.View<Msg>, key: str, title: str, focus: f32, p: serumui.Palette) {
+    let f = serumui.agent_dots.c01(focus)
+    let w: f32 = 340.0
+    let h: f32 = 216.0
+    let rim = ui.Color.mix_srgb(p.accent, p.link, 0.45 * f)
+    let warm = ui.Color.mix_srgb(p.accent, p.warn, 0.7 * f)
+    let shell = v.style(ui.Style {
+        bg: .Some(ui.Color.mix_srgb(p.surface, p.accent, 0.03 + 0.07 * f))
+        border: .Some(ui.Color.mix_srgb(p.border, rim, 0.25 + 0.75 * f))
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 18.0
+        clip_children: true
+        animate: true
+        shadow_blur: 30.0 * f
+        shadow_dy: 8.0 * f
+        shadow_alpha: 0.38 * f
+    })
+    let eyebrow = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_SEMIBOLD)
+        color: .Some(ui.Color.mix_srgb(p.muted, p.accent, f))
+    })
+    let head = v.style(ui.Style {
+        font: ui.Font.sized(23.0, ui.FACE_BOLD)
+        color: .Some(p.text)
+    })
+    let body = v.style(ui.Style {
+        font: ui.Font.sized(12.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let meta = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_REGULAR)
+        color: .Some(p.faint)
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        v.col("glow_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("edge_light", ui.Size { w, h }, |mut c, _| {
+                let a = 0.12 + 0.85 * f
+                // Hot rim segments along the top and bottom edges.
+                c.line(ui.canvas.Pt.new(14.0, 2.0), ui.canvas.Pt.new(14.0 + (w - 28.0) * (0.35 + 0.4 * f), 2.0), ui.canvas.StrokeStyle { width: 2.2, ink: rim.with_alpha(a) })
+                c.line(ui.canvas.Pt.new(w - 14.0, h - 2.0), ui.canvas.Pt.new(w - 14.0 - (w - 28.0) * (0.3 + 0.35 * f), h - 2.0), ui.canvas.StrokeStyle { width: 2.2, ink: warm.with_alpha(a) })
+                // Corner glow wedges (2 triangles) + top glass wash (2 triangles).
+                c.tri_solid(ui.canvas.Pt.new(0.0, 0.0), ui.canvas.Pt.new(96.0 + 40.0 * f, 0.0), ui.canvas.Pt.new(0.0, 72.0 + 30.0 * f), rim.with_alpha(0.05 + 0.22 * f), 0u32)
+                c.tri_solid(ui.canvas.Pt.new(w, h), ui.canvas.Pt.new(w - 96.0 - 40.0 * f, h), ui.canvas.Pt.new(w, h - 72.0 - 30.0 * f), warm.with_alpha(0.05 + 0.2 * f), 0u32)
+                let wash = p.text.with_alpha(0.02 + 0.05 * f)
+                c.tri_solid(ui.canvas.Pt.new(0.0, 0.0), ui.canvas.Pt.new(w, 0.0), ui.canvas.Pt.new(w, 26.0), wash, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(0.0, 0.0), ui.canvas.Pt.new(w, 26.0), ui.canvas.Pt.new(0.0, 26.0), wash, 0u32)
+            })
+        }
+        v.col("content", ui.Box { w: .Fill, h: .Fill, gap: 9.0, pad: ui.Insets.all(22.0), align: .Start }) { mut v =>
+            v.decorative()
+            v.text("eyebrow", "SERUMUI · PRO", eyebrow)
+            v.text("title", if title == "" { "Ship with an edge" } else { title }, head)
+            v.text("copy", "Hover near the border and the glow chases your cursor around the frame — gradient rim, outer halo and inner fill.", body)
+            v.spacer("gap", .Fill, .Fill)
+            v.text("meta", "28 components · WebGL2 + Blood · MIT core", meta)
+        }
+    }
+}

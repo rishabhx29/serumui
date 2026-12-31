@@ -1,0 +1,94 @@
+// Topography: native canvas approximation of the 3D contour terrain shader.
+// Renders a perspective relief grid (10x4 quads = 80 triangles, <= 128 limit)
+// overlaid with theme-colored contour ridge lines and subtle major accents.
+// The WebGL2 web demo renders the full multi-pass contour, bloom, and sculpt field.
+namespace serumui.components
+
+priv fn topo_relief(wx: f32, wz: f32, t: f32) -> f32 {
+    let w1 = std.f32.sin(wx * 0.55 + t * 0.32) * std.f32.cos(wz * 0.48 - t * 0.22)
+    let w2 = std.f32.sin(wx * 1.15 - wz * 0.85 + t * 0.4) * 0.45
+    let w3 = std.f32.cos(wx * 2.1 + wz * 1.7 - t * 0.25) * 0.18
+    let raw = 0.5 + 0.32 * w1 + 0.20 * w2 + 0.12 * w3
+    serumui.agent_dots.c01(raw)
+}
+
+priv fn topo_project(gx: f32, gz: f32, elev: f32, w: f32, h: f32) -> ui.canvas.Pt {
+    let depth = 1.0 + gz * 1.65
+    let px = w * 0.5 + ((gx - 0.5) * w * 1.18) / depth
+    let py = h * 0.88 - gz * h * 0.62 - elev * h * 0.30 / depth
+    ui.canvas.Pt.new(px, py)
+}
+
+pub fn topography<Msg>(mut v: ui.View<Msg>, key: str, elevation: f32, levels: u64, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let cols: u64 = 10u64
+    let rows: u64 = 4u64
+    let lv = std.num.clamp(levels, 2u64, 14u64)
+    let elev_gain = 0.25 + serumui.agent_dots.c01(elevation) * 1.15
+    let t = (tick % 36000u64).to_f32() * 0.014
+    let base = ui.Color.mix_srgb(p.sunken, p.bg, 0.7)
+    let ridge = ui.Color.mix_srgb(p.accent, p.link, 0.3)
+    let peak = ui.Color.mix_srgb(p.text, p.accent, 0.35)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(base)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("terrain", ui.Size { w, h }, |mut c, _| {
+            let gy: u64 = 0u64
+            while gy < rows {
+                let gz0 = (rows - gy - 1u64).to_f32() / rows.to_f32()
+                let gz1 = (rows - gy).to_f32() / rows.to_f32()
+                let gx: u64 = 0u64
+                while gx < cols {
+                    let fx0 = gx.to_f32() / cols.to_f32()
+                    let fx1 = (gx + 1u64).to_f32() / cols.to_f32()
+                    let h00 = topo_relief(fx0 * 6.0, gz0 * 4.5 + t * 0.3, t) * elev_gain
+                    let h10 = topo_relief(fx1 * 6.0, gz0 * 4.5 + t * 0.3, t) * elev_gain
+                    let h01 = topo_relief(fx0 * 6.0, gz1 * 4.5 + t * 0.3, t) * elev_gain
+                    let h11 = topo_relief(fx1 * 6.0, gz1 * 4.5 + t * 0.3, t) * elev_gain
+                    let p00 = topo_project(fx0, gz0, h00, w, h)
+                    let p10 = topo_project(fx1, gz0, h10, w, h)
+                    let p01 = topo_project(fx0, gz1, h01, w, h)
+                    let p11 = topo_project(fx1, gz1, h11, w, h)
+                    let avg = serumui.agent_dots.c01((h00 + h10 + h01 + h11) * 0.25)
+                    let fade = 0.35 + 0.65 * (1.0 - gz0)
+                    let shade_a = ui.Color.mix_srgb(base, ridge, avg * 0.55 * fade)
+                    let shade_b = ui.Color.mix_srgb(base, peak, serumui.agent_dots.c01(avg * 0.72) * fade * 0.65)
+                    c.tri_solid(p00, p10, p11, shade_a, 0u32)
+                    c.tri_solid(p00, p11, p01, shade_b, 0u32)
+                    gx = gx + 1u64
+                }
+                gy = gy + 1u64
+            }
+
+            let li: u64 = 0u64
+            while li < lv {
+                let gz = (li.to_f32() + 0.5) / lv.to_f32()
+                let is_major = li % 5u64 == 0u64
+                let alpha = (0.28 + 0.62 * (1.0 - gz)) * (if is_major { 1.0 } else { 0.62 })
+                let col = (if is_major { peak } else { ridge }).with_alpha(alpha)
+                let sw: f32 = if is_major { 1.6 } else { 1.0 }
+                let segs: u64 = 16u64
+                let si: u64 = 0u64
+                while si < segs {
+                    let fx0 = si.to_f32() / segs.to_f32()
+                    let fx1 = (si + 1u64).to_f32() / segs.to_f32()
+                    let e0 = topo_relief(fx0 * 6.0, gz * 4.5 + t * 0.3, t) * elev_gain
+                    let e1 = topo_relief(fx1 * 6.0, gz * 4.5 + t * 0.3, t) * elev_gain
+                    let q0 = topo_project(fx0, gz, e0, w, h)
+                    let q1 = topo_project(fx1, gz, e1, w, h)
+                    c.line(q0, q1, ui.canvas.StrokeStyle { width: sw, ink: col })
+                    si = si + 1u64
+                }
+                li = li + 1u64
+            }
+        })
+    }
+}

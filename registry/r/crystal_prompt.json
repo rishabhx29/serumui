@@ -1,0 +1,15 @@
+{
+  "name": "crystal_prompt",
+  "namespace": "serumui.components",
+  "category": "inputs-ai",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/crystal_prompt.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "AI prompt composer with an edge-to-edge pixel-crystal lattice that ripples and rises into a magnetic spire toward pointer hover."
+}

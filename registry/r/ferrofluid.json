@@ -1,0 +1,16 @@
+{
+  "name": "ferrofluid",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/ferrofluid.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Ferrofluid) via awesomebits.vercel.app (MIT)",
+  "description": "Raymarched magnetized liquid-metal heightfield with spring-damped spikes, studio panel reflections, pointer attraction and click pulse ripples; WebGL2 shader with a native faceted-crown canvas approximation."
+}

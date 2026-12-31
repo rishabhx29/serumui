@@ -1,0 +1,15 @@
+{
+  "name": "fluted_glass",
+  "namespace": "serumui.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/fluted_glass.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "description": "Reeded glass pane with vertical lens ribs, specular crests and a pointer-driven leading edge; WebGL2 refraction with a native canvas approximation."
+}

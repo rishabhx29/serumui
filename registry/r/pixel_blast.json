@@ -1,0 +1,16 @@
+{
+  "name": "pixel_blast",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/pixel_blast.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (PixelBlast) via awesomebits.vercel.app (MIT)",
+  "description": "Dithered pixel clouds that drift, shimmer and ripple under the cursor with an optional perspective floor. WebGL2 shader with a native canvas approximation."
+}

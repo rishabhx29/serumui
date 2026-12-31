@@ -1,0 +1,16 @@
+{
+  "name": "specular_button",
+  "namespace": "serumui.components",
+  "category": "buttons",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/specular_button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (SpecularButton) via reactbits.dev (MIT)",
+  "description": "Specular Button: cursor-following highlight button with a metallic sheen sweep, inner rim light and press scale. WebGL2 demo with a native canvas approximation."
+}

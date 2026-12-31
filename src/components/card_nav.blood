@@ -1,0 +1,82 @@
+// Card nav: compact menu bar that unfolds into three link cards when `open`.
+// Pressing the menu button or the CTA emits `toggle`.
+namespace serumui.components
+
+pub fn card_nav<Msg>(mut v: ui.View<Msg>, key: str, open: bool, p: serumui.Palette, move toggle: Msg) {
+    let bar_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 14.0
+        pad: ui.Insets.all(9.0)
+        shadow_blur: 16.0
+        shadow_dy: 5.0
+        shadow_alpha: 0.24
+        animate: true
+    })
+    let menu_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        hover_bg: .Some(ui.Color.mix_srgb(p.raised, p.text, 0.08))
+        pressed_bg: .Some(ui.Color.mix_srgb(p.raised, p.text, 0.14))
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 10.0
+        color: .Some(p.text)
+        font: ui.Font.aligned(12.0, ui.FACE_SEMIBOLD, .Center)
+        animate: true
+    })
+    let cta_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        radius: 10.0
+        pad: ui.Insets.xy(14.0, 8.0)
+        color: .Some(p.bg)
+        font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD)
+        animate: true
+    })
+    let logo_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.5, ui.FACE_BOLD)
+        color: .Some(p.accent)
+    })
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.raised)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 12.0
+        pad: ui.Insets.all(12.0)
+    })
+    let title_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.text)
+    })
+    let link_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let titles = ["Product", "Learn", "Company"]
+    let link_a = ["Components", "Docs", "About"]
+    let link_b = ["Blocks", "Guides", "Blog"]
+    let panel_sid = v.style(ui.Style {
+        fade_enter: true
+        animate: true
+    })
+
+    v.col(key, ui.Box { w: .Fixed { pt: 340.0 }, h: .Hug, gap: 8.0 }) { mut v =>
+        v.row("bar", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, gap: 10.0, align: .Center, style: bar_sid }) { mut v =>
+            v.button_box("menu", if open { "Close" } else { "Menu" }, .Fixed { pt: 78.0 }, .Fixed { pt: 34.0 }, menu_sid, toggle)
+            v.text("logo", "SERUM", logo_sid)
+            v.spacer("push", .Fill, .Fixed { pt: 1.0 })
+            v.text("cta", "Get Serum", cta_sid)
+        }
+        if open {
+            v.row("cards", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: panel_sid }) { mut v =>
+                for i in 0..3u64 {
+                    v.col("card${i}", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: card_sid }) { mut v =>
+                        v.text("title${i}", titles[i], title_sid)
+                        v.text("link_a${i}", "${link_a[i]}  ↗", link_sid)
+                        v.text("link_b${i}", "${link_b[i]}  ↗", link_sid)
+                    }
+                }
+            }
+        }
+    }
+}

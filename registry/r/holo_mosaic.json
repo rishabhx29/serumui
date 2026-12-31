@@ -1,0 +1,10 @@
+{
+  "name": "holo_mosaic",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": ["src/agent_dots.blood", "src/components/holo_mosaic.blood"],
+  "requires": ["ui", "motion"],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Holo Mosaic) via awesomebits.vercel.app (MIT)",
+  "description": "Holographic foil mosaic tiles with spectral iridescence, micro-glitter sparkles, hover tilt, and click flip waves."
+}

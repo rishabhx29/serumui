@@ -1,0 +1,70 @@
+// Elastic slider: 0..100 track with tick marks, accent fill and a ringed thumb.
+// Dragging the track emits `change(value)` from the pointer ratio.
+namespace serumui.components
+
+pub fn elastic_slider<Msg>(mut v: ui.View<Msg>, key: str, value: f32, p: serumui.Palette, change: |f32| -> Msg) {
+    let vv = if std.f32.is_finite(value) { std.f32.clamp(value, 0.0, 100.0) } else { 0.0 }
+    let w: f32 = 280.0
+    let h: f32 = 40.0
+    let t = vv / 100.0
+    let x0: f32 = 14.0
+    let x1: f32 = w - 14.0
+    let tx = x0 + (x1 - x0) * t
+    let label_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_MEDIUM)
+        color: .Some(p.muted)
+    })
+    let val_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.0, ui.FACE_TABULAR_MONO)
+        color: .Some(p.text)
+    })
+    let hit_sid = v.style(ui.Style {
+        bg: .Some(p.text.with_alpha(0.012))
+        radius: 12.0
+    })
+
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, gap: 8.0 }) { mut v =>
+        v.row("head", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween, align: .Center }) { mut v =>
+            v.text("label", "Elastic slider", label_sid)
+            v.text("value", "${vv.to_u64()}", val_sid)
+        }
+        v.stack("track_wrap", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+            v.col("art", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+                v.decorative()
+                v.canvas("slider", ui.Size { w, h }, |mut c, _| {
+                    let cy: f32 = h * 0.5
+                    // Track + accent fill.
+                    c.line(ui.canvas.Pt.new(x0, cy), ui.canvas.Pt.new(x1, cy), ui.canvas.StrokeStyle { width: 6.0, ink: p.selected })
+                    if tx > x0 + 0.5 {
+                        c.line(ui.canvas.Pt.new(x0, cy), ui.canvas.Pt.new(tx, cy), ui.canvas.StrokeStyle { width: 6.0, ink: p.accent })
+                    }
+                    // Ticks at each 10%.
+                    let i: u64 = 1u64
+                    while i < 10u64 {
+                        let xk = x0 + (x1 - x0) * i.to_f32() * 0.1
+                        let ink = if xk <= tx { p.text.with_alpha(0.5) } else { p.muted.with_alpha(0.35) }
+                        c.line(ui.canvas.Pt.new(xk, cy - 9.0), ui.canvas.Pt.new(xk, cy + 9.0), ui.canvas.StrokeStyle { width: 1.2, ink })
+                        i = i + 1u64
+                    }
+                    // Thumb: 8-triangle accent disc with a 8-triangle inner core.
+                    let k: u64 = 0u64
+                    while k < 8u64 {
+                        let a0 = k.to_f32() * 0.7853982
+                        let a1 = (k + 1u64).to_f32() * 0.7853982
+                        c.tri_solid(ui.canvas.Pt.new(tx, cy), ui.canvas.Pt.new(tx + std.f32.cos(a0) * 9.5, cy + std.f32.sin(a0) * 9.5), ui.canvas.Pt.new(tx + std.f32.cos(a1) * 9.5, cy + std.f32.sin(a1) * 9.5), p.accent, 0u32)
+                        c.tri_solid(ui.canvas.Pt.new(tx, cy), ui.canvas.Pt.new(tx + std.f32.cos(a0) * 4.0, cy + std.f32.sin(a0) * 4.0), ui.canvas.Pt.new(tx + std.f32.cos(a1) * 4.0, cy + std.f32.sin(a1) * 4.0), p.bg, 0u32)
+                        k = k + 1u64
+                    }
+                })
+            }
+            v.col("hit_wrap", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                v.rect("hit", ui.Box { w: .Fill, h: .Fill, style: hit_sid })
+                v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+                    let r = if std.f32.is_finite(ev.ratio_x()) { ev.ratio_x() } else { 0.0 }
+                    .Some(change(std.f32.clamp(r, 0.0, 1.0) * 100.0))
+                })
+                v.describe(ui.SELECTABLE, "")
+            }
+        }
+    }
+}

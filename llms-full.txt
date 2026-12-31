@@ -1,6 +1,6 @@
 # SerumUI — Full Agent Reference (llms-full.txt)
 
-> Complete, source-derived reference for **SerumUI** (79 copy-paste native UI components for Blood `v0.0.28`, built on `pkg/ui` and `ui.kit`, zero CSS). Generated directly from `src/components/*.blood` and `src/tokens.blood` via `scripts/build_llms.py`.
+> Complete, source-derived reference for **SerumUI** (152 copy-paste native UI components for Blood `v0.0.28`, built on `pkg/ui` and `ui.kit`, zero CSS). Generated directly from `src/components/*.blood` and `src/tokens.blood` via `scripts/build_llms.py`.
 
 ## Quick links
 - Live showcase (main): https://serumui.pages.dev/
@@ -112,7 +112,7 @@ Semantic fields on `serumui.Palette`: `bg`, `sunken`, `surface`, `raised`, `over
 | `HighContrast` | `#000000` | `#0d0d0d` | `#141414` | `#c8c8c8` | `#ffffff` | `#d6d6d6` | `#ff6b63` | `#80ffa0` | `#ffd166` | `#ff9992` | `2.0` |
 | `PlasmaNord` | `#0e1218` | `#19202a` | `#202834` | `#374252` | `#e4e9f0` | `#a0adbd` | `#d96b8a` | `#a3be8c` | `#ebcb8b` | `#bf616a` | `1.0` |
 
-## 5. Exact Component API Reference (79 components)
+## 5. Exact Component API Reference (152 components)
 
 All functions live in `namespace serumui.components`. `bloodFit`: `D` = direct `pkg/ui` layout, `A` = adapted with `v.canvas` or springs.
 
@@ -127,7 +127,7 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn badge<Msg>(mut v: ui.View<Msg>, key: str, label: str, tone: BadgeTone, p: serumui.Palette)
 ```
 
-### Blocks (5)
+### Blocks (9)
 
 #### `footer_four_grids` (`D`) — `src/components/footer_four_grids.blood`
 Aceternity Simple Footer With Four Grids: logo and tagline beside four link columns, horizontal divider and copyright bar.
@@ -169,7 +169,39 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn terminal_window<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: serumui.Palette)
 ```
 
-### Buttons (6)
+#### `hero_section` (`D`) — `src/components/hero_section.blood`
+SerumUI original hero block: badge, headline, sub-copy, dual CTAs, install bar and four headline stats over a soft aurora band.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src hero_section`
+```blood
+pub fn hero_section<Msg>(mut v: ui.View<Msg>, key: str, title: str, sub: str, p: serumui.Palette, move primary: Msg, move secondary: Msg)
+```
+
+#### `pricing_section` (`D`) — `src/components/pricing_section.blood`
+SerumUI original pricing block: monthly/yearly toggle, three plan cards with feature lists and per-plan CTAs emitting choose(index).
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src pricing_section`
+```blood
+pub fn pricing_section<Msg>(mut v: ui.View<Msg>, key: str, yearly: bool, p: serumui.Palette, move toggle: Msg, choose: |u32| -> Msg)
+```
+
+#### `faq_section` (`D`) — `src/components/faq_section.blood`
+SerumUI original FAQ block: single-open accordion of six questions; pressing a row emits toggle(index).
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src faq_section`
+```blood
+pub fn faq_section<Msg>(mut v: ui.View<Msg>, key: str, open: u32, p: serumui.Palette, toggle: |u32| -> Msg)
+```
+
+#### `footer_section` (`D`) — `src/components/footer_section.blood`
+SerumUI original footer block: brand block with status pill, three link columns, newsletter CTA with subscribed state, giant wordmark and legal bar.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src footer_section`
+```blood
+pub fn footer_section<Msg>(mut v: ui.View<Msg>, key: str, subscribed: bool, p: serumui.Palette, move subscribe: Msg)
+```
+
+### Buttons (12)
 
 #### `button` (`D`) — `src/components/button.blood`
 Primary, Secondary, Ghost and Danger button with Sm/Md/Lg sizes, disabled and fill states, hover/press tints and spring feedback.
@@ -222,7 +254,52 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn liquid_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, phase: u64, pressed: bool, p: serumui.Palette, move msg: Msg)
 ```
 
-### Data (5)
+#### `specular_button` (`A`) — `src/agent_dots.blood`, `src/components/specular_button.blood`
+Specular Button: cursor-following highlight button with a metallic sheen sweep, inner rim light and press scale. WebGL2 demo with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src specular_button`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `fuse_button` (`A`) — `src/agent_dots.blood`, `src/components/fuse_button.blood`
+Fuse Button: press-and-hold progress button whose accent fuse burns across the face, trips to a confirmed state and can be undone through a second action.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src fuse_button`
+
+#### `pulse_heart` (`A`) — `src/components/pulse_heart.blood`
+Pulse Heart: like button with a spring-pulsed heart glyph, burst ring on toggle and an animated rolling count badge.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src pulse_heart`
+```blood
+pub fn pulse_heart<Msg>(mut v: ui.View<Msg>, key: str, count: u32, liked: bool, p: serumui.Palette, move toggle: Msg)
+```
+
+#### `sling_button` (`A`) — `src/agent_dots.blood`, `src/components/sling_button.blood`
+Sling Button: pull-to-fire button where the label stretches away from the pointer, snaps back and launches an arrow on release.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src sling_button`
+
+#### `fold_send` (`A`) — `src/components/fold_send.blood`
+Fold Send: staged send button that folds the label, shows a sending spinner and settles into a sent check across its stage prop.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src fold_send`
+```blood
+pub fn fold_send<Msg>(mut v: ui.View<Msg>, key: str, label: str, stage: u32, p: serumui.Palette, move send: Msg)
+```
+
+#### `hold_button` (`A`) — `src/agent_dots.blood`, `src/components/hold_button.blood`
+Press-and-hold confirmation button with a rising liquid wave crest, dual-color label masking, ease-out snap-back on release, keyboard hold and confirmed state.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src hold_button`
+
+### Data (6)
 
 #### `data_table` (`D`) — `src/components/plain_grid.blood`
 Compatibility alias for the plain grid with headers, rows and a selection callback over stable keys.
@@ -279,7 +356,21 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, values: [f32], w: f32, h: f32, p: serumui.Palette)
 ```
 
-### Display (16)
+#### `slosh_gauge` (`A`) — `src/agent_dots.blood`, `src/components/slosh_gauge.blood`
+Draggable vertical calibrated level gauge with spring-simulated sloshing dual-layer meniscus, dual-tone tick marks, keyboard nudging and tabular readout.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src slosh_gauge`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+### Display (22)
 
 #### `marquee` (`A`) — `src/components/marquee.blood`
 Phase-driven horizontal marquee strip with animated offset
@@ -409,7 +500,49 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn code_diff<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: serumui.Palette)
 ```
 
-### Feedback (7)
+#### `counter` (`A`) — `src/agent_dots.blood`, `src/components/counter.blood`
+Counter: live figure card with tabular value, delta chip and accent meter whose fill, glow and value scale follow bump.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src counter`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `key_reveal` (`A`) — `src/components/key_reveal.blood`
+Key Reveal: masked API key field with a drawn key glyph and a Reveal/Hide pill that emits toggle.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src key_reveal`
+```blood
+pub fn key_reveal<Msg>(mut v: ui.View<Msg>, key: str, secret: str, revealed: bool, p: serumui.Palette, move toggle: Msg)
+```
+
+#### `split_flap_board` (`D`) — `src/agent_dots.blood`, `src/components/split_flap_board.blood`
+Mechanical split-flap character row with a centre hinge and a falling top flap.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src split_flap_board`
+
+#### `photo_dither` (`D`) — `src/agent_dots.blood`, `src/components/photo_dither.blood`
+Ordered-dither duotone photo surface with Serum ramp; the web demo adds real Bayer, Atkinson, Floyd–Steinberg, CMYK halftone and ASCII on live image input.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src photo_dither`
+
+#### `hypnotic_pattern` (`D`) — `src/agent_dots.blood`, `src/components/hypnotic_pattern.blood`
+Seamless rotating op-art kaleidoscope tile; the web demo includes six 60 FPS shader styles.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src hypnotic_pattern`
+
+#### `meta_balls` (`W`) — `src/agent_dots.blood`, `src/components/meta_balls.blood`
+Anisotropic spring-physics metaball field with velocity stretching, wobble deformation, solid/outline/contour modes and click burst interaction.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src meta_balls`
+
+### Feedback (10)
 
 #### `equaliser` (`A`) — `src/components/equaliser.blood`
 Five-bar level meter for audio or loading micro-feedback, composed within the v.canvas stroke budget.
@@ -467,6 +600,36 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn empty_state<Msg>( mut v: ui.View<Msg>, key: str, title: str, detail: str, p: serumui.Palette, move action: Msg, action_label: str )
 ```
 
+#### `status_mark` (`A`) — `src/agent_dots.blood`, `src/components/status_mark.blood`
+Status Mark: circular status indicator with pending dashed ring, running progress arc, done tick, failed cross and cancelled slash states.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src status_mark`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `call_chip` (`A`) — `src/components/call_chip.blood`
+Call Chip: tool-call pill with terminal glyph, tool name and argument, timing readout and a Retry state; pressing emits retry.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src call_chip`
+```blood
+pub fn call_chip<Msg>(mut v: ui.View<Msg>, key: str, tool: str, arg: str, status: u32, ms: u32, p: serumui.Palette, move retry: Msg)
+```
+
+#### `warm_tooltip` (`A`) — `src/components/warm_tooltip.blood`
+Warm Tooltip: trigger chip paired with a warm-accent bubble placed on the requested side (top, right, bottom or left).
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src warm_tooltip`
+```blood
+pub fn warm_tooltip<Msg>(mut v: ui.View<Msg>, key: str, label: str, side: u32, p: serumui.Palette)
+```
+
 ### Indicators (2)
 
 #### `status_dot` (`D`) — `src/components/badge.blood`
@@ -486,7 +649,7 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn progress_bar<Msg>(mut v: ui.View<Msg>, key: str, progress: f32, label: str, p: serumui.Palette)
 ```
 
-### Inputs (5)
+### Inputs (10)
 
 #### `switch_toggle` (`D`) — `src/components/switch_toggle.blood`
 Spring-translated knob toggle with Blood accent track
@@ -531,6 +694,83 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn markdown_editor<Msg>( mut v: ui.View<Msg>, key: str, title: str, doc: ui.SharedDocument, owner: ui.authority.Owner, preview_lines: [str], mode: MarkdownMode, height: f32, p: serumui.Palette, on_mode: |MarkdownMode| -> Msg, on_action: |MarkdownAction| -> Msg )
 ```
 
+#### `elastic_slider` (`A`) — `src/components/elastic_slider.blood`
+Elastic Slider: 0-100 track with tick marks, accent fill and a ringed thumb; dragging the track emits change(value) from the pointer ratio.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src elastic_slider`
+```blood
+pub fn elastic_slider<Msg>(mut v: ui.View<Msg>, key: str, value: f32, p: serumui.Palette, change: |f32| -> Msg)
+```
+
+#### `rubber_segment` (`A`) — `src/components/rubber_segment.blood`
+Rubber Segment: capsule segmented control with an accent active slot and spring feedback; pressing any slot emits select(index).
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src rubber_segment`
+```blood
+pub fn rubber_segment<Msg>(mut v: ui.View<Msg>, key: str, options: [str], active: u32, p: serumui.Palette, select: |u32| -> Msg)
+```
+
+#### `scrub_field` (`A`) — `src/components/scrub_field.blood`
+Scrub Field: draggable token chip that scrubs a 0-100 value horizontally from the pointer ratio and emits change(value).
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src scrub_field`
+```blood
+pub fn scrub_field<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, p: serumui.Palette, change: |f32| -> Msg)
+```
+
+#### `glide_select` (`A`) — `src/components/glide_select.blood`
+Glide Select: dropdown field whose toggle opens an option list with a check-marked active row; selecting emits select(index).
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src glide_select`
+```blood
+pub fn glide_select<Msg>(mut v: ui.View<Msg>, key: str, options: [str], active: u32, open: bool, p: serumui.Palette, select: |u32| -> Msg, move toggle: Msg)
+```
+
+#### `spring_check` (`A`) — `src/components/spring_check.blood`
+Spring Check: checkbox row with a drawn tick, accent fill and spring scale on toggle; pressing the row emits toggle.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src spring_check`
+```blood
+pub fn spring_check<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, p: serumui.Palette, move toggle: Msg)
+```
+
+### Inputs-Ai (4)
+
+#### `agent_state_orb` (`A`) — `src/agent_dots.blood`, `src/components/agent_state_orb.blood`
+One dotted indicator for every agent action — 96 depth-sorted native dots morph between nine formations with a staggered ripple.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src agent_state_orb`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `crystal_prompt` (`A`) — `src/agent_dots.blood`, `src/components/crystal_prompt.blood`
+AI prompt composer with an edge-to-edge pixel-crystal lattice that ripples and rises into a magnetic spire toward pointer hover.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src crystal_prompt`
+
+#### `agent_face` (`A`) — `src/components/agent_face.blood`
+Black lacquer pebble with glowing eyes and an accent rim light across six agent states, with gaze tracking.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src agent_face`
+```blood
+pub fn agent_face<Msg>(mut v: ui.View<Msg>, key: str, state: u64, gaze_x: f32, gaze_y: f32, level: f32, tick: u64, p: serumui.Palette)
+```
+
+#### `agent_trace` (`A`) — `src/components/agent_trace.blood`
+Live agent reasoning status with timer, thought fold, tool-call status line and verification gate.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src agent_trace`
+```blood
+pub fn agent_trace<Msg>(mut v: ui.View<Msg>, key: str, status: u64, label: str, seconds: f32, expanded: bool, p: serumui.Palette)
+```
+
 ### Keyboard (1)
 
 #### `mechanical_keyboard` (`A`) — `src/components/mechanical_keyboard.blood`
@@ -542,7 +782,7 @@ pub enum KeyboardTheme { Classic, Crimson, Dolch, Scarlet, }
 pub fn mechanical_keyboard<Msg>( mut v: ui.View<Msg>, key: str, active_code: str, theme: KeyboardTheme, p: serumui.Palette, on_key: |str| -> Msg )
 ```
 
-### Navigation (10)
+### Navigation (15)
 
 #### `ruler` (`A`) — `src/components/ruler.blood`
 Awwwards ruler navigation translation: a 1pt hairline with active crimson ticks and a progress fill driven by progress and tick count.
@@ -624,6 +864,52 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn circle_menu<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], active: u64, p: serumui.Palette, pick: |u64| -> Msg)
 ```
 
+#### `pill_nav` (`A`) — `src/components/pill_nav.blood`
+Pill Nav: floating capsule navigation bar with five items, an accent-filled active pill and select(index) message.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src pill_nav`
+```blood
+pub fn pill_nav<Msg>(mut v: ui.View<Msg>, key: str, active: u32, p: serumui.Palette, select: |u32| -> Msg)
+```
+
+#### `card_nav` (`A`) — `src/components/card_nav.blood`
+Card Nav: compact menu bar that unfolds into three link cards when open; the Menu/Close button emits toggle.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src card_nav`
+```blood
+pub fn card_nav<Msg>(mut v: ui.View<Msg>, key: str, open: bool, p: serumui.Palette, move toggle: Msg)
+```
+
+#### `staggered_menu` (`A`) — `src/components/staggered_menu.blood`
+Staggered Menu: wordmark corner bar with a Menu/Close pill; when open, three colour prelayer bars cascade above a panel of numbered links.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src staggered_menu`
+```blood
+pub fn staggered_menu<Msg>(mut v: ui.View<Msg>, key: str, open: bool, p: serumui.Palette, move toggle: Msg)
+```
+
+#### `line_sidebar` (`A`) — `src/components/line_sidebar.blood`
+Line Sidebar: numbered vertical index where each row carries a marker line that lights up on the active entry; pressing a row emits select(index).
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src line_sidebar`
+```blood
+pub fn line_sidebar<Msg>(mut v: ui.View<Msg>, key: str, active: u32, p: serumui.Palette, select: |u32| -> Msg)
+```
+
+#### `gooey_menu` (`A`) — `src/agent_dots.blood`, `src/components/gooey_menu.blood`
+Liquid metaball dropdown where a pill trigger and a dropping panel fuse through a curved neck.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src gooey_menu`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
 ### Overlays (2)
 
 #### `command_palette` (`D`) — `src/components/command.blood`
@@ -642,7 +928,7 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn sheet<Msg>( mut v: ui.View<Msg>, key: str, title: str, p: serumui.Palette, body: |mut ui.View<Msg>| -> (), move close: Msg )
 ```
 
-### Particles (6)
+### Particles (7)
 
 #### `particle_scene` (`A`) — `src/components/particle_scene.blood`
 Particle world scene: a flock of particles morphs through five forms (glyph, cube, sphere, heart, torus) over a nebula horizon with orbit rings, pulse rings and drifting embers.
@@ -692,7 +978,182 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 pub fn particle_torus<Msg>(mut v: ui.View<Msg>, key: str, tick: u64, burst: f32, p: serumui.Palette)
 ```
 
-### Surfaces (12)
+#### `dot_sphere_orb` (`W`) — `src/agent_dots.blood`, `src/components/dot_sphere_orb.blood`
+Banded point-cloud voice orb with state-driven amplitude; WebGL2 point cloud with a 96-dot native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src dot_sphere_orb`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+### Shaders (30)
+
+#### `ghost_fibers` (`W`) — `src/agent_dots.blood`, `src/components/ghost_fibers.blood`
+Layered ribbons of fine glowing fibers that twist, fold and drift through soft depth of field. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src ghost_fibers`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `balatro` (`W`) — `src/agent_dots.blood`, `src/components/balatro.blood`
+Domain-warped swirling paint shader with pixel stepping, pointer stir field, click twirls and optional CRT scanlines; WebGL2 shader with a native polar-wedge canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src balatro`
+
+#### `ferrofluid` (`W`) — `src/agent_dots.blood`, `src/components/ferrofluid.blood`
+Raymarched magnetized liquid-metal heightfield with spring-damped spikes, studio panel reflections, pointer attraction and click pulse ripples; WebGL2 shader with a native faceted-crown canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src ferrofluid`
+
+#### `galaxy` (`W`) — `src/agent_dots.blood`, `src/components/galaxy.blood`
+Endless flight through a twinkling starfield with warp jumps, cursor repulsion and Serum-synced star palettes. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src galaxy`
+
+#### `molten_metal` (`W`) — `src/agent_dots.blood`, `src/components/molten_metal.blood`
+Iterative sine-folded liquid chrome caustic shader with pointer heat trail and click flares; WebGL2 shader with a native layered-ribbon canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src molten_metal`
+
+#### `liquid_chrome` (`W`) — `src/agent_dots.blood`, `src/components/liquid_chrome.blood`
+Metallic domain-warped liquid chrome surface with studio Fresnel reflections and interactive fluid ripples.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src liquid_chrome`
+
+#### `topography` (`W`) — `src/agent_dots.blood`, `src/components/topography.blood`
+3D perspective topographic contour terrain with elevation shading, pulse waves, and interactive surface sculpting.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src topography`
+
+#### `crt_warp` (`W`) — `src/agent_dots.blood`, `src/components/crt_warp.blood`
+Curved CRT phosphor display with multi-sine interference waves, scanlines, aperture mask, bloom, and channel-flip static.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src crt_warp`
+
+#### `holo_mosaic` (`W`) — `src/agent_dots.blood`, `src/components/holo_mosaic.blood`
+Holographic foil mosaic tiles with spectral iridescence, micro-glitter sparkles, hover tilt, and click flip waves.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src holo_mosaic`
+
+#### `radar` (`W`) — `src/agent_dots.blood`, `src/components/radar.blood`
+Polar radar scope with concentric rings, degree bezel ticks, sweep/pulse modes, clutter returns, echoing contacts and multi-pass WebGL2 HDR bloom.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src radar`
+
+#### `light_rays` (`W`) — `src/agent_dots.blood`, `src/components/light_rays.blood`
+Volumetric light rays fanning from an interactive aperture with atmospheric haze, cursor shadow occlusion and click-triggered radial pulses.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src light_rays`
+
+#### `light_tunnel` (`W`) — `src/agent_dots.blood`, `src/components/light_tunnel.blood`
+Swirling fibre-optic tunnel where comets of light race into depth, steered by the cursor. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src light_tunnel`
+
+#### `prismatic_burst` (`W`) — `src/agent_dots.blood`, `src/components/prismatic_burst.blood`
+Burst of prismatic light rays that leans toward the cursor and sends a wave of light outward on click. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src prismatic_burst`
+
+#### `light_pillar` (`W`) — `src/agent_dots.blood`, `src/components/light_pillar.blood`
+Swirling pillar of volumetric light that leans toward the cursor and surges on click. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src light_pillar`
+
+#### `liquid_ether` (`W`) — `src/agent_dots.blood`, `src/components/liquid_ether.blood`
+Interactive glowing fluid simulation that swirls under the cursor, colored by flow velocity. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src liquid_ether`
+
+#### `prism` (`W`) — `src/agent_dots.blood`, `src/components/prism.blood`
+Rotating spectral glass prism with volumetric dispersion, interactive tilt and live Serum tinting. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src prism`
+
+#### `iridescence` (`W`) — `src/agent_dots.blood`, `src/components/iridescence.blood`
+Liquid iridescent surface with shifting pearlescent folds you can stir with the cursor. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src iridescence`
+
+#### `silk` (`W`) — `src/agent_dots.blood`, `src/components/silk.blood`
+Flowing satin folds with glossy specular highlights that turn toward the cursor and ripple on click. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src silk`
+
+#### `lightning` (`W`) — `src/agent_dots.blood`, `src/components/lightning.blood`
+Crackling branching lightning arcs that bend toward the cursor and strike wherever you click. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src lightning`
+
+#### `plasma_wave` (`W`) — `src/agent_dots.blood`, `src/components/plasma_wave.blood`
+Two ribbons of luminous plasma curling through each other with soft glow and white-hot cores. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src plasma_wave`
+
+#### `magic_rings` (`W`) — `src/agent_dots.blood`, `src/components/magic_rings.blood`
+Glowing concentric rings pulsing outward in a wave, swelling toward the cursor and flaring on click. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src magic_rings`
+
+#### `dark_veil` (`W`) — `src/agent_dots.blood`, `src/components/dark_veil.blood`
+Silky neural veil of light drifting in the dark and bending smoothly around the cursor. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src dark_veil`
+
+#### `grid_scan` (`W`) — `src/agent_dots.blood`, `src/components/grid_scan.blood`
+3D perspective grid corridor swept by a glowing scanning beam that tracks your view. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src grid_scan`
+
+#### `acid_squares` (`W`) — `src/agent_dots.blood`, `src/components/acid_squares.blood`
+Rolling field of glossy bevelled squares rippling under two drifting colored studio lights. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src acid_squares`
+
+#### `heatwave` (`W`) — `src/agent_dots.blood`, `src/components/heatwave.blood`
+Arcs of rising thermal shimmer warming around the cursor and radiating a heat wave on click. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src heatwave`
+
+#### `sliced_waves` (`W`) — `src/agent_dots.blood`, `src/components/sliced_waves.blood`
+Waves of colored light sliced into glowing 3D bars with depth-of-field focus following the cursor. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src sliced_waves`
+
+#### `pixel_blast` (`W`) — `src/agent_dots.blood`, `src/components/pixel_blast.blood`
+Dithered pixel clouds that drift, shimmer and ripple under the cursor with an optional perspective floor. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src pixel_blast`
+
+#### `flux_lines` (`W`) — `src/agent_dots.blood`, `src/components/flux_lines.blood`
+Glowing field lines tracing a churning magnetic fluid, curled and revealed by the cursor magnet. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src flux_lines`
+
+#### `splash_cursor` (`W`) — `src/agent_dots.blood`, `src/components/splash_cursor.blood`
+Real-time Navier-Stokes ink fluid simulation that trails the cursor and bursts into colorful splashes on click. WebGL2 shader with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src splash_cursor`
+
+#### `aurora` (`W`) — `src/agent_dots.blood`, `src/components/aurora.blood`
+Layered northern-light shader with simplex-warped curtains, OKLCH palette ramping and pointer lift; WebGL2 shader with a native canvas curtain approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src aurora`
+
+### Surfaces (20)
 
 #### `card` (`D`) — `src/components/card.blood`
 Hairline-bordered surface with title, subtitle and a body closure for nested content.
@@ -789,6 +1250,58 @@ Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./s
 ```blood
 pub fn border_beam<Msg>(mut v: ui.View<Msg>, key: str, title: str, phase: f32, p: serumui.Palette, body: |mut ui.View<Msg>| -> ())
 ```
+
+#### `pixel_card` (`A`) — `src/agent_dots.blood`, `src/components/pixel_card.blood`
+Pixel Card: reveal card with a deterministic pixel mosaic that lights up when active under a bold centred label.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src pixel_card`
+```blood
+pub fn seeded(i: u64) -> f32
+pub fn c01(x: f32) -> f32
+pub fn rotate(x: f32, y: f32, z: f32, ax: f32, ay: f32) -> (f32, f32, f32)
+pub fn sphere(i: u64, n: u64) -> (f32, f32, f32)
+pub fn sample(action: u64, i: u64, n: u64, t: f32) -> (f32, f32, f32, f32)
+pub fn project(x: f32, y: f32, z: f32, size: f32) -> (f32, f32, f32, f32)
+pub fn action_label(action: u64) -> str
+```
+
+#### `profile_card` (`A`) — `src/components/profile_card.blood`
+Profile Card: glass profile tile with a canvas portrait, sun disc, tilt-driven foil glare and a footer with handle and online status chip.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src profile_card`
+```blood
+pub fn profile_card<Msg>(mut v: ui.View<Msg>, key: str, name: str, role: str, tiltX: f32, tiltY: f32, p: serumui.Palette)
+```
+
+#### `bounce_cards` (`A`) — `src/agent_dots.blood`, `src/components/bounce_cards.blood`
+Bounce Cards: fanned hand of five mini cards that spreads with the spread prop and lifts the centre card when pressed; any press emits toggle.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src bounce_cards`
+
+#### `decay_card` (`W`) — `src/agent_dots.blood`, `src/components/decay_card.blood`
+Decay Card: procedural poster whose edges tear into jittered slices with chroma fringes as decay rises, then heal back flat. WebGL2 demo with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src decay_card`
+
+#### `border_glow` (`A`) — `src/agent_dots.blood`, `src/components/border_glow.blood`
+Border Glow: card whose gradient rim, corner wash and outer halo ignite as focus rises toward the edge, with title, copy and meta content.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src border_glow`
+
+#### `sticker_peel` (`A`) — `src/agent_dots.blood`, `src/components/sticker_peel.blood`
+Die-cut sticker with a thick paper rim and a corner that curls back toward the pointer, plus a pulled-off state.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src sticker_peel`
+
+#### `fluted_glass` (`W`) — `src/agent_dots.blood`, `src/components/fluted_glass.blood`
+Reeded glass pane with vertical lens ribs, specular crests and a pointer-driven leading edge; WebGL2 refraction with a native canvas approximation.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src fluted_glass`
+
+#### `electric_border` (`A`) — `src/agent_dots.blood`, `src/components/electric_border.blood`
+High-voltage rounded-rect border with crackling multi-strand arcs, hover-attracted lightning, click-to-surge perimeter pulses and chaos control.
+
+Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src electric_border`
 
 ### Typography (1)
 

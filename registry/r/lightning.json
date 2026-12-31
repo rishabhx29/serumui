@@ -1,0 +1,16 @@
+{
+  "name": "lightning",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/lightning.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Lightning) via awesomebits.vercel.app (MIT)",
+  "description": "Crackling branching lightning arcs that bend toward the cursor and strike wherever you click. WebGL2 shader with a native canvas approximation."
+}

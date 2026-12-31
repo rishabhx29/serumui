@@ -1,0 +1,79 @@
+// Balatro: native canvas approximation of the polar-swirled paint vortex.
+// Four concentric bands of twisted wedges step through Serum accent colors;
+// the WebGL2 web demo adds the ping-pong pointer stir field and CRT pass.
+namespace serumui.components
+
+priv fn balatro_safe_pos(x: f32, fallback: f32) -> f32 {
+    if std.f32.is_finite(x) { std.f32.clamp(x, 0.25, 16.0) } else { fallback }
+}
+
+pub fn balatro<Msg>(mut v: ui.View<Msg>, key: str, swirl: f32, pixel_size: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let cx = w * 0.5
+    let cy = h * 0.5
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let sw = serumui.agent_dots.c01(swirl)
+    let px = balatro_safe_pos(pixel_size, 1.5)
+    let gap = std.f32.clamp((px - 0.5) * 0.018, 0.0, 0.14)
+    let rings: u64 = 4u64
+    let wedges: u64 = 14u64
+    let max_r: f32 = 236.0
+    let col1 = p.accent
+    let col2 = p.link
+    let col3 = ui.Color.mix_srgb(p.sunken, p.warn, 0.18)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(col3)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // 4 rings x 14 wedges x 2 tris = 112 triangles (<= 128 cap).
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("balatro_vortex", ui.Size { w, h }, |mut c, _| {
+            let ri: u64 = 0u64
+            while ri < rings {
+                let f0 = ri.to_f32() / rings.to_f32()
+                let f1 = (ri + 1u64).to_f32() / rings.to_f32()
+                let r0 = 12.0 + f0 * f0 * max_r
+                let r1 = 12.0 + f1 * f1 * max_r
+                let twist0 = t * 0.42 - (sw * 3.8 + 0.6) * f0
+                let twist1 = t * 0.42 - (sw * 3.8 + 0.6) * f1
+                let wi: u64 = 0u64
+                while wi < wedges {
+                    let step = 6.2831853 / wedges.to_f32()
+                    let a_base = wi.to_f32() * step
+                    let a00 = a_base + twist0
+                    let a01 = a_base + step * (1.0 - gap) + twist0
+                    let a10 = a_base + twist1
+                    let a11 = a_base + step * (1.0 - gap) + twist1
+
+                    let wave = std.f32.sin(a_base * 2.0 + f0 * 5.2 + t * 0.85) * 0.5 + std.f32.cos(a_base * 3.0 - f1 * 3.4 - t * 0.62) * 0.5
+                    let amt = serumui.agent_dots.c01(0.5 + 0.5 * wave)
+                    let base_mix = if amt < 0.33 {
+                        ui.Color.mix_srgb(col3, col2, amt * 3.0)
+                    } else if amt < 0.66 {
+                        ui.Color.mix_srgb(col2, col1, (amt - 0.33) * 3.0)
+                    } else {
+                        ui.Color.mix_srgb(col1, p.text, (amt - 0.66) * 1.1)
+                    }
+                    let shade = base_mix.with_alpha(0.55 + 0.40 * f1)
+
+                    let p00 = ui.canvas.Pt.new(cx + std.f32.cos(a00) * r0, cy + std.f32.sin(a00) * r0 * 0.62)
+                    let p01 = ui.canvas.Pt.new(cx + std.f32.cos(a01) * r0, cy + std.f32.sin(a01) * r0 * 0.62)
+                    let p10 = ui.canvas.Pt.new(cx + std.f32.cos(a10) * r1, cy + std.f32.sin(a10) * r1 * 0.62)
+                    let p11 = ui.canvas.Pt.new(cx + std.f32.cos(a11) * r1, cy + std.f32.sin(a11) * r1 * 0.62)
+
+                    c.tri_solid(p00, p10, p01, shade, 0u32)
+                    c.tri_solid(p01, p10, p11, shade, 0u32)
+                    c.line(p00, p10, ui.canvas.StrokeStyle { width: 1.0, ink: p.border.with_alpha(0.28) })
+                    wi = wi + 1u64
+                }
+                ri = ri + 1u64
+            }
+        })
+    }
+}

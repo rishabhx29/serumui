@@ -1,0 +1,15 @@
+{
+  "name": "gooey_menu",
+  "namespace": "serumui.components",
+  "category": "navigation",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/gooey_menu.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Liquid metaball dropdown where a pill trigger and a dropping panel fuse through a curved neck."
+}

@@ -1,0 +1,177 @@
+// Pricing section: SerumUI original. Three tiers with a monthly/yearly toggle
+// (emits `toggle`) and per-plan CTAs (emit `choose(index)`).
+namespace serumui.components
+
+pub fn pricing_section<Msg>(mut v: ui.View<Msg>, key: str, yearly: bool, p: serumui.Palette, move toggle: Msg, choose: |u32| -> Msg) {
+    let w: f32 = 800.0
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(ui.Color.mix_srgb(p.bg, p.surface, 0.45))
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 22.0
+        pad: ui.Insets.all(24.0)
+        shadow_blur: 28.0
+        shadow_dy: 12.0
+        shadow_alpha: 0.26
+    })
+    let kicker_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_SEMIBOLD)
+        color: .Some(p.accent)
+    })
+    let title_sid = v.style(ui.Style {
+        font: ui.Font.sized(27.0, ui.FACE_BOLD)
+        color: .Some(p.text)
+    })
+    let sub_sid = v.style(ui.Style {
+        font: ui.Font.sized(12.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let fall_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_REGULAR)
+        color: .Some(p.faint)
+    })
+    let name_sid = v.style(ui.Style {
+        font: ui.Font.sized(14.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.text)
+    })
+    let desc_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let price_sid = v.style(ui.Style {
+        font: ui.Font.sized(30.0, ui.FACE_BOLD)
+        color: .Some(p.text)
+    })
+    let per_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let bill_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_MEDIUM)
+        color: .Some(if yearly { p.accent } else { p.muted })
+    })
+    let feat_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.5, ui.FACE_REGULAR)
+        color: .Some(p.text)
+    })
+    let dim_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.5, ui.FACE_REGULAR)
+        color: .Some(p.faint)
+    })
+    let flag_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.accent)
+    })
+    let note_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, gap: 14.0, style: shell_sid }) { mut v =>
+        v.text("kicker", "PRICING", kicker_sid)
+        v.text("title", "Simple plans, serious craft.", title_sid)
+        v.text("sub", "Every plan ships the same Blood components and six palettes. Upgrade when your team needs more room.", sub_sid)
+        v.row("toggle_row", ui.Box { w: .Hug, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+            let on_m = !yearly
+            let off_sid = v.style(ui.Style {
+                bg: .Some(p.sunken)
+                hover_bg: .Some(ui.Color.mix_srgb(p.sunken, p.text, 0.07))
+                border: .Some(p.border)
+                border_w: p.border_w
+                radius: 999.0
+                color: .Some(p.muted)
+                font: ui.Font.aligned(12.0, ui.FACE_SEMIBOLD, .Center)
+                animate: true
+            })
+            let on_sid = v.style(ui.Style {
+                bg: .Some(p.accent)
+                border: .Some(p.accent)
+                border_w: p.border_w
+                radius: 999.0
+                pad: ui.Insets { left: 18.0, top: 9.0, right: 18.0, bottom: 9.0 }
+                color: .Some(p.bg)
+                font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD)
+                animate: true
+            })
+            if on_m {
+                v.text("monthly_on", "Monthly", on_sid)
+                v.button_box("yearly_off", "Yearly -20%", .Fixed { pt: 122.0 }, .Fixed { pt: 38.0 }, off_sid, toggle)
+            } else {
+                v.button_box("monthly_off", "Monthly", .Fixed { pt: 104.0 }, .Fixed { pt: 38.0 }, off_sid, toggle)
+                v.text("yearly_on", "Yearly -20%", on_sid)
+            }
+            v.text("save", if yearly { "Two months free — billed yearly" } else { "Switch to yearly and get two months free" }, fall_sid)
+        }
+        v.row("plans", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Start }) { mut v =>
+            let names = ["Starter", "Pro", "Studio"]
+            let descs = ["For side projects and the first prototype.", "For product teams shipping every week.", "For agencies and platforms at scale."]
+            let prices = ["$0", if yearly { "$23" } else { "$29" }, if yearly { "$63" } else { "$79" }]
+            let ctas = ["Start for free", "Start 14-day trial", "Talk to sales"]
+            let f0 = ["✓ 3 projects", "✓ 12 base components", "✓ Crimson palette", "✓ Community support", "— Team workspaces"]
+            let f1 = ["✓ Unlimited projects", "✓ All 150 components", "✓ Six curated palettes", "✓ Motion recipes & source", "✓ Priority support"]
+            let f2 = ["✓ Everything in Pro", "✓ Team workspaces & roles", "✓ Private component registry", "✓ Design review sessions", "✓ SSO & audit log"]
+            for i in 0..3u64 {
+                let pro = i == 1u64
+                let card_sid = v.style(ui.Style {
+                    bg: .Some(if pro { ui.Color.mix_srgb(p.surface, p.accent, 0.08) } else { p.bg })
+                    border: .Some(if pro { p.accent.with_alpha(0.65) } else { p.border })
+                    border_w: if pro { 1.4 } else { std.f32.max(p.border_w, 1.0) }
+                    radius: 16.0
+                    pad: ui.Insets.all(16.0)
+                    shadow_blur: if pro { 22.0 } else { 10.0 }
+                    shadow_dy: if pro { 8.0 } else { 4.0 }
+                    shadow_alpha: if pro { 0.3 } else { 0.16 }
+                })
+                let cta_sid = v.style(ui.Style {
+                    bg: .Some(if pro { p.accent } else { p.raised })
+                    hover_bg: .Some(if pro { ui.Color.mix_srgb(p.accent, p.text, 0.14) } else { ui.Color.mix_srgb(p.raised, p.text, 0.08) })
+                    pressed_bg: .Some(if pro { ui.Color.mix_srgb(p.accent, p.sunken, 0.18) } else { ui.Color.mix_srgb(p.raised, p.text, 0.14) })
+                    border: .Some(if pro { p.accent } else { p.border })
+                    border_w: p.border_w
+                    radius: 10.0
+                    color: .Some(if pro { p.bg } else { p.text })
+                    font: ui.Font.aligned(12.0, ui.FACE_SEMIBOLD, .Center)
+                    animate: true
+                })
+                let bill_text = if i == 0u64 {
+                    "Free forever"
+                } else if yearly {
+                    "Billed yearly · save 20%"
+                } else {
+                    "Billed monthly"
+                }
+                v.col("plan${i}", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: card_sid }) { mut v =>
+                    if pro {
+                        v.text("flag", "★ Most popular", flag_sid)
+                    }
+                    v.text("name", names[i], name_sid)
+                    v.text("desc", descs[i], desc_sid)
+                    v.row("price", ui.Box { w: .Fill, h: .Hug, gap: 5.0, align: .Center }) { mut v =>
+                        v.text("num", prices[i], price_sid)
+                        v.text("per", "/ editor / mo", per_sid)
+                    }
+                    v.text("bill", bill_text, bill_sid)
+                    serumui.hairline(mut v, "div", p)
+                    for k in 0..5u64 {
+                        let line = if i == 0u64 {
+                            f0[k]
+                        } else if i == 1u64 {
+                            f1[k]
+                        } else {
+                            f2[k]
+                        }
+                        let is_dim = i == 0u64 && k == 4u64
+                        v.text("feat${k}", line, if is_dim { dim_sid } else { feat_sid })
+                    }
+                    v.spacer("push", .Fill, .Fixed { pt: 1.0 })
+                    v.button_box("cta", ctas[i], .Fill, .Fixed { pt: 38.0 }, cta_sid, choose(i.to_u32()))
+                }
+            }
+        }
+        v.row("notes", ui.Box { w: .Fill, h: .Hug, gap: 18.0, align: .Center }) { mut v =>
+            v.text("n0", "✓ 14-day trial on paid plans", note_sid)
+            v.text("n1", "✓ Cancel anytime", note_sid)
+            v.text("n2", "✓ MIT-licensed source", note_sid)
+        }
+    }
+}

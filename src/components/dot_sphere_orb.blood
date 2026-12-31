@@ -1,0 +1,64 @@
+// Dot sphere orb: banded latitudinal dots on a rotating sphere with
+// state-driven voice amplitude and accent highlights. 96 native canvas
+// triangles stay inside the 128-triangle limit.
+namespace serumui.components
+
+pub fn dot_sphere_orb<Msg>(mut v: ui.View<Msg>, key: str, state: u64, amplitude: f32, tick: u64, p: serumui.Palette) {
+    let size: f32 = 180.0
+    let t = (tick % 36000u64).to_f32() * 0.0116667
+    let st = state % 5u64
+    let amp = serumui.agent_dots.c01(amplitude)
+    let speed: f32 = if st == 4u64 { 0.85 } else if st == 2u64 { 0.45 } else if st == 0u64 { 0.18 } else { 0.32 }
+    let ry = t * speed
+    let base = ui.Color.mix_srgb(p.text, p.link, 0.16)
+    let bright = ui.Color.mix_srgb(p.text, p.accent, 0.55)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: size }, h: .Fixed { pt: size }, style: frame_sid }) { mut v =>
+        v.canvas("dots", ui.Size { w: size, h: size }, |mut c, _| {
+            let bands: u64 = 8u64
+            let rows: u64 = 2u64
+            let bi: u64 = 0u64
+            while bi < bands {
+                // Band centres leave deliberate gaps between latitude groups.
+                let band_y = -0.88 + bi.to_f32() * (1.76 / (bands.to_f32() - 1.0))
+                let ri: u64 = 0u64
+                while ri < rows {
+                    let idx = bi * rows + ri
+                    let y0 = band_y + (ri.to_f32() / rows.to_f32() - 0.5) * 0.13
+                    let ring = std.f32.sqrt(std.f32.max(0.01, 1.0 - y0 * y0))
+                    let n: u64 = 6u64
+                    let ki: u64 = 0u64
+                    while ki < n {
+                        let a = (ki.to_f32() / n.to_f32()) * 6.2831853 + bi.to_f32() * 0.4 + ry
+                        let ripple = 1.0 + amp * (0.04 + 0.06 * (std.f32.sin(y0 * 16.0 - t * 5.2 + ki.to_f32()) * 0.5 + 0.5))
+                        let x = std.f32.cos(a) * ring * ripple
+                        let y = y0 * ripple
+                        let z = std.f32.sin(a) * ring * ripple
+                        let front = serumui.agent_dots.c01((z + 1.0) * 0.5)
+                        let px = size * 0.5 + x * size * 0.36
+                        let py = size * 0.5 - y * size * 0.36
+                        let r = 0.65 + front * 0.85 + amp * 0.25
+                        let lit = serumui.agent_dots.seeded(idx * 13u64 + ki)
+                        let col = if lit > 0.90 { bright } else { base }
+                        c.tri_solid(
+                            ui.canvas.Pt.new(px, py - r * 1.15),
+                            ui.canvas.Pt.new(px + r, py + r * 0.72),
+                            ui.canvas.Pt.new(px - r * 0.82, py + r * 0.52),
+                            col.with_alpha(0.18 + 0.82 * front), 0u32
+                        )
+                        ki = ki + 1u64
+                    }
+                    ri = ri + 1u64
+                }
+                bi = bi + 1u64
+            }
+        })
+    }
+}

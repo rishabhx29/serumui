@@ -1,0 +1,133 @@
+// Meta balls: native canvas approximation of an orbiting metaball field with
+// neighbor-pulled blob silhouettes, pinched gooey bridges and crisp specular
+// cores. The WebGL2 web demo renders the full anisotropic implicit field.
+namespace serumui.components
+
+priv fn meta_balls_state(i: u64, t: f32, cx: f32, cy: f32, merge: f32) -> (f32, f32, f32) {
+    let s0 = serumui.agent_dots.seeded(i * 11u64 + 1u64)
+    let s1 = serumui.agent_dots.seeded(i * 17u64 + 5u64)
+    let s2 = serumui.agent_dots.seeded(i * 29u64 + 3u64)
+    let phase = s0 * 6.2831853 + t * (0.45 + s1 * 0.55)
+    let spread = 1.0 - merge * 0.56
+    let rx = (42.0 + s1 * 68.0) * spread
+    let ry = (24.0 + s2 * 44.0) * spread
+    let x = cx + std.f32.cos(phase) * rx
+    let y = cy + std.f32.sin(phase * (if i % 2u64 == 0u64 { 1.0 } else { 2.0 }) + s2 * 3.1415927) * ry
+    let r = 15.0 + s2 * 11.0 + merge * 5.0
+    (x, y, r)
+}
+
+pub fn meta_balls<Msg>(mut v: ui.View<Msg>, key: str, count: u64, merge: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let cx = w * 0.5
+    let cy = h * 0.5
+    let tau: f32 = 6.2831853
+    let t = (tick % 36000u64).to_f32() * 0.022
+    let n = std.num.clamp(count, 2u64, 8u64)
+    let m = serumui.agent_dots.c01(merge)
+    let link_dist = 56.0 + m * 68.0
+
+    let blob_col = ui.Color.mix_srgb(p.accent, p.link, 0.22)
+    let cursor_col = ui.Color.mix_srgb(p.link, p.text, 0.25)
+    let rim_col = ui.Color.mix_srgb(p.text, p.accent, 0.28)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("blobs", ui.Size { w, h }, |mut c, _| {
+            // Subtle guide orbit ring (line loop, 0 tris)
+            let gi: u64 = 0u64
+            while gi < 36u64 {
+                let ga0 = (gi.to_f32() / 36.0) * tau
+                let ga1 = ((gi + 1u64).to_f32() / 36.0) * tau
+                let rx = 104.0 * (1.0 - m * 0.36)
+                let ry = 60.0 * (1.0 - m * 0.36)
+                c.line(
+                    ui.canvas.Pt.new(cx + std.f32.cos(ga0) * rx, cy + std.f32.sin(ga0) * ry),
+                    ui.canvas.Pt.new(cx + std.f32.cos(ga1) * rx, cy + std.f32.sin(ga1) * ry),
+                    ui.canvas.StrokeStyle { width: 1.0, ink: p.border.with_alpha(0.32) }
+                )
+                gi = gi + 1u64
+            }
+
+            // Gooey bridge necks between close pairs (capped at 16 bridges x 2 tris = 32 tris)
+            let bridges: u64 = 0u64
+            let ai: u64 = 0u64
+            while ai < n {
+                let (ax, ay, ar) = meta_balls_state(ai, t, cx, cy, m)
+                let bi: u64 = ai + 1u64
+                while bi < n {
+                    if bridges < 16u64 {
+                        let (bx, by, br) = meta_balls_state(bi, t, cx, cy, m)
+                        let dx = bx - ax
+                        let dy = by - ay
+                        let d = std.f32.sqrt(dx * dx + dy * dy)
+                        let threshold = (ar + br) * (1.1 + m * 0.72)
+                        if d > 2.0 && d < std.f32.max(threshold, link_dist * 0.7) {
+                            let nx = dx / d
+                            let ny = dy / d
+                            let px = -ny
+                            let py = nx
+                            let prox = serumui.agent_dots.c01(1.0 - d / std.f32.max(threshold, 1.0))
+                            let neck = std.f32.min(ar, br) * (0.28 + prox * 0.42)
+                            let mx = (ax + bx) * 0.5
+                            let my = (ay + by) * 0.5
+                            let bcol = ui.Color.mix_srgb(blob_col, cursor_col, 0.35).with_alpha(0.45 + prox * 0.45)
+                            c.tri_solid(
+                                ui.canvas.Pt.new(ax, ay),
+                                ui.canvas.Pt.new(mx + px * neck, my + py * neck),
+                                ui.canvas.Pt.new(bx, by),
+                                bcol, 0u32
+                            )
+                            c.tri_solid(
+                                ui.canvas.Pt.new(ax, ay),
+                                ui.canvas.Pt.new(bx, by),
+                                ui.canvas.Pt.new(mx - px * neck, my - py * neck),
+                                bcol, 0u32
+                            )
+                            bridges = bridges + 1u64
+                        }
+                    }
+                    bi = bi + 1u64
+                }
+                ai = ai + 1u64
+            }
+
+            // Orbiting metaball discs (max 8 balls x 10 tris = 80 tris) + specular glint (max 8 x 1 = 8 tris)
+            let i: u64 = 0u64
+            while i < n {
+                let (bx, by, br) = meta_balls_state(i, t, cx, cy, m)
+                let col = if i == 0u64 { cursor_col } else { ui.Color.mix_srgb(blob_col, cursor_col, (i.to_f32() / n.to_f32()) * 0.4) }
+                let segs: u64 = 10u64
+                let ki: u64 = 0u64
+                while ki < segs {
+                    let a0 = (ki.to_f32() / segs.to_f32()) * tau
+                    let a1 = ((ki + 1u64).to_f32() / segs.to_f32()) * tau
+                    let wob0 = 1.0 + 0.08 * std.f32.sin(a0 * 3.0 + t * 2.1 + i.to_f32())
+                    let wob1 = 1.0 + 0.08 * std.f32.sin(a1 * 3.0 + t * 2.1 + i.to_f32())
+                    c.tri_solid(
+                        ui.canvas.Pt.new(bx, by),
+                        ui.canvas.Pt.new(bx + std.f32.cos(a0) * br * wob0, by + std.f32.sin(a0) * br * wob0),
+                        ui.canvas.Pt.new(bx + std.f32.cos(a1) * br * wob1, by + std.f32.sin(a1) * br * wob1),
+                        col.with_alpha(0.88), 0u32
+                    )
+                    ki = ki + 1u64
+                }
+                c.tri_solid(
+                    ui.canvas.Pt.new(bx - br * 0.36, by - br * 0.48),
+                    ui.canvas.Pt.new(bx + br * 0.04, by - br * 0.32),
+                    ui.canvas.Pt.new(bx - br * 0.24, by - br * 0.06),
+                    rim_col.with_alpha(0.48), 0u32
+                )
+                i = i + 1u64
+            }
+        })
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "slosh_gauge",
+  "namespace": "serumui.components",
+  "category": "data",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/slosh_gauge.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (Slosh Gauge) via awesomebits.vercel.app (MIT)",
+  "description": "Draggable vertical calibrated level gauge with spring-simulated sloshing dual-layer meniscus, dual-tone tick marks, keyboard nudging and tabular readout."
+}

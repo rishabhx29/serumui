@@ -1,0 +1,14 @@
+{
+  "name": "agent_face",
+  "namespace": "serumui.components",
+  "category": "inputs-ai",
+  "files": [
+    "src/components/agent_face.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Black lacquer pebble with glowing eyes and an accent rim light across six agent states, with gaze tracking."
+}

@@ -1,0 +1,54 @@
+// Warm tooltip: trigger chip paired with a raised tooltip bubble placed on
+// `side`: 0 top, 1 right, 2 bottom, 3 left.
+namespace serumui.components
+
+pub fn warm_tooltip<Msg>(mut v: ui.View<Msg>, key: str, label: str, side: u32, p: serumui.Palette) {
+    let sd = std.num.min(side, 3u32)
+    let tip = if label == "" { "Publish changes" } else { label }
+    let bubble_sid = v.style(ui.Style {
+        bg: .Some(ui.Color.mix_srgb(p.raised, p.text, 0.06))
+        border: .Some(p.accent.with_alpha(0.4))
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 9.0
+        pad: ui.Insets.xy(10.0, 6.0)
+        font: ui.Font.sized(11.5, ui.FACE_MEDIUM)
+        color: .Some(p.text)
+        shadow_blur: 16.0
+        shadow_dy: 5.0
+        shadow_alpha: 0.34
+    })
+    let chip_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 10.0
+        pad: ui.Insets.xy(12.0, 7.0)
+        font: ui.Font.sized(12.0, ui.FACE_MEDIUM)
+        color: .Some(p.text)
+        shadow_blur: 8.0
+        shadow_dy: 3.0
+        shadow_alpha: 0.18
+    })
+
+    if sd == 0u32 || sd == 2u32 {
+        v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 6.0, align: .Center }) { mut v =>
+            if sd == 0u32 {
+                v.text("tip_top", tip, bubble_sid)
+            }
+            v.text("trigger", "Hover me", chip_sid)
+            if sd == 2u32 {
+                v.text("tip_bottom", tip, bubble_sid)
+            }
+        }
+    } else {
+        v.row(key, ui.Box { w: .Hug, h: .Hug, gap: 6.0, align: .Center }) { mut v =>
+            if sd == 3u32 {
+                v.text("tip_left", tip, bubble_sid)
+            }
+            v.text("trigger", "Hover me", chip_sid)
+            if sd == 1u32 {
+                v.text("tip_right", tip, bubble_sid)
+            }
+        }
+    }
+}

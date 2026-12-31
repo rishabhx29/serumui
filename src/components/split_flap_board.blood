@@ -1,0 +1,56 @@
+// Split-flap board: mechanical departure-board character cells with a centre
+// hinge and a falling top flap. Native Blood draws the flap silhouette in
+// canvas and sets each glyph with ui text.
+namespace serumui.components
+
+pub fn split_flap_board<Msg>(mut v: ui.View<Msg>, key: str, text: str, flip: f32, accent: bool, p: serumui.Palette) {
+    let k = serumui.agent_dots.c01(flip)
+    let count: u64 = std.num.min(text.len(), 12u64)
+    let cell_w: f32 = 28.0
+    let cell_h: f32 = 42.0
+    let gap: f32 = 3.0
+    let edge = if accent { ui.Color.mix_srgb(p.accent, p.border, 0.55) } else { p.border }
+    let cell_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(edge)
+        border_w: p.border_w
+        radius: 4.0
+    })
+    let glyph_sid = v.style(ui.Style {
+        font: ui.Font.sized(20.0, ui.FACE_MEDIUM)
+        color: .Some(if accent { p.text } else { p.muted })
+    })
+
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: cell_h }, gap: gap }) { mut v =>
+        v.decorative()
+        let col: u64 = 0u64
+        for b in 0..text.len() {
+            if col < count && text.is_char_boundary(b) {
+                let lead = text.byte(b)
+                let clen: u64 = if lead < 0x80u8 { 1u64 } else if lead < 0xE0u8 { 2u64 } else if lead < 0xF0u8 { 3u64 } else { 4u64 }
+                let a = text.floor_char_boundary(b)
+                let e = text.floor_char_boundary(std.num.min(b + clen, text.len()))
+                if e > a {
+                    v.stack("cell${col}", ui.Box { w: .Fixed { pt: cell_w }, h: .Fixed { pt: cell_h }, style: cell_sid }) { mut v =>
+                        v.canvas("hinge", ui.Size { w: cell_w, h: cell_h }, |mut c, _| {
+                            c.line(ui.canvas.Pt.new(0.0, cell_h * 0.5), ui.canvas.Pt.new(cell_w, cell_h * 0.5),
+                                ui.canvas.StrokeStyle { width: 1.0, ink: ui.Color.mix_srgb(p.sunken, p.text, 0.25) })
+                            if k > 0.01 {
+                                let drop = k * cell_h * 0.48
+                                let shade = ui.Color.mix_srgb(p.sunken, p.border, 0.45).with_alpha(1.0 - k * 0.65)
+                                c.tri_solid(
+                                    ui.canvas.Pt.new(0.0, 0.0),
+                                    ui.canvas.Pt.new(cell_w, 0.0),
+                                    ui.canvas.Pt.new(cell_w * 0.5, drop), shade, 0u32
+                                )
+                            }
+                        })
+                        v.text("ch${col}", text[a..e], glyph_sid)
+                    }
+                    col += 1u64
+                }
+            }
+        }
+        v.decorative()
+    }
+}

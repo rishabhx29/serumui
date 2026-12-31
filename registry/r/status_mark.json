@@ -1,0 +1,16 @@
+{
+  "name": "status_mark",
+  "namespace": "serumui.components",
+  "category": "feedback",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/status_mark.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (StatusMark) via reactbits.dev (MIT)",
+  "description": "Status Mark: circular status indicator with pending dashed ring, running progress arc, done tick, failed cross and cancelled slash states."
+}

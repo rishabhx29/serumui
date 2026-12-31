@@ -1,0 +1,16 @@
+{
+  "name": "meta_balls",
+  "namespace": "serumui.components",
+  "category": "display",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/meta_balls.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Meta Balls) via awesomebits.vercel.app (MIT)",
+  "description": "Anisotropic spring-physics metaball field with velocity stretching, wobble deformation, solid/outline/contour modes and click burst interaction."
+}

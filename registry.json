@@ -1112,6 +1112,1142 @@
       ],
       "bloodFit": "A",
       "description": "Particle torus: a tilted particle ring — the loop that closes the five-shape journey — with orbit rings, embers and a burst pulse."
+    },
+    {
+      "name": "specular_button",
+      "namespace": "serumui.components",
+      "category": "buttons",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/specular_button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (SpecularButton) via reactbits.dev (MIT)",
+      "description": "Specular Button: cursor-following highlight button with a metallic sheen sweep, inner rim light and press scale. WebGL2 demo with a native canvas approximation."
+    },
+    {
+      "name": "fuse_button",
+      "namespace": "serumui.components",
+      "category": "buttons",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/fuse_button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (FuseButton) via reactbits.dev (MIT)",
+      "description": "Fuse Button: press-and-hold progress button whose accent fuse burns across the face, trips to a confirmed state and can be undone through a second action."
+    },
+    {
+      "name": "pulse_heart",
+      "namespace": "serumui.components",
+      "category": "buttons",
+      "files": [
+        "src/components/pulse_heart.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (PulseHeart) via reactbits.dev (MIT)",
+      "description": "Pulse Heart: like button with a spring-pulsed heart glyph, burst ring on toggle and an animated rolling count badge."
+    },
+    {
+      "name": "sling_button",
+      "namespace": "serumui.components",
+      "category": "buttons",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/sling_button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (SlingButton) via reactbits.dev (MIT)",
+      "description": "Sling Button: pull-to-fire button where the label stretches away from the pointer, snaps back and launches an arrow on release."
+    },
+    {
+      "name": "fold_send",
+      "namespace": "serumui.components",
+      "category": "buttons",
+      "files": [
+        "src/components/fold_send.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (FoldSend) via reactbits.dev (MIT)",
+      "description": "Fold Send: staged send button that folds the label, shows a sending spinner and settles into a sent check across its stage prop."
+    },
+    {
+      "name": "hold_button",
+      "namespace": "serumui.components",
+      "category": "buttons",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/hold_button.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (Hold Button) via awesomebits.vercel.app (MIT)",
+      "description": "Press-and-hold confirmation button with a rising liquid wave crest, dual-color label masking, ease-out snap-back on release, keyboard hold and confirmed state."
+    },
+    {
+      "name": "counter",
+      "namespace": "serumui.components",
+      "category": "display",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/counter.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (Counter) via reactbits.dev (MIT)",
+      "description": "Counter: live figure card with tabular value, delta chip and accent meter whose fill, glow and value scale follow bump."
+    },
+    {
+      "name": "key_reveal",
+      "namespace": "serumui.components",
+      "category": "display",
+      "files": [
+        "src/components/key_reveal.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (KeyReveal) via reactbits.dev (MIT)",
+      "description": "Key Reveal: masked API key field with a drawn key glyph and a Reveal/Hide pill that emits toggle."
+    },
+    {
+      "name": "split_flap_board",
+      "namespace": "serumui.components",
+      "category": "display",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/split_flap_board.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Mechanical split-flap character row with a centre hinge and a falling top flap."
+    },
+    {
+      "name": "photo_dither",
+      "namespace": "serumui.components",
+      "category": "display",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/photo_dither.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Ordered-dither duotone photo surface with Serum ramp; the web demo adds real Bayer, Atkinson, Floyd–Steinberg, CMYK halftone and ASCII on live image input."
+    },
+    {
+      "name": "hypnotic_pattern",
+      "namespace": "serumui.components",
+      "category": "display",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/hypnotic_pattern.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "description": "Seamless rotating op-art kaleidoscope tile; the web demo includes six 60 FPS shader styles."
+    },
+    {
+      "name": "meta_balls",
+      "namespace": "serumui.components",
+      "category": "display",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/meta_balls.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Meta Balls) via awesomebits.vercel.app (MIT)",
+      "description": "Anisotropic spring-physics metaball field with velocity stretching, wobble deformation, solid/outline/contour modes and click burst interaction."
+    },
+    {
+      "name": "dot_sphere_orb",
+      "namespace": "serumui.components",
+      "category": "particles",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/dot_sphere_orb.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "description": "Banded point-cloud voice orb with state-driven amplitude; WebGL2 point cloud with a 96-dot native canvas approximation."
+    },
+    {
+      "name": "pixel_card",
+      "namespace": "serumui.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/pixel_card.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (PixelCard) via reactbits.dev (MIT)",
+      "description": "Pixel Card: reveal card with a deterministic pixel mosaic that lights up when active under a bold centred label."
+    },
+    {
+      "name": "profile_card",
+      "namespace": "serumui.components",
+      "category": "surfaces",
+      "files": [
+        "src/components/profile_card.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (ProfileCard) via reactbits.dev (MIT)",
+      "description": "Profile Card: glass profile tile with a canvas portrait, sun disc, tilt-driven foil glare and a footer with handle and online status chip."
+    },
+    {
+      "name": "bounce_cards",
+      "namespace": "serumui.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/bounce_cards.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (BounceCards) via reactbits.dev (MIT)",
+      "description": "Bounce Cards: fanned hand of five mini cards that spreads with the spread prop and lifts the centre card when pressed; any press emits toggle."
+    },
+    {
+      "name": "decay_card",
+      "namespace": "serumui.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/decay_card.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (DecayCard) via reactbits.dev (MIT)",
+      "description": "Decay Card: procedural poster whose edges tear into jittered slices with chroma fringes as decay rises, then heal back flat. WebGL2 demo with a native canvas approximation."
+    },
+    {
+      "name": "border_glow",
+      "namespace": "serumui.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/border_glow.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (BorderGlow) via reactbits.dev (MIT)",
+      "description": "Border Glow: card whose gradient rim, corner wash and outer halo ignite as focus rises toward the edge, with title, copy and meta content."
+    },
+    {
+      "name": "sticker_peel",
+      "namespace": "serumui.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/sticker_peel.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Die-cut sticker with a thick paper rim and a corner that curls back toward the pointer, plus a pulled-off state."
+    },
+    {
+      "name": "fluted_glass",
+      "namespace": "serumui.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/fluted_glass.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "description": "Reeded glass pane with vertical lens ribs, specular crests and a pointer-driven leading edge; WebGL2 refraction with a native canvas approximation."
+    },
+    {
+      "name": "electric_border",
+      "namespace": "serumui.components",
+      "category": "surfaces",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/electric_border.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (Electric Border) via awesomebits.vercel.app (MIT)",
+      "description": "High-voltage rounded-rect border with crackling multi-strand arcs, hover-attracted lightning, click-to-surge perimeter pulses and chaos control."
+    },
+    {
+      "name": "pill_nav",
+      "namespace": "serumui.components",
+      "category": "navigation",
+      "files": [
+        "src/components/pill_nav.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (PillNav) via reactbits.dev (MIT)",
+      "description": "Pill Nav: floating capsule navigation bar with five items, an accent-filled active pill and select(index) message."
+    },
+    {
+      "name": "card_nav",
+      "namespace": "serumui.components",
+      "category": "navigation",
+      "files": [
+        "src/components/card_nav.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (CardNav) via reactbits.dev (MIT)",
+      "description": "Card Nav: compact menu bar that unfolds into three link cards when open; the Menu/Close button emits toggle."
+    },
+    {
+      "name": "staggered_menu",
+      "namespace": "serumui.components",
+      "category": "navigation",
+      "files": [
+        "src/components/staggered_menu.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (StaggeredMenu) via reactbits.dev (MIT)",
+      "description": "Staggered Menu: wordmark corner bar with a Menu/Close pill; when open, three colour prelayer bars cascade above a panel of numbered links."
+    },
+    {
+      "name": "line_sidebar",
+      "namespace": "serumui.components",
+      "category": "navigation",
+      "files": [
+        "src/components/line_sidebar.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (LineSidebar) via reactbits.dev (MIT)",
+      "description": "Line Sidebar: numbered vertical index where each row carries a marker line that lights up on the active entry; pressing a row emits select(index)."
+    },
+    {
+      "name": "gooey_menu",
+      "namespace": "serumui.components",
+      "category": "navigation",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/gooey_menu.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Liquid metaball dropdown where a pill trigger and a dropping panel fuse through a curved neck."
+    },
+    {
+      "name": "status_mark",
+      "namespace": "serumui.components",
+      "category": "feedback",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/status_mark.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (StatusMark) via reactbits.dev (MIT)",
+      "description": "Status Mark: circular status indicator with pending dashed ring, running progress arc, done tick, failed cross and cancelled slash states."
+    },
+    {
+      "name": "call_chip",
+      "namespace": "serumui.components",
+      "category": "feedback",
+      "files": [
+        "src/components/call_chip.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (CallChip) via reactbits.dev (MIT)",
+      "description": "Call Chip: tool-call pill with terminal glyph, tool name and argument, timing readout and a Retry state; pressing emits retry."
+    },
+    {
+      "name": "warm_tooltip",
+      "namespace": "serumui.components",
+      "category": "feedback",
+      "files": [
+        "src/components/warm_tooltip.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (WarmTooltip) via reactbits.dev (MIT)",
+      "description": "Warm Tooltip: trigger chip paired with a warm-accent bubble placed on the requested side (top, right, bottom or left)."
+    },
+    {
+      "name": "slosh_gauge",
+      "namespace": "serumui.components",
+      "category": "data",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/slosh_gauge.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (Slosh Gauge) via awesomebits.vercel.app (MIT)",
+      "description": "Draggable vertical calibrated level gauge with spring-simulated sloshing dual-layer meniscus, dual-tone tick marks, keyboard nudging and tabular readout."
+    },
+    {
+      "name": "agent_state_orb",
+      "namespace": "serumui.components",
+      "category": "inputs-ai",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/agent_state_orb.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "One dotted indicator for every agent action — 96 depth-sorted native dots morph between nine formations with a staggered ripple."
+    },
+    {
+      "name": "crystal_prompt",
+      "namespace": "serumui.components",
+      "category": "inputs-ai",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/crystal_prompt.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "AI prompt composer with an edge-to-edge pixel-crystal lattice that ripples and rises into a magnetic spire toward pointer hover."
+    },
+    {
+      "name": "elastic_slider",
+      "namespace": "serumui.components",
+      "category": "inputs",
+      "files": [
+        "src/components/elastic_slider.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (ElasticSlider) via reactbits.dev (MIT)",
+      "description": "Elastic Slider: 0-100 track with tick marks, accent fill and a ringed thumb; dragging the track emits change(value) from the pointer ratio."
+    },
+    {
+      "name": "rubber_segment",
+      "namespace": "serumui.components",
+      "category": "inputs",
+      "files": [
+        "src/components/rubber_segment.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (RubberSegment) via reactbits.dev (MIT)",
+      "description": "Rubber Segment: capsule segmented control with an accent active slot and spring feedback; pressing any slot emits select(index)."
+    },
+    {
+      "name": "scrub_field",
+      "namespace": "serumui.components",
+      "category": "inputs",
+      "files": [
+        "src/components/scrub_field.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (ScrubField) via reactbits.dev (MIT)",
+      "description": "Scrub Field: draggable token chip that scrubs a 0-100 value horizontally from the pointer ratio and emits change(value)."
+    },
+    {
+      "name": "glide_select",
+      "namespace": "serumui.components",
+      "category": "inputs",
+      "files": [
+        "src/components/glide_select.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (GlideSelect) via reactbits.dev (MIT)",
+      "description": "Glide Select: dropdown field whose toggle opens an option list with a check-marked active row; selecting emits select(index)."
+    },
+    {
+      "name": "spring_check",
+      "namespace": "serumui.components",
+      "category": "inputs",
+      "files": [
+        "src/components/spring_check.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "inspiredBy": "React Bits (SpringCheck) via reactbits.dev (MIT)",
+      "description": "Spring Check: checkbox row with a drawn tick, accent fill and spring scale on toggle; pressing the row emits toggle."
+    },
+    {
+      "name": "agent_face",
+      "namespace": "serumui.components",
+      "category": "inputs-ai",
+      "files": [
+        "src/components/agent_face.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Black lacquer pebble with glowing eyes and an accent rim light across six agent states, with gaze tracking."
+    },
+    {
+      "name": "agent_trace",
+      "namespace": "serumui.components",
+      "category": "inputs-ai",
+      "files": [
+        "src/components/agent_trace.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "A",
+      "description": "Live agent reasoning status with timer, thought fold, tool-call status line and verification gate."
+    },
+    {
+      "name": "hero_section",
+      "namespace": "serumui.components",
+      "category": "blocks",
+      "files": [
+        "src/components/hero_section.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "inspiredBy": "SerumUI original",
+      "description": "SerumUI original hero block: badge, headline, sub-copy, dual CTAs, install bar and four headline stats over a soft aurora band."
+    },
+    {
+      "name": "pricing_section",
+      "namespace": "serumui.components",
+      "category": "blocks",
+      "files": [
+        "src/components/pricing_section.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "inspiredBy": "SerumUI original",
+      "description": "SerumUI original pricing block: monthly/yearly toggle, three plan cards with feature lists and per-plan CTAs emitting choose(index)."
+    },
+    {
+      "name": "faq_section",
+      "namespace": "serumui.components",
+      "category": "blocks",
+      "files": [
+        "src/components/faq_section.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "inspiredBy": "SerumUI original",
+      "description": "SerumUI original FAQ block: single-open accordion of six questions; pressing a row emits toggle(index)."
+    },
+    {
+      "name": "footer_section",
+      "namespace": "serumui.components",
+      "category": "blocks",
+      "files": [
+        "src/components/footer_section.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "D",
+      "inspiredBy": "SerumUI original",
+      "description": "SerumUI original footer block: brand block with status pill, three link columns, newsletter CTA with subscribed state, giant wordmark and legal bar."
+    },
+    {
+      "name": "ghost_fibers",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/ghost_fibers.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (GhostFibers) via awesomebits.vercel.app (MIT)",
+      "description": "Layered ribbons of fine glowing fibers that twist, fold and drift through soft depth of field. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "balatro",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/balatro.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Balatro) via awesomebits.vercel.app (MIT)",
+      "description": "Domain-warped swirling paint shader with pixel stepping, pointer stir field, click twirls and optional CRT scanlines; WebGL2 shader with a native polar-wedge canvas approximation."
+    },
+    {
+      "name": "ferrofluid",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/ferrofluid.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Ferrofluid) via awesomebits.vercel.app (MIT)",
+      "description": "Raymarched magnetized liquid-metal heightfield with spring-damped spikes, studio panel reflections, pointer attraction and click pulse ripples; WebGL2 shader with a native faceted-crown canvas approximation."
+    },
+    {
+      "name": "galaxy",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/galaxy.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Galaxy) via awesomebits.vercel.app (MIT)",
+      "description": "Endless flight through a twinkling starfield with warp jumps, cursor repulsion and Serum-synced star palettes. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "molten_metal",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/molten_metal.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (MoltenMetal) via awesomebits.vercel.app (MIT)",
+      "description": "Iterative sine-folded liquid chrome caustic shader with pointer heat trail and click flares; WebGL2 shader with a native layered-ribbon canvas approximation."
+    },
+    {
+      "name": "liquid_chrome",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/liquid_chrome.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Liquid Chrome) via awesomebits.vercel.app (MIT)",
+      "description": "Metallic domain-warped liquid chrome surface with studio Fresnel reflections and interactive fluid ripples."
+    },
+    {
+      "name": "topography",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/topography.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Topography) via awesomebits.vercel.app (MIT)",
+      "description": "3D perspective topographic contour terrain with elevation shading, pulse waves, and interactive surface sculpting."
+    },
+    {
+      "name": "crt_warp",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/crt_warp.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (CRT Warp) via awesomebits.vercel.app (MIT)",
+      "description": "Curved CRT phosphor display with multi-sine interference waves, scanlines, aperture mask, bloom, and channel-flip static."
+    },
+    {
+      "name": "holo_mosaic",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/holo_mosaic.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Holo Mosaic) via awesomebits.vercel.app (MIT)",
+      "description": "Holographic foil mosaic tiles with spectral iridescence, micro-glitter sparkles, hover tilt, and click flip waves."
+    },
+    {
+      "name": "radar",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/radar.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Radar) via awesomebits.vercel.app (MIT)",
+      "description": "Polar radar scope with concentric rings, degree bezel ticks, sweep/pulse modes, clutter returns, echoing contacts and multi-pass WebGL2 HDR bloom."
+    },
+    {
+      "name": "light_rays",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/light_rays.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Light Rays) via awesomebits.vercel.app (MIT)",
+      "description": "Volumetric light rays fanning from an interactive aperture with atmospheric haze, cursor shadow occlusion and click-triggered radial pulses."
+    },
+    {
+      "name": "light_tunnel",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/light_tunnel.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (LightTunnel) via awesomebits.vercel.app (MIT)",
+      "description": "Swirling fibre-optic tunnel where comets of light race into depth, steered by the cursor. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "prismatic_burst",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/prismatic_burst.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (PrismaticBurst) via awesomebits.vercel.app (MIT)",
+      "description": "Burst of prismatic light rays that leans toward the cursor and sends a wave of light outward on click. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "light_pillar",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/light_pillar.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (LightPillar) via awesomebits.vercel.app (MIT)",
+      "description": "Swirling pillar of volumetric light that leans toward the cursor and surges on click. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "liquid_ether",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/liquid_ether.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (LiquidEther) via awesomebits.vercel.app (MIT)",
+      "description": "Interactive glowing fluid simulation that swirls under the cursor, colored by flow velocity. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "prism",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/prism.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Prism) via awesomebits.vercel.app (MIT)",
+      "description": "Rotating spectral glass prism with volumetric dispersion, interactive tilt and live Serum tinting. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "iridescence",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/iridescence.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Iridescence) via awesomebits.vercel.app (MIT)",
+      "description": "Liquid iridescent surface with shifting pearlescent folds you can stir with the cursor. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "silk",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/silk.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Silk) via awesomebits.vercel.app (MIT)",
+      "description": "Flowing satin folds with glossy specular highlights that turn toward the cursor and ripple on click. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "lightning",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/lightning.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Lightning) via awesomebits.vercel.app (MIT)",
+      "description": "Crackling branching lightning arcs that bend toward the cursor and strike wherever you click. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "plasma_wave",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/plasma_wave.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (PlasmaWave) via awesomebits.vercel.app (MIT)",
+      "description": "Two ribbons of luminous plasma curling through each other with soft glow and white-hot cores. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "magic_rings",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/magic_rings.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (MagicRings) via awesomebits.vercel.app (MIT)",
+      "description": "Glowing concentric rings pulsing outward in a wave, swelling toward the cursor and flaring on click. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "dark_veil",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/dark_veil.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (DarkVeil) via awesomebits.vercel.app (MIT)",
+      "description": "Silky neural veil of light drifting in the dark and bending smoothly around the cursor. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "grid_scan",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/grid_scan.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (GridScan) via awesomebits.vercel.app (MIT)",
+      "description": "3D perspective grid corridor swept by a glowing scanning beam that tracks your view. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "acid_squares",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/acid_squares.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (AcidSquares) via awesomebits.vercel.app (MIT)",
+      "description": "Rolling field of glossy bevelled squares rippling under two drifting colored studio lights. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "heatwave",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/heatwave.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Heatwave) via awesomebits.vercel.app (MIT)",
+      "description": "Arcs of rising thermal shimmer warming around the cursor and radiating a heat wave on click. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "sliced_waves",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/sliced_waves.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (SlicedWaves) via awesomebits.vercel.app (MIT)",
+      "description": "Waves of colored light sliced into glowing 3D bars with depth-of-field focus following the cursor. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "pixel_blast",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/pixel_blast.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (PixelBlast) via awesomebits.vercel.app (MIT)",
+      "description": "Dithered pixel clouds that drift, shimmer and ripple under the cursor with an optional perspective floor. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "flux_lines",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/flux_lines.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (FluxLines) via awesomebits.vercel.app (MIT)",
+      "description": "Glowing field lines tracing a churning magnetic fluid, curled and revealed by the cursor magnet. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "splash_cursor",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/splash_cursor.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (SplashCursor) via awesomebits.vercel.app (MIT)",
+      "description": "Real-time Navier-Stokes ink fluid simulation that trails the cursor and bursts into colorful splashes on click. WebGL2 shader with a native canvas approximation."
+    },
+    {
+      "name": "aurora",
+      "namespace": "serumui.components",
+      "category": "shaders",
+      "files": [
+        "src/agent_dots.blood",
+        "src/components/aurora.blood"
+      ],
+      "requires": [
+        "ui",
+        "motion"
+      ],
+      "bloodFit": "W",
+      "inspiredBy": "React Bits (Aurora) via awesomebits.vercel.app (MIT)",
+      "description": "Layered northern-light shader with simplex-warped curtains, OKLCH palette ramping and pointer lift; WebGL2 shader with a native canvas curtain approximation."
     }
   ]
 }

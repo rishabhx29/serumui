@@ -1,0 +1,16 @@
+{
+  "name": "acid_squares",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/acid_squares.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (AcidSquares) via awesomebits.vercel.app (MIT)",
+  "description": "Rolling field of glossy bevelled squares rippling under two drifting colored studio lights. WebGL2 shader with a native canvas approximation."
+}

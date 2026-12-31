@@ -1,0 +1,105 @@
+// Crystal prompt: AI prompt composer with an edge-to-edge bottom field of
+// pixel-crystals that ripple organically and rise into a magnetic spire toward
+// the pointer. 96 native canvas facets stay inside the 128-triangle limit.
+namespace serumui.components
+
+pub fn crystal_prompt<Msg>(mut v: ui.View<Msg>, key: str, text: str, model: str, listening: bool, hover_x: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 440.0
+    let h: f32 = 154.0
+    let t = (tick % 36000u64).to_f32() * 0.0116667
+    let hx = serumui.agent_dots.c01(hover_x)
+    let listen_factor: f32 = if listening { 1.0 } else { 0.52 }
+    let input_txt: str = if text == "" {
+        if listening { "Listening..." } else { "Ask anything..." }
+    } else { text }
+    let input_ink = if text == "" && listening { p.accent } else { p.faint }
+
+    let panel_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 22.0
+        clip_children: true
+    })
+    let input_sid = v.style(ui.Style {
+        font: ui.Font.sized(14.0, ui.FACE_REGULAR)
+        color: .Some(input_ink)
+    })
+    let chip_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 16.0
+        pad: ui.Insets.xy(10.0, 5.0)
+        font: ui.Font.sized(11.0, ui.FACE_MEDIUM)
+        color: .Some(p.text)
+    })
+    let mic_sid = v.style(ui.Style {
+        bg: .Some(if listening { p.accent_soft } else { p.sunken })
+        border: .Some(if listening { p.accent } else { p.border })
+        border_w: p.border_w
+        radius: 16.0
+        font: ui.Font.sized(11.0, ui.FACE_MEDIUM)
+        color: .Some(if listening { p.accent } else { p.faint })
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: panel_sid }) { mut v =>
+        v.canvas("crystals", ui.Size { w, h }, |mut c, _| {
+            let cols: u64 = 24u64
+            let rows: u64 = 4u64
+            let step: f32 = w / cols.to_f32()
+            let ptr_x = hx * w
+            let i: u64 = 0u64
+            while i < cols {
+                let fi = i.to_f32()
+                let cell_x = fi * step + step * 0.5
+                let nx = cell_x / w
+                let wave = 0.46
+                    + 0.26 * std.f32.sin(nx * 5.6 - t * 1.45)
+                    + 0.18 * std.f32.sin(nx * 11.8 + t * 2.15)
+                    + 0.10 * std.f32.cos(nx * 20.4 - t * 1.05)
+                let ambient = std.f32.max(10.0, 32.0 * listen_factor * wave)
+                let dx = cell_x - ptr_x
+                let core = std.f32.exp(-(dx * dx) / (2.0 * 38.0 * 38.0))
+                let mid = std.f32.exp(-(dx * dx) / (2.0 * 92.0 * 92.0))
+                let crest = ambient + (74.0 * core + 22.0 * mid)
+                let warm = ui.Color.mix_srgb(p.accent, p.warn, nx * 0.45)
+                let cool = ui.Color.mix_srgb(p.ok, p.link, nx)
+                let facet_col = ui.Color.mix_srgb(warm, cool, nx)
+
+                let j: u64 = 0u64
+                while j < rows {
+                    let dist = 8.0 + j.to_f32() * 14.0
+                    let depth = crest - dist
+                    if depth > 0.0 {
+                        let strength = serumui.agent_dots.c01(depth / std.f32.max(crest, 1.0))
+                        let alpha = 0.22 + 0.72 * std.f32.pow(strength, 0.55)
+                        let r: f32 = 1.8 + strength * 1.9 + core * 0.7
+                        let ink = facet_col.with_alpha(alpha)
+                        c.tri_solid(
+                            ui.canvas.Pt.new(cell_x, dist - r),
+                            ui.canvas.Pt.new(cell_x + r, dist + r * 0.6),
+                            ui.canvas.Pt.new(cell_x - r, dist + r * 0.6),
+                            ink, 0u32
+                        )
+                    }
+                    j = j + 1u64
+                }
+                i = i + 1u64
+            }
+            c.line(ui.canvas.Pt.new(0.0, h - 0.5), ui.canvas.Pt.new(w, h - 0.5),
+                ui.canvas.StrokeStyle { width: 1.0, ink: p.border })
+        })
+        v.col("content", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(16.0, 14.0) }) { mut v =>
+            v.text("prompt", input_txt, input_sid)
+            v.spacer("grow", .Fill, .Fill)
+            v.row("bar", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }) { mut v =>
+                v.text("add", "+", chip_sid)
+                v.text("model", model, chip_sid)
+                v.spacer("flex", .Fill, .Fill)
+                v.text("send", "↑", chip_sid)
+                v.text("mic", if listening { "●" } else { "○" }, mic_sid)
+            }
+        }
+    }
+}

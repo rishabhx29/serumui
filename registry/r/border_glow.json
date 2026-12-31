@@ -1,0 +1,16 @@
+{
+  "name": "border_glow",
+  "namespace": "serumui.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/border_glow.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (BorderGlow) via reactbits.dev (MIT)",
+  "description": "Border Glow: card whose gradient rim, corner wash and outer halo ignite as focus rises toward the edge, with title, copy and meta content."
+}

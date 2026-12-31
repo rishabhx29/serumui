@@ -1,0 +1,10 @@
+{
+  "name": "crt_warp",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": ["src/agent_dots.blood", "src/components/crt_warp.blood"],
+  "requires": ["ui", "motion"],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (CRT Warp) via awesomebits.vercel.app (MIT)",
+  "description": "Curved CRT phosphor display with multi-sine interference waves, scanlines, aperture mask, bloom, and channel-flip static."
+}

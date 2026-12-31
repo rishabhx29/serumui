@@ -1,0 +1,121 @@
+// Magic Rings: native canvas approximation of glowing concentric rings pulsing
+// outward in a wave. Each ring carries a soft halo stroke, a bright core, a
+// travelling shimmer arc and a warm accent glint around a lit central orb. The
+// WebGL2 web demo renders the instanced halo/line passes with bloom.
+namespace serumui.components
+
+pub fn magic_rings<Msg>(mut v: ui.View<Msg>, key: str, rings: u64, pulse: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let n = std.num.clamp(rings, 2u64, 8u64)
+    let inten = serumui.agent_dots.c01(pulse)
+    let cx = w * 0.5
+    let cy = h * 0.5
+    let tau: f32 = 6.2831853
+
+    let mid_col = ui.Color.mix_srgb(p.accent, p.link, 0.50)
+    let outer_col = ui.Color.mix_srgb(p.link, p.warn, 0.35)
+    let warm_col = ui.Color.mix_srgb(p.warn, p.text, 0.30)
+    let halo_col = ui.Color.mix_srgb(p.accent, p.link, 0.40)
+    let halo_c = halo_col.with_alpha(0.11 + 0.05 * inten)
+    let halo_e = halo_col.with_alpha(0.0)
+    let orb_c = warm_col.with_alpha(0.52)
+    let orb_e = warm_col.with_alpha(0.0)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // Triangle budget: 16 halo fan + 10 core orb fan = 26 tris; rings are strokes.
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("magic_rings_glow", ui.Size { w, h }, |mut c, _| {
+            // Soft elliptical halo fan (16 tris)
+            let hi: u64 = 0u64
+            while hi < 16u64 {
+                let a0 = (hi.to_f32() / 16.0) * tau
+                let a1 = ((hi.to_f32() + 1.0) / 16.0) * tau
+                let breathe = 1.0 + 0.05 * std.f32.sin(t * 1.1 + hi.to_f32() * 0.6)
+                let rr = (104.0 + inten * 22.0) * breathe
+                c.tri(
+                    ui.canvas.Pt.new(cx, cy),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a0) * rr, cy + std.f32.sin(a0) * rr * 0.56),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a1) * rr, cy + std.f32.sin(a1) * rr * 0.56),
+                    halo_c, halo_e, halo_e, 0u32
+                )
+                hi = hi + 1u64
+            }
+
+            // Core orb fan (10 tris)
+            let oi: u64 = 0u64
+            let orb_r = 9.0 + inten * 7.0 + 1.5 * std.f32.sin(t * 2.2)
+            while oi < 10u64 {
+                let a0 = (oi.to_f32() / 10.0) * tau + t * 0.3
+                let a1 = ((oi.to_f32() + 1.0) / 10.0) * tau + t * 0.3
+                c.tri(
+                    ui.canvas.Pt.new(cx, cy),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a0) * orb_r, cy + std.f32.sin(a0) * orb_r),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a1) * orb_r, cy + std.f32.sin(a1) * orb_r),
+                    orb_c, orb_e, orb_e, 0u32
+                )
+                oi = oi + 1u64
+            }
+
+            // Concentric pulsing rings
+            let nf = n.to_f32()
+            let denom = if nf > 1.5 { nf - 1.0 } else { 1.0 }
+            let i: u64 = 0u64
+            while i < n {
+                let fi = i.to_f32()
+                let frac = fi / denom
+                let phase = std.f32.fract(t * (0.30 + inten * 0.16) + frac * 0.34)
+                let r_base = 14.0 + frac * (46.0 + inten * 16.0)
+                let reach = r_base + phase * (10.0 + inten * 24.0)
+                let life = (1.0 - phase) * (0.42 + 0.58 * std.f32.sin(phase * 3.1415927))
+                let col = if frac < 0.5 {
+                    ui.Color.mix_srgb(p.accent, mid_col, frac * 2.0)
+                } else {
+                    ui.Color.mix_srgb(mid_col, outer_col, (frac - 0.5) * 2.0)
+                }
+                let core_col = ui.Color.mix_srgb(col, p.text, 0.38)
+                let glow_w = 4.0 + (1.0 - phase) * 5.0
+                let core_w = 1.3 + inten * 1.0
+
+                c.arc(
+                    ui.canvas.Pt.new(cx, cy), reach, 0.0, tau,
+                    ui.canvas.StrokeStyle { width: glow_w, ink: col.with_alpha(0.14 * life + 0.04) }
+                )
+                c.arc(
+                    ui.canvas.Pt.new(cx, cy), reach, 0.0, tau,
+                    ui.canvas.StrokeStyle { width: core_w, ink: core_col.with_alpha(0.45 + 0.45 * life) }
+                )
+                // Travelling shimmer arc on each ring
+                let sa = t * (0.55 + frac * 0.85) + fi * 1.31
+                let span = 0.42 + inten * 0.55
+                c.arc(
+                    ui.canvas.Pt.new(cx, cy), reach, sa, sa + span,
+                    ui.canvas.StrokeStyle { width: 2.4, ink: warm_col.with_alpha(0.22 + 0.52 * life) }
+                )
+                i = i + 1u64
+            }
+
+            // Outer burst wave: dashed warm arcs racing outward
+            let bphase = std.f32.fract(t * 0.48 + 0.12)
+            let burst_r = 22.0 + bphase * (84.0 + inten * 22.0)
+            let b_life = 1.0 - bphase
+            let bj: u64 = 0u64
+            while bj < 4u64 {
+                let ba = t * 0.42 + bj.to_f32() * 1.5707963
+                c.arc(
+                    ui.canvas.Pt.new(cx, cy), burst_r, ba, ba + 0.72,
+                    ui.canvas.StrokeStyle { width: 2.6, ink: warm_col.with_alpha(0.42 * b_life) }
+                )
+                bj = bj + 1u64
+            }
+        })
+    }
+}

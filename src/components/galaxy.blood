@@ -1,0 +1,130 @@
+// Galaxy: native canvas approximation of a warp-speed starfield. Twinkling
+// diamond stars stream outward from a warm spiral core, with spiral dust arms
+// and radial warp streaks. The WebGL2 web demo adds real noise nebula motion.
+namespace serumui.components
+
+pub fn galaxy<Msg>(mut v: ui.View<Msg>, key: str, density: f32, warp: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let dens = serumui.agent_dots.c01(density)
+    let wrp = serumui.agent_dots.c01(warp)
+    let cx = w * 0.5
+    let cy = h * 0.5
+    let tau: f32 = 6.2831853
+
+    let core_c = ui.Color.mix_srgb(p.warn, p.text, 0.55).with_alpha(0.85)
+    let core_e = core_c.with_alpha(0.0)
+    let arm_a = ui.Color.mix_srgb(p.accent, p.link, 0.45)
+    let arm_b = ui.Color.mix_srgb(p.link, p.text, 0.30)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // Core fan 12 tris + 40 stars x 2 tris = 92 tris (<= 128 cap).
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("galaxy_field", ui.Size { w: w, h: h }, |mut c, _| {
+            // Soft nebula backdrop wash.
+            c.arc(
+                ui.canvas.Pt.new(cx, cy),
+                58.0 + dens * 22.0,
+                0.0, tau,
+                ui.canvas.StrokeStyle { width: 44.0, ink: arm_a.with_alpha(0.05 + dens * 0.04) }
+            )
+
+            // Spiral dust arms (line segments only).
+            let arm: u64 = 0u64
+            while arm < 2u64 {
+                let af = arm.to_f32()
+                let s: u64 = 0u64
+                while s < 26u64 {
+                    let sf = s.to_f32()
+                    let a0 = af * 3.1415927 + sf * 0.15 + t * 0.14
+                    let a1 = af * 3.1415927 + (sf + 1.0) * 0.15 + t * 0.14
+                    let r0 = 10.0 + sf * 4.3
+                    let r1 = 10.0 + (sf + 1.0) * 4.3
+                    let fade = 1.0 - sf / 26.0
+                    let arm_col = ui.Color.mix_srgb(arm_a, arm_b, sf / 26.0)
+                    c.line(
+                        ui.canvas.Pt.new(cx + std.f32.cos(a0) * r0, cy + std.f32.sin(a0) * r0 * 0.60),
+                        ui.canvas.Pt.new(cx + std.f32.cos(a1) * r1, cy + std.f32.sin(a1) * r1 * 0.60),
+                        ui.canvas.StrokeStyle {
+                            width: 1.2 + fade * 2.6,
+                            ink: arm_col.with_alpha(fade * (0.10 + dens * 0.14))
+                        }
+                    )
+                    s = s + 1u64
+                }
+                arm = arm + 1u64
+            }
+
+            // Galaxy core (12 tris).
+            let ci: u64 = 0u64
+            while ci < 12u64 {
+                let a0 = (ci.to_f32() / 12.0) * tau
+                let a1 = ((ci.to_f32() + 1.0) / 12.0) * tau
+                let rr = 17.0 + dens * 7.0 + 5.0 * std.f32.sin(t * 1.5 + ci.to_f32() * 0.5)
+                c.tri(
+                    ui.canvas.Pt.new(cx, cy),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a0) * rr, cy + std.f32.sin(a0) * rr * 0.62),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a1) * rr, cy + std.f32.sin(a1) * rr * 0.62),
+                    core_c, core_e, core_e, 0u32
+                )
+                ci = ci + 1u64
+            }
+
+            // Starfield: 40 diamond stars streaming outward (80 tris).
+            let si: u64 = 0u64
+            while si < 40u64 {
+                let sa = serumui.agent_dots.seeded(si * 23u64 + 7u64)
+                let sd = serumui.agent_dots.seeded(si * 13u64 + 3u64)
+                let sz_seed = serumui.agent_dots.seeded(si * 11u64 + 5u64)
+                let tint = serumui.agent_dots.seeded(si * 31u64 + 11u64)
+                if serumui.agent_dots.seeded(si * 41u64 + 2u64) < 0.28 + dens * 0.72 {
+                    let ang = sa * tau + t * (0.06 + sd * 0.10)
+                    let depth = std.f32.fract(sz_seed + t * (0.05 + wrp * 0.42) * (0.5 + sd))
+                    let dist = 10.0 + sd * 128.0
+                    let scale = 0.18 + depth * 1.02
+                    let px = cx + std.f32.cos(ang) * dist * scale
+                    let py = cy + std.f32.sin(ang) * dist * scale * 0.62
+                    let twinkle = 0.55 + 0.45 * std.f32.sin(t * 3.1 + sa * 22.0)
+                    let star_col = if tint < 0.35 {
+                        ui.Color.mix_srgb(p.text, p.link, 0.35)
+                    } else if tint < 0.65 {
+                        ui.Color.mix_srgb(p.link, p.text, 0.22)
+                    } else if tint < 0.85 {
+                        ui.Color.mix_srgb(p.accent, p.text, 0.25)
+                    } else {
+                        ui.Color.mix_srgb(p.warn, p.text, 0.20)
+                    }
+                    let size = 0.7 + sz_seed * 1.6 + wrp * depth * 2.2
+                    let alpha = std.f32.clamp((0.30 + depth * 0.65) * twinkle, 0.0, 0.95)
+                    let ink = star_col.with_alpha(alpha)
+
+                    // Warp streak trailing back toward the core.
+                    if wrp > 0.02 {
+                        let trail = 8.0 + wrp * (18.0 + depth * 46.0)
+                        c.line(
+                            ui.canvas.Pt.new(px, py),
+                            ui.canvas.Pt.new(px - std.f32.cos(ang) * trail, py - std.f32.sin(ang) * trail * 0.62),
+                            ui.canvas.StrokeStyle { width: 1.0 + wrp * 1.2, ink: star_col.with_alpha(alpha * 0.45) }
+                        )
+                    }
+
+                    let ptop = ui.canvas.Pt.new(px, py - size)
+                    let pbot = ui.canvas.Pt.new(px, py + size)
+                    let plft = ui.canvas.Pt.new(px - size, py)
+                    let prgt = ui.canvas.Pt.new(px + size, py)
+                    c.tri_solid(ptop, plft, pbot, ink, 0u32)
+                    c.tri_solid(ptop, pbot, prgt, ink, 0u32)
+                }
+                si = si + 1u64
+            }
+        })
+    }
+}

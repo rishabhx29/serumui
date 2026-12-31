@@ -1,0 +1,78 @@
+// Agent face: a black lacquer pebble with glowing eyes and an accent rim light
+// that changes across idle, listening, thinking, searching, creating and
+// speaking. Native fan/arc triangles stay inside the 128-triangle canvas limit.
+namespace serumui.components
+
+pub fn agent_face<Msg>(mut v: ui.View<Msg>, key: str, state: u64, gaze_x: f32, gaze_y: f32, level: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 180.0
+    let h: f32 = 180.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let st = state % 6u64
+    let gx = std.f32.clamp(gaze_x, -1.0, 1.0) * 9.0
+    let gy = std.f32.clamp(gaze_y, -1.0, 1.0) * 7.0
+    let lv = std.f32.clamp(level, 0.0, 1.0)
+    let blink = if std.f32.fract(t * 0.19 + 0.4) < 0.028 { 0.12 } else { 1.0 }
+    let body = ui.Color.mix_srgb(p.sunken, p.bg, 0.55)
+    let rim = ui.Color.mix_srgb(p.accent, p.link, 0.42)
+    let eye = ui.Color.mix_srgb(p.text, p.accent, 0.18)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("face", ui.Size { w, h }, |mut c, _| {
+            let cx = w * 0.5 + gx * 0.35
+            let cy = h * 0.5 + gy * 0.35 + if st == 1u64 { 3.0 } else if st == 3u64 { -std.f32.sin(t * 3.0) * 2.0 } else { 0.0 }
+            let rx = 58.0
+            let ry = 47.0
+            let n: u64 = 24u64
+            // Outer rim glow + lacquer body, drawn as two concentric triangle fans.
+            let i: u64 = 0u64
+            while i < n {
+                let a0 = (i.to_f32() / n.to_f32()) * 6.2831853
+                let a1 = ((i + 1u64).to_f32() / n.to_f32()) * 6.2831853
+                let (x0, y0) = (cx + std.f32.cos(a0) * (rx + 2.5), cy + std.f32.sin(a0) * (ry + 2.5))
+                let (x1, y1) = (cx + std.f32.cos(a1) * (rx + 2.5), cy + std.f32.sin(a1) * (ry + 2.5))
+                let side = std.f32.clamp(0.5 + 0.5 * std.f32.cos(a0), 0.0, 1.0)
+                let rc = ui.Color.mix_srgb(p.accent, p.link, side).with_alpha(0.82)
+                c.tri_solid(ui.canvas.Pt.new(cx, cy), ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(x1, y1), rc, 0u32)
+                let (bx0, by0) = (cx + std.f32.cos(a0) * rx, cy + std.f32.sin(a0) * ry)
+                let (bx1, by1) = (cx + std.f32.cos(a1) * rx, cy + std.f32.sin(a1) * ry)
+                c.tri_solid(ui.canvas.Pt.new(cx, cy), ui.canvas.Pt.new(bx0, by0), ui.canvas.Pt.new(bx1, by1), body, 0u32)
+                i = i + 1u64
+            }
+            // Glossy brow highlight
+            c.line(ui.canvas.Pt.new(cx - 32.0, cy - 33.0), ui.canvas.Pt.new(cx + 16.0, cy - 36.0),
+                ui.canvas.StrokeStyle { width: 3.0, ink: eye.with_alpha(0.75) })
+            // Eyes: arc, slits, plus, or wide glow depending on state.
+            let ex: f32 = 23.0
+            let ey = cy + 3.0 + gy * 0.4
+            let side: u64 = 0u64
+            while side < 2u64 {
+                let sx = cx + (if side == 0u64 { -ex } else { ex }) + gx * 0.55
+                let k: u64 = 0u64
+                while k < 10u64 {
+                    let f0 = (k.to_f32() / 10.0) * 3.1415927
+                    let f1 = ((k + 1u64).to_f32() / 10.0) * 3.1415927
+                    let r: f32 = 12.0 + lv * 3.0
+                    let thick: f32 = if st == 2u64 { 2.2 } else if st == 4u64 { 3.4 } else { 3.0 }
+                    let (ax, ay) = (sx + std.f32.cos(3.1415927 - f0) * r, ey + std.f32.sin(f0) * r * 0.8 + 5.0 * blink)
+                    let (bx, by) = (sx + std.f32.cos(3.1415927 - f1) * r, ey + std.f32.sin(f1) * r * 0.8 + 5.0 * blink)
+                    c.line(ui.canvas.Pt.new(ax, ay), ui.canvas.Pt.new(bx, by),
+                        ui.canvas.StrokeStyle { width: thick, ink: eye })
+                    k = k + 1u64
+                }
+                if st == 4u64 {
+                    c.line(ui.canvas.Pt.new(sx, ey - 8.0), ui.canvas.Pt.new(sx, ey + 14.0),
+                        ui.canvas.StrokeStyle { width: 3.4, ink: eye })
+                }
+                side = side + 1u64
+            }
+        })
+    }
+}

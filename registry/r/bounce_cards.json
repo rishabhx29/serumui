@@ -1,0 +1,16 @@
+{
+  "name": "bounce_cards",
+  "namespace": "serumui.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/bounce_cards.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (BounceCards) via reactbits.dev (MIT)",
+  "description": "Bounce Cards: fanned hand of five mini cards that spreads with the spread prop and lifts the centre card when pressed; any press emits toggle."
+}

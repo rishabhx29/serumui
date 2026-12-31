@@ -1,0 +1,15 @@
+{
+  "name": "line_sidebar",
+  "namespace": "serumui.components",
+  "category": "navigation",
+  "files": [
+    "src/components/line_sidebar.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (LineSidebar) via reactbits.dev (MIT)",
+  "description": "Line Sidebar: numbered vertical index where each row carries a marker line that lights up on the active entry; pressing a row emits select(index)."
+}

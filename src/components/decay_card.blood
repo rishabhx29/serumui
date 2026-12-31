@@ -1,0 +1,96 @@
+// Decay card: procedural poster whose edges tear into jittered slices with
+// chroma offset as `decay` (0..1) rises, then heal back flat.
+namespace serumui.components
+
+pub fn decay_card<Msg>(mut v: ui.View<Msg>, key: str, title: str, decay: f32, p: serumui.Palette) {
+    let d = serumui.agent_dots.c01(decay)
+    let w: f32 = 320.0
+    let h: f32 = 204.0
+    let shell = v.style(ui.Style {
+        bg: .Some(ui.Color.mix_srgb(p.surface, p.danger, 0.05 + 0.14 * d))
+        border: .Some(ui.Color.mix_srgb(p.border, p.danger, 0.2 + 0.65 * d))
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 16.0
+        clip_children: true
+        animate: true
+        shadow_blur: 26.0 * d
+        shadow_dy: 6.0
+        shadow_alpha: 0.32 * d
+    })
+    let head = v.style(ui.Style {
+        font: ui.Font.sized(22.0, ui.FACE_BOLD)
+        color: .Some(p.text)
+    })
+    let kicker = v.style(ui.Style {
+        font: ui.Font.sized(10.0, ui.FACE_TABULAR_MONO)
+        color: .Some(ui.Color.mix_srgb(p.muted, p.danger, d))
+    })
+    let foot = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_REGULAR)
+        color: .Some(p.faint)
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        v.col("art_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("poster", ui.Size { w, h }, |mut c, _| {
+                let base = ui.Color.mix_srgb(p.sunken, p.surface, 0.5)
+                // Backdrop (2 triangles).
+                c.tri_solid(ui.canvas.Pt.new(0.0, 0.0), ui.canvas.Pt.new(w, 0.0), ui.canvas.Pt.new(w, h), base, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(0.0, 0.0), ui.canvas.Pt.new(w, h), ui.canvas.Pt.new(0.0, h), ui.Color.mix_srgb(base, p.danger, 0.08 * d), 0u32)
+                // Glow sun on the right; its rim shears with decay.
+                let sx: f32 = 244.0
+                let sy: f32 = 68.0
+                let sr: f32 = 46.0
+                let dir = 1.0 - 2.0 * serumui.agent_dots.seeded(3u64)
+                let k: u64 = 0u64
+                while k < 8u64 {
+                    let a0 = k.to_f32() * 0.7853982
+                    let a1 = (k + 1u64).to_f32() * 0.7853982
+                    let p0 = ui.canvas.Pt.new(sx + std.f32.cos(a0) * sr, sy + std.f32.sin(a0) * sr)
+                    let p1 = ui.canvas.Pt.new(sx + std.f32.cos(a1) * sr, sy + std.f32.sin(a1) * sr)
+                    c.tri_solid(ui.canvas.Pt.new(sx + dir * 10.0 * d, sy), p0, p1, ui.Color.mix_srgb(p.accent, p.danger, d).with_alpha(0.5 - 0.15 * d), 0u32)
+                    k = k + 1u64
+                }
+                // Diagonal poster bands (4 triangles).
+                c.tri_solid(ui.canvas.Pt.new(18.0, 84.0), ui.canvas.Pt.new(126.0, 34.0), ui.canvas.Pt.new(140.0, 46.0), p.accent.with_alpha(0.32), 0u32)
+                c.tri_solid(ui.canvas.Pt.new(18.0, 84.0), ui.canvas.Pt.new(140.0, 46.0), ui.canvas.Pt.new(30.0, 98.0), p.accent.with_alpha(0.18), 0u32)
+                c.tri_solid(ui.canvas.Pt.new(26.0, 108.0), ui.canvas.Pt.new(150.0, 38.0), ui.canvas.Pt.new(160.0, 44.0), p.link.with_alpha(0.22), 0u32)
+                c.tri_solid(ui.canvas.Pt.new(26.0, 108.0), ui.canvas.Pt.new(160.0, 44.0), ui.canvas.Pt.new(34.0, 114.0), p.link.with_alpha(0.12), 0u32)
+                // Torn edge slices: 9 bars (18 triangles) + chroma fringes.
+                let slices: u64 = 9u64
+                let sh: f32 = h / slices.to_f32()
+                let s: u64 = 0u64
+                while s < slices {
+                    let y = s.to_f32() * sh
+                    let n1 = serumui.agent_dots.seeded(s * 17u64 + 5u64) - 0.5
+                    let n2 = serumui.agent_dots.seeded(s * 29u64 + 9u64) - 0.5
+                    let dx = n1 * 34.0 * d
+                    let len = 26.0 + 44.0 * serumui.agent_dots.seeded(s * 7u64 + 1u64)
+                    let alpha = 0.35 + 0.55 * d
+                    c.tri_solid(ui.canvas.Pt.new(w - len, y), ui.canvas.Pt.new(w, y), ui.canvas.Pt.new(w + dx, y + sh), p.danger.with_alpha(alpha), 0u32)
+                    c.tri_solid(ui.canvas.Pt.new(w - len, y), ui.canvas.Pt.new(w + dx, y + sh), ui.canvas.Pt.new(w - len + dx * 0.6, y + sh), p.danger.with_alpha(alpha * 0.8), 0u32)
+                    c.tri_solid(ui.canvas.Pt.new(0.0, y), ui.canvas.Pt.new(len * 0.7, y), ui.canvas.Pt.new(len * 0.7 + n2 * 22.0 * d, y + sh), p.link.with_alpha(alpha * 0.55), 0u32)
+                    c.tri_solid(ui.canvas.Pt.new(0.0, y), ui.canvas.Pt.new(len * 0.7 + n2 * 22.0 * d, y + sh), ui.canvas.Pt.new(n2 * 14.0 * d, y + sh), p.link.with_alpha(alpha * 0.4), 0u32)
+                    s = s + 1u64
+                }
+                // Chroma shear lines (strokes).
+                let streak = ui.canvas.StrokeStyle { width: 1.4, ink: p.danger.with_alpha(0.2 + 0.5 * d) }
+                let l: u64 = 0u64
+                while l < 4u64 {
+                    let yy = 26.0 + l.to_f32() * 44.0 + serumui.agent_dots.seeded(l * 5u64 + 2u64) * 10.0
+                    let off = (serumui.agent_dots.seeded(l * 11u64 + 4u64) - 0.5) * 26.0 * d
+                    c.line(ui.canvas.Pt.new(24.0 + off, yy), ui.canvas.Pt.new(w - 30.0 + off, yy), streak)
+                    l = l + 1u64
+                }
+            })
+        }
+        v.col("content", ui.Box { w: .Fill, h: .Fill, gap: 6.0, pad: ui.Insets.all(20.0), align: .Start }) { mut v =>
+            v.decorative()
+            v.text("kicker", "SERUM / 09 — POSTER", kicker)
+            v.spacer("push", .Fill, .Fixed { pt: 94.0 })
+            v.text("title", if title == "" { "Decay & heal" } else { title }, head)
+            v.text("foot", "Move fast to tear the edge · rest to heal", foot)
+        }
+    }
+}

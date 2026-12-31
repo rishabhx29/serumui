@@ -1,0 +1,115 @@
+// Hero section: SerumUI original. Headline, sub-copy, dual CTAs, install bar and
+// four headline stats over a soft aurora band.
+namespace serumui.components
+
+pub fn hero_section<Msg>(mut v: ui.View<Msg>, key: str, title: str, sub: str, p: serumui.Palette, move primary: Msg, move secondary: Msg) {
+    let w: f32 = 620.0
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(ui.Color.mix_srgb(p.bg, p.accent, 0.035))
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 22.0
+        clip_children: true
+        shadow_blur: 30.0
+        shadow_dy: 12.0
+        shadow_alpha: 0.28
+    })
+    let badge_sid = v.style(ui.Style {
+        bg: .Some(p.accent_soft)
+        border: .Some(p.accent.with_alpha(0.35))
+        border_w: p.border_w
+        radius: 999.0
+        pad: ui.Insets.xy(11.0, 5.0)
+        font: ui.Font.sized(10.5, ui.FACE_SEMIBOLD)
+        color: .Some(p.accent)
+    })
+    let title_sid = v.style(ui.Style {
+        font: ui.Font.sized(30.0, ui.FACE_BOLD)
+        color: .Some(p.text)
+    })
+    let sub_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let pri_sid = v.style(ui.Style {
+        bg: .Some(p.accent)
+        hover_bg: .Some(ui.Color.mix_srgb(p.accent, p.text, 0.14))
+        pressed_bg: .Some(ui.Color.mix_srgb(p.accent, p.sunken, 0.18))
+        radius: 12.0
+        color: .Some(p.bg)
+        font: ui.Font.aligned(13.0, ui.FACE_SEMIBOLD, .Center)
+        shadow_blur: 16.0
+        shadow_dy: 5.0
+        shadow_alpha: 0.3
+        animate: true
+    })
+    let sec_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        hover_bg: .Some(ui.Color.mix_srgb(p.surface, p.text, 0.06))
+        pressed_bg: .Some(ui.Color.mix_srgb(p.surface, p.text, 0.11))
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 12.0
+        color: .Some(p.text)
+        font: ui.Font.aligned(13.0, ui.FACE_SEMIBOLD, .Center)
+        animate: true
+    })
+    let install_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 10.0
+        pad: ui.Insets.xy(13.0, 9.0)
+        font: ui.Font.sized(12.0, ui.FACE_TABULAR_MONO)
+        color: .Some(p.muted)
+    })
+    let stat_num = v.style(ui.Style {
+        font: ui.Font.sized(19.0, ui.FACE_BOLD)
+        color: .Some(p.text)
+    })
+    let stat_lbl = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, gap: 14.0, style: shell_sid }) { mut v =>
+        v.canvas("aurora", ui.Size { w, h: 104.0 }, |mut c, _| {
+            let soft_a = p.accent.with_alpha(0.16)
+            let soft_b = p.link.with_alpha(0.12)
+            let soft_c = p.warn.with_alpha(0.08)
+            c.tri_solid(ui.canvas.Pt.new(0.0, 0.0), ui.canvas.Pt.new(300.0, 0.0), ui.canvas.Pt.new(120.0, 104.0), soft_a, 0u32)
+            c.tri_solid(ui.canvas.Pt.new(300.0, 0.0), ui.canvas.Pt.new(120.0, 104.0), ui.canvas.Pt.new(0.0, 104.0), soft_a, 0u32)
+            c.tri_solid(ui.canvas.Pt.new(260.0, 0.0), ui.canvas.Pt.new(560.0, 0.0), ui.canvas.Pt.new(430.0, 104.0), soft_b, 0u32)
+            c.tri_solid(ui.canvas.Pt.new(560.0, 0.0), ui.canvas.Pt.new(430.0, 104.0), ui.canvas.Pt.new(260.0, 104.0), soft_b, 0u32)
+            c.tri_solid(ui.canvas.Pt.new(470.0, 0.0), ui.canvas.Pt.new(w, 0.0), ui.canvas.Pt.new(w, 104.0), soft_c, 0u32)
+            c.tri_solid(ui.canvas.Pt.new(470.0, 0.0), ui.canvas.Pt.new(w, 104.0), ui.canvas.Pt.new(540.0, 104.0), soft_c, 0u32)
+        })
+        v.col("body", ui.Box {
+            w: .Fill
+            h: .Hug
+            gap: 13.0
+            align: .Start
+            style: v.style(ui.Style { pad: ui.Insets { left: 28.0, top: 0.0, right: 28.0, bottom: 26.0 } })
+        }) { mut v =>
+            v.text("badge", "SerumUI 0.9 · 28 new components", badge_sid)
+            v.text("title", if title == "" { "Components with a pulse, built to ship." } else { title }, title_sid)
+            v.text("sub", if sub == "" { "A native component library for Blood: buttons, cards, navs and inputs with real spring motion, six palettes and zero CSS." } else { sub }, sub_sid)
+            v.row("cta", ui.Box { w: .Hug, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+                v.button_box("cta_primary", "Explore the drop →", .Fixed { pt: 170.0 }, .Fixed { pt: 44.0 }, pri_sid, primary)
+                v.button_box("cta_secondary", "Browse 6 palettes", .Fixed { pt: 170.0 }, .Fixed { pt: 44.0 }, sec_sid, secondary)
+            }
+            v.text("install", "$ npm i serum-ui", install_sid)
+            serumui.hairline(mut v, "rule", p)
+            v.row("stats", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween, align: .Center }) { mut v =>
+                let labels = ["Components", "Palettes", "Runtime deps", "Licensed"]
+                let nums = ["150", "6", "0", "MIT"]
+                for i in 0..4u64 {
+                    v.col("stat${i}", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
+                        v.text("n${i}", nums[i], stat_num)
+                        v.text("l${i}", labels[i], stat_lbl)
+                    }
+                }
+            }
+        }
+    }
+}

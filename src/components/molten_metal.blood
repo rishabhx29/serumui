@@ -1,0 +1,86 @@
+// Molten metal: native canvas approximation of folded caustic ribbons.
+// Three flowing harmonic bands shift between Serum accent, warn and white-hot
+// core ink; the WebGL2 web demo renders the iterative sine-folded shader.
+namespace serumui.components
+
+priv fn molten_metal_fold(u: f32, t: f32, layer: f32) -> f32 {
+    let a = u * 6.2831853 + layer * 1.4
+    let r = std.f32.sin(a + t * 0.85) * 0.52
+    let f = std.f32.cos(a * 1.8 - t * 0.62 + r * 2.1) * 0.34
+    let k = std.f32.sin(a * 3.1 + t * 1.15 - f * 1.5) * 0.14
+    r + f + k
+}
+
+pub fn molten_metal<Msg>(mut v: ui.View<Msg>, key: str, heat: f32, flow: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let ht = serumui.agent_dots.c01(heat)
+    let fl = serumui.agent_dots.c01(flow)
+    let t = (tick % 36000u64).to_f32() * 0.0166667 * (0.35 + fl * 1.35)
+    let segs: u64 = 18u64
+    let step = w / segs.to_f32()
+    let cool = ui.Color.mix_srgb(p.accent, p.link, 0.32)
+    let hot = ui.Color.mix_srgb(p.warn, p.accent, 0.25)
+    let core = ui.Color.mix_srgb(p.text, p.warn, 0.22)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // 3 bands x 18 segments x 2 tris = 108 triangles (<= 128 cap).
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("molten_bands", ui.Size { w, h }, |mut c, _| {
+            let layer: u64 = 0u64
+            while layer < 3u64 {
+                let lf = layer.to_f32()
+                let cy = h * (0.34 + lf * 0.17)
+                let thick = 20.0 + ht * 22.0 - lf * 3.0
+                let i: u64 = 0u64
+                while i < segs {
+                    let x0 = i.to_f32() * step
+                    let x1 = (i + 1u64).to_f32() * step
+                    let u0 = x0 / w
+                    let u1 = x1 / w
+                    let y0 = cy + molten_metal_fold(u0, t, lf) * (24.0 + fl * 20.0)
+                    let y1 = cy + molten_metal_fold(u1, t, lf) * (24.0 + fl * 20.0)
+                    let w0 = thick * (0.65 + 0.55 * (std.f32.sin(u0 * 9.4 + t + lf) * 0.5 + 0.5))
+                    let w1 = thick * (0.65 + 0.55 * (std.f32.sin(u1 * 9.4 + t + lf) * 0.5 + 0.5))
+                    let energy = serumui.agent_dots.c01(ht * 0.7 + 0.3 * (std.f32.cos(u0 * 6.283 + t * 1.2 + lf) * 0.5 + 0.5))
+                    let band_col = if layer == 0u64 {
+                        ui.Color.mix_srgb(cool, hot, energy).with_alpha(0.62)
+                    } else if layer == 1u64 {
+                        ui.Color.mix_srgb(hot, core, energy * 0.72).with_alpha(0.72)
+                    } else {
+                        ui.Color.mix_srgb(cool, core, 0.28 + energy * 0.65).with_alpha(0.58)
+                    }
+                    c.tri_solid(
+                        ui.canvas.Pt.new(x0, y0 - w0 * 0.5),
+                        ui.canvas.Pt.new(x1, y1 - w1 * 0.5),
+                        ui.canvas.Pt.new(x0, y0 + w0 * 0.5),
+                        band_col, 0u32
+                    )
+                    c.tri_solid(
+                        ui.canvas.Pt.new(x1, y1 - w1 * 0.5),
+                        ui.canvas.Pt.new(x1, y1 + w1 * 0.5),
+                        ui.canvas.Pt.new(x0, y0 + w0 * 0.5),
+                        band_col, 0u32
+                    )
+                    c.line(
+                        ui.canvas.Pt.new(x0, y0),
+                        ui.canvas.Pt.new(x1, y1),
+                        ui.canvas.StrokeStyle {
+                            width: 1.5
+                            ink: core.with_alpha(0.32 + 0.45 * energy)
+                        }
+                    )
+                    i = i + 1u64
+                }
+                layer = layer + 1u64
+            }
+        })
+    }
+}

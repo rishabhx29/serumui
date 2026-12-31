@@ -1,0 +1,150 @@
+// Acid squares: native canvas approximation of a rolling field of glossy
+// bevelled tiles lit by two drifting studio lights. The WebGL2 web demo runs
+// the full 3D field-displaced mesh with per-pixel bevel shading and hover press.
+namespace serumui.components
+
+priv fn acid_safe01(x: f32) -> f32 {
+    if std.f32.is_finite(x) { std.f32.clamp(x, 0.0, 1.0) } else { 0.5 }
+}
+
+// Sum of three sines matching the reference swell field (scaled to canvas px).
+priv fn acid_field(px: f32, py: f32, t: f32, amp: f32) -> f32 {
+    let a1 = px * 0.0262 + py * 0.0152 + t * 0.55
+    let a2 = 0.0 - px * 0.0124 + py * 0.0317 - t * 0.42 + 1.3
+    let a3 = px * 0.0400 - py * 0.0234 + t * 0.74 + 2.1
+    let h = 0.55 * std.f32.sin(a1) + 0.4 * std.f32.sin(a2) + 0.22 * std.f32.sin(a3)
+    h * 1.3 * (0.35 + 0.65 * amp)
+}
+
+// One bevelled tile: 2 extruded side quads (4 tris) + 2 top tris with gloss.
+priv fn acid_tile(
+    mut c: ui.canvas.Ctx,
+    x: f32, y: f32, s: f32,
+    ux: f32, uy: f32, vx: f32, vy: f32,
+    th: f32,
+    top: ui.Color, hi: ui.Color, side_a: ui.Color, side_b: ui.Color
+) {
+    let ax = x - (ux + vx) * s
+    let ay = y - (uy + vy) * s
+    let bx = x + (ux - vx) * s
+    let by = y + (uy - vy) * s
+    let dx = x + (ux + vx) * s
+    let dy = y + (uy + vy) * s
+    let ex = x + (vx - ux) * s
+    let ey = y + (vy - uy) * s
+    let pa = ui.canvas.Pt.new(ax, ay)
+    let pb = ui.canvas.Pt.new(bx, by)
+    let pd = ui.canvas.Pt.new(dx, dy)
+    let pe = ui.canvas.Pt.new(ex, ey)
+    let db = ui.canvas.Pt.new(dx, dy + th)
+    let bb = ui.canvas.Pt.new(bx, by + th)
+    let eb = ui.canvas.Pt.new(ex, ey + th)
+    // Right and left extruded faces.
+    c.tri(pb, pd, db, side_b, side_b, side_b, 0u32)
+    c.tri(pb, db, bb, side_b, side_b, side_b, 0u32)
+    c.tri(pd, pe, eb, side_a, side_a, side_a, 0u32)
+    c.tri(pd, eb, db, side_a, side_a, side_a, 0u32)
+    // Top face with a soft specular sweep toward the back corner.
+    c.tri(pa, pb, pd, hi, top, top, 0u32)
+    c.tri(pa, pd, pe, hi, top, top, 0u32)
+}
+
+pub fn acid_squares<Msg>(mut v: ui.View<Msg>, key: str, density: u64, wave: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let cx = w * 0.5
+    let cy = h * 0.5
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let dens = std.num.clamp(density, 3u64, 10u64)
+    let amp = acid_safe01(wave)
+    // 5..7 columns x 3 rows = at most 21 tiles x 6 tris = 126 tris (cap 128).
+    let cols: u64 = if dens <= 5u64 { 5u64 } else if dens <= 8u64 { 6u64 } else { 7u64 }
+    let rows: u64 = 3u64
+    let spacing: f32 = 60.0
+    let half: f32 = 27.0
+    let cr = 0.8660254
+    let sr = 0.5
+    let lift = 4.0 + 9.0 * amp
+
+    let body = ui.Color.mix_srgb(p.sunken, p.border, 0.42)
+    // Two drifting studio lights: accent on the left, link blue on the right.
+    let la_x = cx - 72.0 + 46.0 * std.f32.cos(t * 0.35)
+    let la_y = cy - 34.0 + 30.0 * std.f32.sin(t * 0.27)
+    let lb_x = cx + 78.0 + 42.0 * std.f32.sin(t * 0.30 + 1.2)
+    let lb_y = cy - 16.0 + 32.0 * std.f32.cos(t * 0.22)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("acid_tiles", ui.Size { w: w, h: h }, |mut c, _| {
+            // Ambient under-glow so the tile field sits in a soft pool of light.
+            let amb = ui.Color.mix_srgb(p.accent, p.link, 0.5)
+            c.arc(
+                ui.canvas.Pt.new(cx, cy + 6.0),
+                52.0,
+                0.0, 6.2831853,
+                ui.canvas.StrokeStyle { width: 150.0, ink: amb.with_alpha(0.05) }
+            )
+
+            // Diagonal painter's sweep (back rows first) keeps raised tiles overlapping correctly.
+            let k: u64 = 0u64
+            let kmax = cols + rows - 1u64
+            while k < kmax {
+                let ci: u64 = 0u64
+                while ci < cols {
+                    if k >= ci {
+                        let rj = k - ci
+                        if rj < rows {
+                            let ci_f = ci.to_f32()
+                            let rj_f = rj.to_f32()
+                            let lx = (ci_f - (cols - 1u64).to_f32() * 0.5) * spacing
+                            let ly = (rj_f - (rows - 1u64).to_f32() * 0.5) * spacing
+                            let gx = cx + lx * cr - ly * sr
+                            let gy = cy + lx * sr + ly * cr
+                            let e = acid_field(gx, gy, t, amp)
+                            let e_dx = acid_field(gx + 6.0, gy, t, amp)
+                            let e_dy = acid_field(gx, gy + 6.0, t, amp)
+                            let sx = (e_dx - e) * 0.1667
+                            let sy = (e_dy - e) * 0.1667
+                            let hn = std.f32.clamp(0.5 + e * 0.33, 0.0, 1.0)
+                            let y0 = gy - e * lift
+
+                            let dax = gx - la_x
+                            let day = gy - la_y
+                            let dbx = gx - lb_x
+                            let dby = gy - lb_y
+                            let ga = std.f32.exp(-(dax * dax + day * day) / 24000.0)
+                            let gb = std.f32.exp(-(dbx * dbx + dby * dby) / 24000.0)
+
+                            let wa = std.f32.clamp(0.14 + 0.58 * ga + 0.30 * hn + sx * 1.4, 0.0, 1.0)
+                            let wb = std.f32.clamp(0.14 + 0.58 * gb + 0.28 * (1.0 - hn) - sy * 1.4, 0.0, 1.0)
+                            let col_a = ui.Color.mix_srgb(body, p.accent, wa * 0.88)
+                            let col = ui.Color.mix_srgb(col_a, p.link, wb * 0.72)
+
+                            let gloss = std.f32.clamp(0.12 + 0.34 * (ga + gb) + 0.22 * hn + std.f32.max(0.0, sx - sy * 0.6) * 1.6, 0.0, 0.78)
+                            let hi = ui.Color.mix_srgb(col, p.text, gloss)
+                            let side_b = ui.Color.mix_srgb(p.sunken, col, 0.40)
+                            let side_mid = ui.Color.mix_srgb(p.sunken, col, 0.55)
+                            let side_a = ui.Color.mix_srgb(side_mid, p.accent, 0.24)
+                            let th = 5.0 + 3.0 * amp + std.f32.max(0.0, e) * 2.0
+
+                            acid_tile(
+                                mut c, gx, y0, half,
+                                cr, sr, 0.0 - sr, cr,
+                                th, col, hi, side_a, side_b
+                            )
+                        }
+                    }
+                    ci = ci + 1u64
+                }
+                k = k + 1u64
+            }
+        })
+    }
+}

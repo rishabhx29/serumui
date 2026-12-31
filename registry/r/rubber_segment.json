@@ -1,0 +1,15 @@
+{
+  "name": "rubber_segment",
+  "namespace": "serumui.components",
+  "category": "inputs",
+  "files": [
+    "src/components/rubber_segment.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (RubberSegment) via reactbits.dev (MIT)",
+  "description": "Rubber Segment: capsule segmented control with an accent active slot and spring feedback; pressing any slot emits select(index)."
+}

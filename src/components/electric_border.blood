@@ -1,0 +1,206 @@
+// Electric border: native canvas crackling strands around a rounded SerumUI
+// card with deterministic multi-octave normal displacement and arcing flares.
+namespace serumui.components
+
+priv fn eb_hash(n: u64) -> f32 {
+    let s = std.f32.sin(n.to_f32() * 12.9898 + 78.233) * 43758.5453
+    let f = s - std.f32.floor(s)
+    if std.f32.is_finite(f) { f * 2.0 - 1.0 } else { 0.0 }
+}
+
+priv fn eb_wave(u: f32, t: f32, seed: f32, chaos: f32) -> f32 {
+    let p = u * 6.2831853
+    let w1 = std.f32.sin(p * 3.0 + t * 1.9 + seed) * 0.45
+    let w2 = std.f32.sin(p * 7.0 - t * 3.7 + seed * 1.7) * 0.30
+    let w3 = std.f32.sin(p * 13.0 + t * 6.1 + seed * 2.3) * 0.18
+    let w4 = std.f32.sin(p * 23.0 - t * 9.3 + seed * 3.1) * 0.12
+    w1 + w2 + (w3 + w4) * (0.45 + 0.85 * chaos)
+}
+
+// Returns (x, y, nx, ny) along a rounded rectangle inset at (x0, y0, rw, rh).
+priv fn eb_perim_pt(u: f32, x0: f32, y0: f32, rw: f32, rh: f32, rr: f32) -> (f32, f32, f32, f32) {
+    let r = std.f32.min(rr, std.f32.min(rw, rh) * 0.5)
+    let top_l = std.f32.max(0.0, rw - 2.0 * r)
+    let side_l = std.f32.max(0.0, rh - 2.0 * r)
+    let arc_l = 1.5707963 * r
+    let per = 2.0 * (top_l + side_l) + 4.0 * arc_l
+    let f = u - std.f32.floor(u)
+    let d = f * per
+
+    if d < top_l {
+        (x0 + r + d, y0, 0.0, -1.0)
+    } else if d < top_l + arc_l {
+        let a = -1.5707963 + (d - top_l) / std.f32.max(0.001, r)
+        let ca = std.f32.cos(a)
+        let sa = std.f32.sin(a)
+        (x0 + rw - r + ca * r, y0 + r + sa * r, ca, sa)
+    } else if d < top_l + arc_l + side_l {
+        let s = d - top_l - arc_l
+        (x0 + rw, y0 + r + s, 1.0, 0.0)
+    } else if d < top_l + 2.0 * arc_l + side_l {
+        let a = (d - top_l - arc_l - side_l) / std.f32.max(0.001, r)
+        let ca = std.f32.cos(a)
+        let sa = std.f32.sin(a)
+        (x0 + rw - r + ca * r, y0 + rh - r + sa * r, ca, sa)
+    } else if d < 2.0 * top_l + 2.0 * arc_l + side_l {
+        let s = d - top_l - 2.0 * arc_l - side_l
+        (x0 + rw - r - s, y0 + rh, 0.0, 1.0)
+    } else if d < 2.0 * top_l + 3.0 * arc_l + side_l {
+        let a = 1.5707963 + (d - 2.0 * top_l - 2.0 * arc_l - side_l) / std.f32.max(0.001, r)
+        let ca = std.f32.cos(a)
+        let sa = std.f32.sin(a)
+        (x0 + r + ca * r, y0 + rh - r + sa * r, ca, sa)
+    } else if d < 2.0 * top_l + 3.0 * arc_l + 2.0 * side_l {
+        let s = d - 2.0 * top_l - 3.0 * arc_l - side_l
+        (x0, y0 + rh - r - s, -1.0, 0.0)
+    } else {
+        let a = 3.1415927 + (d - 2.0 * top_l - 3.0 * arc_l - 2.0 * side_l) / std.f32.max(0.001, r)
+        let ca = std.f32.cos(a)
+        let sa = std.f32.sin(a)
+        (x0 + r + ca * r, y0 + r + sa * r, ca, sa)
+    }
+}
+
+pub fn electric_border<Msg>(mut v: ui.View<Msg>, key: str, label: str, chaos: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 340.0
+    let h: f32 = 176.0
+    let pad: f32 = 20.0
+    let rw = w - pad * 2.0
+    let rh = h - pad * 2.0
+    let rr: f32 = 14.0
+    let t = (tick % 36000u64).to_f32() * 0.035
+    let ch = if std.f32.is_finite(chaos) { std.f32.clamp(chaos, 0.0, 2.0) } else { 0.5 }
+    let core_col = ui.Color.mix_srgb(p.text, p.link, 0.42)
+    let glow_col = ui.Color.mix_srgb(p.link, p.accent, 0.25)
+    let spark_col = ui.Color.mix_srgb(p.accent, p.text, 0.35)
+    let title = if label == "" { "Electric Border" } else { label }
+    let chaos_pct = (ch * 100.0 + 0.5).to_u64()
+
+    let outer_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        radius: 18.0
+    })
+    let card_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.link.with_alpha(0.35))
+        border_w: p.border_w
+        radius: rr
+        pad: ui.Insets.xy(20.0, 16.0)
+    })
+    let badge_sid = v.style(ui.Style {
+        bg: .Some(p.accent_soft)
+        border: .Some(p.accent.with_alpha(0.38))
+        border_w: p.border_w
+        corners: .Capsule
+        pad: ui.Insets.xy(9.0, 3.0)
+        font: ui.Font.sized(10.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.accent)
+    })
+    let title_sid = v.style(ui.Style {
+        font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.text)
+    })
+    let meta_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.5, ui.FACE_MEDIUM)
+        color: .Some(p.muted)
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: outer_sid }) { mut v =>
+        v.col("card_wrap", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(pad) }) { mut v =>
+            v.col("card", ui.Box { w: .Fill, h: .Fill, gap: 8.0, style: card_sid }) { mut v =>
+                v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }) { mut v =>
+                    v.text("badge", "LIVE ARC", badge_sid)
+                    v.spacer("gap", .Fill, .Fixed { pt: 1.0 })
+                    v.text("readout", "CHAOS ${chaos_pct}%", meta_sid)
+                }
+                v.spacer("mid", .Fill, .Fill)
+                v.text("title", title, title_sid)
+                v.text("sub", "High-voltage perimeter strands with dynamic arcing.", meta_sid)
+            }
+        }
+        v.col("overlay", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("strands", ui.Size { w, h }, |mut c, _| {
+                let segs: u64 = 72u64
+                let amp_base = 3.0 + ch * 5.2
+                // Three layered perimeter strands: wide halo, secondary crackle, crisp core.
+                let s_idx: u64 = 0u64
+                while s_idx < 3u64 {
+                    let seed = s_idx.to_f32() * 3.17 + 0.5
+                    let amp = if s_idx == 0u64 { amp_base * 1.15 } else if s_idx == 1u64 { amp_base * 0.85 } else { amp_base * 0.52 }
+                    let width: f32 = if s_idx == 0u64 { 4.2 } else if s_idx == 1u64 { 2.0 } else { 1.1 }
+                    let col = if s_idx == 0u64 {
+                        glow_col.with_alpha(0.24)
+                    } else if s_idx == 1u64 {
+                        glow_col.with_alpha(0.68)
+                    } else {
+                        core_col.with_alpha(0.96)
+                    }
+                    let (p0x, p0y, n0x, n0y) = eb_perim_pt(0.0, pad, pad, rw, rh, rr)
+                    let d0 = eb_wave(0.0, t, seed, ch) * amp
+                    let px = p0x + n0x * d0
+                    let py = p0y + n0y * d0
+                    let i: u64 = 1u64
+                    while i <= segs {
+                        let u = i.to_f32() / segs.to_f32()
+                        let (bx, by, bnx, bny) = eb_perim_pt(u, pad, pad, rw, rh, rr)
+                        let disp = eb_wave(u, t, seed, ch) * amp
+                        let qx = bx + bnx * disp
+                        let qy = by + bny * disp
+                        c.line(ui.canvas.Pt.new(px, py), ui.canvas.Pt.new(qx, qy),
+                            ui.canvas.StrokeStyle { width, ink: col })
+                        px = qx
+                        py = qy
+                        i = i + 1u64
+                    }
+                    s_idx = s_idx + 1u64
+                }
+
+                // Two traveling short electric arcs bowing outward from the perimeter.
+                let a_idx: u64 = 0u64
+                while a_idx < 2u64 {
+                    let start_u = std.f32.fract(t * 0.08 + a_idx.to_f32() * 0.47)
+                    let span: f32 = 0.09
+                    let steps: u64 = 10u64
+                    let (a0x, a0y, _, _) = eb_perim_pt(start_u, pad, pad, rw, rh, rr)
+                    let ax = a0x
+                    let ay = a0y
+                    let k: u64 = 1u64
+                    while k <= steps {
+                        let frac = k.to_f32() / steps.to_f32()
+                        let u = start_u + frac * span
+                        let (bx, by, bnx, bny) = eb_perim_pt(u, pad, pad, rw, rh, rr)
+                        let bow = std.f32.sin(frac * 3.1415927) * (7.0 + ch * 6.0)
+                        let jag = eb_hash(tick / 3u64 + a_idx * 31u64 + k * 7u64) * (1.8 + ch * 2.5) * std.f32.sin(frac * 3.1415927)
+                        let qx = bx + bnx * (bow + jag)
+                        let qy = by + bny * (bow + jag)
+                        c.line(ui.canvas.Pt.new(ax, ay), ui.canvas.Pt.new(qx, qy),
+                            ui.canvas.StrokeStyle { width: 1.5, ink: spark_col.with_alpha(0.85) })
+                        ax = qx
+                        ay = qy
+                        k = k + 1u64
+                    }
+                    // Tiny diamond spark flare at arc crest (2 tris per arc = 4 tris total).
+                    let mid_u = start_u + span * 0.5
+                    let (mx, my, mnx, mny) = eb_perim_pt(mid_u, pad, pad, rw, rh, rr)
+                    let fx = mx + mnx * (8.0 + ch * 5.0)
+                    let fy = my + mny * (8.0 + ch * 5.0)
+                    let fr: f32 = 3.2
+                    c.tri_solid(
+                        ui.canvas.Pt.new(fx, fy - fr),
+                        ui.canvas.Pt.new(fx + fr * 0.65, fy),
+                        ui.canvas.Pt.new(fx, fy + fr),
+                        core_col.with_alpha(0.92), 0u32
+                    )
+                    c.tri_solid(
+                        ui.canvas.Pt.new(fx, fy - fr),
+                        ui.canvas.Pt.new(fx, fy + fr),
+                        ui.canvas.Pt.new(fx - fr * 0.65, fy),
+                        core_col.with_alpha(0.92), 0u32
+                    )
+                    a_idx = a_idx + 1u64
+                }
+            })
+        }
+    }
+}

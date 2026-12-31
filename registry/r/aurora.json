@@ -1,0 +1,16 @@
+{
+  "name": "aurora",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/aurora.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Aurora) via awesomebits.vercel.app (MIT)",
+  "description": "Layered northern-light shader with simplex-warped curtains, OKLCH palette ramping and pointer lift; WebGL2 shader with a native canvas curtain approximation."
+}

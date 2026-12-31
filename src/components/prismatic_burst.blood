@@ -1,0 +1,114 @@
+// Prismatic burst: native canvas approximation of a radial prismatic light
+// explosion. Spectrum rays fan from a white-hot core, cycling through the
+// Serum accent/link/warn stops. The WebGL2 web demo renders bloomed ray
+// instancing with chromatic dispersion and cursor thrust.
+namespace serumui.components
+
+pub fn prismatic_burst<Msg>(mut v: ui.View<Msg>, key: str, rays: u64, intensity: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let n = std.num.clamp(rays, 4u64, 24u64)
+    let inten = serumui.agent_dots.c01(intensity)
+    let cx = w * 0.5
+    let cy = h * 0.5
+    let tau: f32 = 6.2831853
+
+    let c1 = ui.Color.mix_srgb(p.accent, p.warn, 0.35)
+    let c2 = ui.Color.mix_srgb(p.warn, p.text, 0.45)
+    let c3 = p.link
+    let c4 = p.accent
+    let c5 = ui.Color.mix_srgb(p.link, p.text, 0.45)
+    let c6 = ui.Color.mix_srgb(p.accent, p.link, 0.55)
+    let core_c = p.text.with_alpha(0.92)
+    let core_e = p.text.with_alpha(0.0)
+    let halo_c = ui.Color.mix_srgb(p.accent, p.link, 0.45).with_alpha(0.16 + inten * 0.14)
+    let halo_e = halo_c.with_alpha(0.0)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // Core fan 12 + halo fan 12 + rays <= 24 = 48 tris (<= 128 cap).
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("burst_rays", ui.Size { w: w, h: h }, |mut c, _| {
+            // Backdrop halo fan (12 tris).
+            let hi: u64 = 0u64
+            while hi < 12u64 {
+                let a0 = (hi.to_f32() / 12.0) * tau
+                let a1 = ((hi.to_f32() + 1.0) / 12.0) * tau
+                let rr = 62.0 + inten * 34.0 + 6.0 * std.f32.sin(t * 1.7 + hi.to_f32() * 0.7)
+                c.tri(
+                    ui.canvas.Pt.new(cx, cy),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a0) * rr * 1.35, cy + std.f32.sin(a0) * rr * 0.95),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a1) * rr * 1.35, cy + std.f32.sin(a1) * rr * 0.95),
+                    halo_c, halo_e, halo_e, 0u32
+                )
+                hi = hi + 1u64
+            }
+
+            // Spectrum wedges.
+            let i: u64 = 0u64
+            while i < n {
+                let fi = i.to_f32()
+                let frac_i = fi / n.to_f32()
+                let seed = serumui.agent_dots.seeded(i * 19u64 + 7u64)
+                let ang = frac_i * tau + t * 0.28 + (seed - 0.5) * 0.12
+                let pulse = 0.68 + 0.32 * std.f32.sin(t * 2.7 + fi * 1.73 + seed * 4.0)
+                let len = (58.0 + seed * 56.0 + inten * 46.0) * pulse
+                let half_ang = 0.018 + (1.0 - frac_i) * 0.006 + inten * 0.014
+                let tone = std.f32.fract(frac_i + t * 0.06) - 3.0 * std.f32.floor((frac_i + t * 0.06) / 3.0)
+                // Cycle through six theme stops.
+                let col = if tone < 1.0 {
+                    ui.Color.mix_srgb(c1, c2, tone)
+                } else if tone < 2.0 {
+                    ui.Color.mix_srgb(c2, c3, tone - 1.0)
+                } else {
+                    ui.Color.mix_srgb(c3, c4, tone - 2.0)
+                }
+                let ink = col.with_alpha(0.30 + 0.50 * inten * pulse)
+                let r0 = 10.0 + inten * 5.0
+                c.tri(
+                    ui.canvas.Pt.new(cx + std.f32.cos(ang) * r0, cy + std.f32.sin(ang) * r0 * 0.66),
+                    ui.canvas.Pt.new(cx + std.f32.cos(ang - half_ang) * len * 1.30, cy + std.f32.sin(ang - half_ang) * len * 0.78),
+                    ui.canvas.Pt.new(cx + std.f32.cos(ang + half_ang) * len * 1.30, cy + std.f32.sin(ang + half_ang) * len * 0.78),
+                    ink, ink, ink.with_alpha(0.0), 0u32
+                )
+                // Bright fringe filament.
+                let fringe = ui.Color.mix_srgb(col, p.text, 0.55)
+                c.line(
+                    ui.canvas.Pt.new(cx + std.f32.cos(ang) * (r0 + 4.0), cy + std.f32.sin(ang) * (r0 + 4.0) * 0.66),
+                    ui.canvas.Pt.new(cx + std.f32.cos(ang) * len * 1.42, cy + std.f32.sin(ang) * len * 0.86),
+                    ui.canvas.StrokeStyle { width: 1.0 + inten * 1.4, ink: fringe.with_alpha(0.35 + 0.45 * pulse) }
+                )
+                i = i + 1u64
+            }
+
+            // White-hot core fan (12 tris).
+            let ci: u64 = 0u64
+            while ci < 12u64 {
+                let a0 = (ci.to_f32() / 12.0) * tau
+                let a1 = ((ci.to_f32() + 1.0) / 12.0) * tau
+                let rr = 9.0 + inten * 7.0 + 2.0 * std.f32.sin(t * 3.2 + ci.to_f32() * 0.7)
+                c.tri(
+                    ui.canvas.Pt.new(cx, cy),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a0) * rr * 1.25, cy + std.f32.sin(a0) * rr * 0.85),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a1) * rr * 1.25, cy + std.f32.sin(a1) * rr * 0.85),
+                    core_c, core_e, core_e, 0u32
+                )
+                ci = ci + 1u64
+            }
+            // Extra outer orbit shard to use c5/c6 tones.
+            c.arc(
+                ui.canvas.Pt.new(cx, cy),
+                24.0 + inten * 10.0,
+                0.0, tau,
+                ui.canvas.StrokeStyle { width: 2.0, ink: ui.Color.mix_srgb(c5, c6, 0.5).with_alpha(0.25 + 0.3 * inten) }
+            )
+        })
+    }
+}

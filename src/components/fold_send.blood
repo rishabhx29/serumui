@@ -1,0 +1,69 @@
+// Fold send: paper-plane send button. `stage`: 0 idle, 1 folding, 2 flying,
+// 3 sent, 4 retry. Every press emits `send`.
+namespace serumui.components
+
+pub fn fold_send<Msg>(mut v: ui.View<Msg>, key: str, label: str, stage: u32, p: serumui.Palette, move send: Msg) {
+    let st = std.num.min(stage, 4u32)
+    let w: f32 = 196.0
+    let h: f32 = 46.0
+    let plane_col = if st == 3u32 { p.ok } else if st == 4u32 { p.warn } else { p.accent }
+    let text = if st == 3u32 {
+        "Sent"
+    } else if st == 2u32 {
+        "Sending"
+    } else if st == 1u32 {
+        "Folding"
+    } else if st == 4u32 {
+        "Retry"
+    } else if label == "" {
+        "Send brief"
+    } else {
+        label
+    }
+    let rim = if st == 3u32 {
+        p.ok.with_alpha(0.55)
+    } else if st == 4u32 {
+        p.warn.with_alpha(0.55)
+    } else {
+        p.border
+    }
+    let shell = v.style(ui.Style {
+        bg: .Some(if st == 3u32 { ui.Color.mix_srgb(p.surface, p.ok, 0.12) } else { p.surface })
+        border: .Some(rim)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 12.0
+        clip_children: true
+        animate: true
+    })
+    let btn = v.style(ui.Style {
+        font: ui.Font.aligned(13.5, ui.FACE_SEMIBOLD, .Center)
+        bg: .Some(ui.Color.clear())
+        color: .Some(if st == 3u32 { p.ok } else if st == 4u32 { p.warn } else { p.text })
+        hover_bg: .Some(p.text.with_alpha(0.05))
+        pressed_bg: .Some(p.text.with_alpha(0.08))
+        radius: 12.0
+        pad: ui.Insets { left: 10.0, top: 0.0, right: 42.0, bottom: 0.0 }
+        focus_for: v.scope_id().child(key)
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        v.col("plane_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("plane", ui.Size { w, h }, |mut c, _| {
+                let rel_x: f32 = if st == 1u32 { 2.0 } else if st == 2u32 { 8.0 } else if st == 3u32 { 16.0 } else { 0.0 }
+                let rel_y: f32 = if st == 2u32 { -7.0 } else if st == 3u32 { -2.0 } else if st == 4u32 { 2.0 } else { 0.0 }
+                let px: f32 = 160.0 + rel_x
+                let py: f32 = 23.0 + rel_y
+                if st == 2u32 || st == 3u32 {
+                    c.line(ui.canvas.Pt.new(px - 44.0, py + 6.0), ui.canvas.Pt.new(px - 26.0, py + 3.0), ui.canvas.StrokeStyle { width: 1.4, ink: plane_col.with_alpha(0.35) })
+                    c.line(ui.canvas.Pt.new(px - 34.0, py + 10.0), ui.canvas.Pt.new(px - 20.0, py + 8.0), ui.canvas.StrokeStyle { width: 1.2, ink: plane_col.with_alpha(0.22) })
+                }
+                // folded body: two solid triangles and a crease line
+                c.tri_solid(ui.canvas.Pt.new(px + 10.0, py - 8.0), ui.canvas.Pt.new(px - 10.0, py + 1.0), ui.canvas.Pt.new(px + 8.0, py + 2.0), plane_col.with_alpha(0.94), 0u32)
+                c.tri_solid(ui.canvas.Pt.new(px + 10.0, py - 8.0), ui.canvas.Pt.new(px + 8.0, py + 2.0), ui.canvas.Pt.new(px + 2.0, py + 9.0), plane_col.with_alpha(0.62), 0u32)
+                c.line(ui.canvas.Pt.new(px + 10.0, py - 8.0), ui.canvas.Pt.new(px + 2.0, py + 2.0), ui.canvas.StrokeStyle { width: 1.2, ink: p.bg.with_alpha(0.5) })
+            })
+        }
+        v.button_box("action", text, .Fill, .Fill, btn, move send)
+    }
+}

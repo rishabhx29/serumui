@@ -1,0 +1,16 @@
+{
+  "name": "heatwave",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/heatwave.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Heatwave) via awesomebits.vercel.app (MIT)",
+  "description": "Arcs of rising thermal shimmer warming around the cursor and radiating a heat wave on click. WebGL2 shader with a native canvas approximation."
+}

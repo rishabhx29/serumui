@@ -1,0 +1,37 @@
+// Pill nav: floating capsule navigation bar with five items. The active item
+// fills with the accent and emits `select(index)` on press.
+namespace serumui.components
+
+pub fn pill_nav<Msg>(mut v: ui.View<Msg>, key: str, active: u32, p: serumui.Palette, select: |u32| -> Msg) {
+    let items = ["Home", "Docs", "Guides", "Pricing", "Blog"]
+    let sel = std.num.min(active, 4u32)
+    let bar_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 999.0
+        pad: ui.Insets.all(6.0)
+        shadow_blur: 18.0
+        shadow_dy: 6.0
+        shadow_alpha: 0.28
+        animate: true
+    })
+
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 48.0 }, gap: 4.0, align: .Center, style: bar_sid }) { mut v =>
+        for i in 0..5u64 {
+            let on = i == sel.to_u64()
+            let item_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent } else { ui.Color.clear() })
+                hover_bg: .Some(if on { p.accent } else { p.text.with_alpha(0.06) })
+                pressed_bg: .Some(if on { p.accent } else { p.text.with_alpha(0.1) })
+                color: .Some(if on { p.bg } else { p.muted })
+                hover_color: .Some(if on { p.bg } else { p.text })
+                radius: 999.0
+                font: ui.Font.aligned(12.5, ui.FACE_SEMIBOLD, .Center)
+                animate: true
+            })
+            v.button_box("item${i}", items[i], .Fixed { pt: 76.0 }, .Fixed { pt: 36.0 }, item_sid, select(i.to_u32()))
+            v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+        }
+    }
+}

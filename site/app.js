@@ -1667,7 +1667,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       const draw = () => { $("#cmenu", d).innerHTML = `<div class="cm-wrap">${labels.map((l,i)=>`<button class="cm-item ${i===active?"on":""}" data-i="${i}" style="--a:${i}">${l}</button>`).join("")}<div class="cm-core">◈</div></div>`; $$(".cm-item", d).forEach((b) => b.addEventListener("click", () => { active = +b.dataset.i; draw(); out("picked: " + labels[active]); })); };
       draw();
     } else if (slug === "terminal_window") {
-      const lines = ["$ blood pkg lock","ok: locked 8 dependencies","$ blood check","ok: check (78 components)","$ blood lint","ok: 0 errors, 1 advice"];
+      const lines = ["$ blood pkg lock","ok: locked 8 dependencies","$ blood check","ok: check (151 components)","$ blood lint","ok: 0 errors, 1 advice"];
       $("#termBody", d).innerHTML = lines.map((l) => `<div class="${l.startsWith("$") ? "pr" : ""}">${esc(l)}</div>`).join("");
     } else if (slug === "code_diff") {
       const lines = ["  pub fn palette(theme, pack)","-   let accent = 0xe8605b","+   let accent = ui.tokens.ink(.Accent)","    let border = p.border","-   border_w: 1.0","+   border_w: p.border_w"];

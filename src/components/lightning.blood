@@ -1,0 +1,156 @@
+// Lightning: native canvas approximation of branching plasma arcs. Jagged
+// ribbons, luminous cores and forked side-strikes descend from the top toward
+// the base flare. The WebGL2 web demo adds noise warping and click strikes.
+namespace serumui.components
+
+priv fn lite_jag(seed: u64, k: u64, t: f32) -> f32 {
+    let a = serumui.agent_dots.seeded(seed * 31u64 + k * 17u64 + 1u64) - 0.5
+    let b = serumui.agent_dots.seeded(seed * 13u64 + k * 7u64 + 5u64) - 0.5
+    let flick = std.f32.sin(t * 11.0 + k.to_f32() * 1.9 + seed.to_f32() * 1.3)
+    a + b * 0.55 + flick * 0.10
+}
+
+pub fn lightning<Msg>(mut v: ui.View<Msg>, key: str, intensity: f32, branches: u64, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let sp = serumui.agent_dots.c01(intensity)
+    let nb = std.num.clamp(branches, 1u64, 4u64)
+    let cx = w * 0.5
+    let tau: f32 = 6.2831853
+
+    let bolt_col = ui.Color.mix_srgb(p.accent, p.link, 0.30)
+    let core_col = ui.Color.mix_srgb(p.text, p.accent, 0.22)
+    let halo_col = ui.Color.mix_srgb(p.accent, p.link, 0.20)
+    let hot = ui.Color.mix_srgb(p.warn, p.text, 0.45)
+    let hot_e = hot.with_alpha(0.0)
+    let halo_c = halo_col.with_alpha(0.12)
+    let halo_e = halo_col.with_alpha(0.0)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // Triangle budget: 12 halo + 4 bolts x 9 segments x 2 = 72 + 4 flares x 4 = 16 -> 100 tris.
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("lightning_arcs", ui.Size { w, h }, |mut c, _| {
+            // Ambient storm haze fan (12 tris)
+            let fi: u64 = 0u64
+            while fi < 12u64 {
+                let a0 = (fi.to_f32() / 12.0) * tau + t * 0.15
+                let a1 = ((fi.to_f32() + 1.0) / 12.0) * tau + t * 0.15
+                let rr = 132.0 + sp * 42.0
+                c.tri(
+                    ui.canvas.Pt.new(cx, h * 0.58),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a0) * rr, h * 0.58 + std.f32.sin(a0) * rr * 0.78),
+                    ui.canvas.Pt.new(cx + std.f32.cos(a1) * rr, h * 0.58 + std.f32.sin(a1) * rr * 0.78),
+                    halo_c, halo_e, halo_e, 0u32
+                )
+                fi = fi + 1u64
+            }
+
+            // Jagged bolts with glowing ribbons and core strokes
+            let bi: u64 = 0u64
+            while bi < nb {
+                let seed = bi * 7u64 + 3u64
+                let bn = nb.to_f32()
+                let lane = (bi.to_f32() - (bn - 1.0) * 0.5) * (44.0 + sp * 68.0)
+                let sway = std.f32.sin(t * 0.9 + bi.to_f32() * 1.7)
+                let top_x = cx + lane + (serumui.agent_dots.seeded(seed) - 0.5) * 76.0 * (0.3 + sp * 0.7)
+                let bot_x = cx + lane * 0.22 + (serumui.agent_dots.seeded(seed + 9u64) - 0.5) * 116.0 * (0.35 + sp * 0.65) + sway * 16.0
+                let amp = 11.0 + sp * 30.0
+                let segs: u64 = 9u64
+                let si: u64 = 0u64
+                let last_x = top_x
+                while si < segs {
+                    let u0 = si.to_f32() / segs.to_f32()
+                    let u1 = (si.to_f32() + 1.0) / segs.to_f32()
+                    let y0 = 8.0 + (h - 18.0) * u0
+                    let y1 = 8.0 + (h - 18.0) * u1
+                    let win0 = std.f32.sin(u0 * 3.1415927)
+                    let win1 = std.f32.sin(u1 * 3.1415927)
+                    let x0 = top_x + (bot_x - top_x) * u0 + lite_jag(seed, si, t) * amp * (0.30 + 0.70 * win0)
+                    let x1 = top_x + (bot_x - top_x) * u1 + lite_jag(seed, si + 1u64, t) * amp * (0.30 + 0.70 * win1)
+                    let hw0 = (1.7 + sp * 2.1) * (1.0 - 0.45 * u0)
+                    let hw1 = (1.7 + sp * 2.1) * (1.0 - 0.45 * u1)
+                    c.tri_solid(
+                        ui.canvas.Pt.new(x0 - hw0, y0),
+                        ui.canvas.Pt.new(x0 + hw0, y0),
+                        ui.canvas.Pt.new(x1 + hw1, y1),
+                        bolt_col.with_alpha(0.32), 0u32
+                    )
+                    c.tri_solid(
+                        ui.canvas.Pt.new(x0 - hw0, y0),
+                        ui.canvas.Pt.new(x1 + hw1, y1),
+                        ui.canvas.Pt.new(x1 - hw1, y1),
+                        bolt_col.with_alpha(0.32), 0u32
+                    )
+                    c.line(
+                        ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(x1, y1),
+                        ui.canvas.StrokeStyle { width: 5.0 + sp * 3.5, ink: bolt_col.with_alpha(0.30) }
+                    )
+                    c.line(
+                        ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(x1, y1),
+                        ui.canvas.StrokeStyle { width: 1.8, ink: core_col.with_alpha(0.94) }
+                    )
+                    last_x = x1
+                    si = si + 1u64
+                }
+
+                // Forked side branches (strokes only)
+                let bj: u64 = 0u64
+                while bj < 2u64 {
+                    let bk = if bj == 0u64 { 2u64 } else { 5u64 }
+                    let bu = bk.to_f32() / segs.to_f32()
+                    let bwin = std.f32.sin(bu * 3.1415927)
+                    let bx0 = top_x + (bot_x - top_x) * bu + lite_jag(seed, bk, t) * amp * (0.30 + 0.70 * bwin)
+                    let by0 = 8.0 + (h - 18.0) * bu
+                    let side = if serumui.agent_dots.seeded(seed + bj * 5u64 + 2u64) > 0.5 { 1.0 } else { -1.0 }
+                    let cur_x = bx0
+                    let cur_y = by0
+                    let step: u64 = 1u64
+                    while step <= 3u64 {
+                        let frac = step.to_f32() / 3.0
+                        let nx = bx0 + side * frac * (28.0 + sp * 34.0) * (0.5 + serumui.agent_dots.seeded(seed + step * 3u64 + bj * 11u64) * 0.7)
+                            + (serumui.agent_dots.seeded(seed + step * 17u64 + 1u64) - 0.5) * 9.0
+                        let ny = by0 + frac * (28.0 + sp * 24.0)
+                        c.line(
+                            ui.canvas.Pt.new(cur_x, cur_y), ui.canvas.Pt.new(nx, ny),
+                            ui.canvas.StrokeStyle { width: 2.6, ink: bolt_col.with_alpha(0.24) }
+                        )
+                        c.line(
+                            ui.canvas.Pt.new(cur_x, cur_y), ui.canvas.Pt.new(nx, ny),
+                            ui.canvas.StrokeStyle { width: 1.1, ink: core_col.with_alpha(0.76) }
+                        )
+                        cur_x = nx
+                        cur_y = ny
+                        step = step + 1u64
+                    }
+                    bj = bj + 1u64
+                }
+
+                // Ground flare at the bolt tip (4 tris)
+                let fy = h - 10.0
+                let fr = 11.0 + sp * 11.0 + 2.0 * std.f32.sin(t * 13.0 + bi.to_f32() * 2.1)
+                let fri: u64 = 0u64
+                let flare_c = hot.with_alpha(0.30)
+                while fri < 4u64 {
+                    let fa0 = fri.to_f32() * 1.5707963 + t * 0.5 + bi.to_f32() * 0.4
+                    let fa1 = fa0 + 1.5707963
+                    c.tri(
+                        ui.canvas.Pt.new(last_x, fy),
+                        ui.canvas.Pt.new(last_x + std.f32.cos(fa0) * fr, fy + std.f32.sin(fa0) * fr * 0.7),
+                        ui.canvas.Pt.new(last_x + std.f32.cos(fa1) * fr, fy + std.f32.sin(fa1) * fr * 0.7),
+                        flare_c, hot_e, hot_e, 0u32
+                    )
+                    fri = fri + 1u64
+                }
+                bi = bi + 1u64
+            }
+        })
+    }
+}

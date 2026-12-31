@@ -1,0 +1,15 @@
+{
+  "name": "elastic_slider",
+  "namespace": "serumui.components",
+  "category": "inputs",
+  "files": [
+    "src/components/elastic_slider.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (ElasticSlider) via reactbits.dev (MIT)",
+  "description": "Elastic Slider: 0-100 track with tick marks, accent fill and a ringed thumb; dragging the track emits change(value) from the pointer ratio."
+}

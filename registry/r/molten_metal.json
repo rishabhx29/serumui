@@ -1,0 +1,16 @@
+{
+  "name": "molten_metal",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/molten_metal.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (MoltenMetal) via awesomebits.vercel.app (MIT)",
+  "description": "Iterative sine-folded liquid chrome caustic shader with pointer heat trail and click flares; WebGL2 shader with a native layered-ribbon canvas approximation."
+}

@@ -1,0 +1,143 @@
+// Prism: native canvas approximation of a glass prism splitting a warm light
+// beam into a spectral fan. Faceted glass triangle, entry beam, refraction
+// highlight and seven dispersing colour bands; the WebGL2 web demo renders
+// the full ray-traced spectral glass with chromatic bloom.
+namespace serumui.components
+
+pub fn prism<Msg>(mut v: ui.View<Msg>, key: str, scale: f32, glow: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let sc = serumui.agent_dots.c01(scale)
+    let glw = serumui.agent_dots.c01(glow)
+    let tau: f32 = 6.2831853
+
+    let px = w * 0.40
+    let py = h * 0.46
+    let size = 0.72 + sc * 0.5
+    let tri_h = 46.0 * size
+    let tri_w = 42.0 * size
+    let apex = ui.canvas.Pt.new(px, py - tri_h)
+    let left = ui.canvas.Pt.new(px - tri_w, py + tri_h * 0.62)
+    let right = ui.canvas.Pt.new(px + tri_w, py + tri_h * 0.62)
+
+    let glass_top = ui.Color.mix_srgb(p.sunken, p.link, 0.34).with_alpha(0.92)
+    let glass_left = ui.Color.mix_srgb(p.accent, p.sunken, 0.52).with_alpha(0.86)
+    let glass_right = ui.Color.mix_srgb(p.link, p.sunken, 0.46).with_alpha(0.86)
+    let facet = ui.Color.mix_srgb(p.text, p.link, 0.4).with_alpha(0.34)
+    let rim = ui.Color.mix_srgb(p.link, p.text, 0.55)
+    let beam_col = ui.Color.mix_srgb(p.warn, p.text, 0.55)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // Spectrum fan 14 tris + glass 6 tris = 20 tris (<= 128 cap).
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("prism_dispersion", ui.Size { w: w, h: h }, |mut c, _| {
+            // Ambient halo behind the prism.
+            c.arc(
+                ui.canvas.Pt.new(px, py),
+                44.0 + sc * 20.0,
+                0.0, tau,
+                ui.canvas.StrokeStyle { width: 34.0, ink: ui.Color.mix_srgb(p.accent, p.link, 0.4).with_alpha(0.06 + glw * 0.06) }
+            )
+
+            // Dispersing spectrum fan exiting the right facet.
+            let ox = px + tri_w * 0.30
+            let oy = py + tri_h * 0.28
+            let base_ang = 0.10 + 0.06 * std.f32.sin(t * 0.55)
+            let step_a = 0.135
+            let far = 210.0 + sc * 70.0 + glw * 30.0
+            let k: u64 = 0u64
+            while k < 7u64 {
+                let kf = k.to_f32()
+                let a0 = base_ang + kf * step_a
+                let a1 = a0 + step_a * 1.04
+                let band = if k == 0u64 {
+                    ui.Color.mix_srgb(p.warn, p.text, 0.55)
+                } else if k == 1u64 {
+                    p.warn
+                } else if k == 2u64 {
+                    p.accent
+                } else if k == 3u64 {
+                    ui.Color.mix_srgb(p.accent, p.accent_soft, 0.5)
+                } else if k == 4u64 {
+                    p.accent_soft
+                } else if k == 5u64 {
+                    ui.Color.mix_srgb(p.link, p.accent, 0.22)
+                } else {
+                    ui.Color.mix_srgb(p.link, p.text, 0.35)
+                }
+                // Wide soft glow band.
+                let g0 = a0 - 0.022
+                let g1 = a1 + 0.022
+                c.tri_solid(
+                    ui.canvas.Pt.new(ox, oy),
+                    ui.canvas.Pt.new(ox + std.f32.cos(g0) * far * 1.05, oy + std.f32.sin(g0) * far * 1.05),
+                    ui.canvas.Pt.new(ox + std.f32.cos(g1) * far * 1.05, oy + std.f32.sin(g1) * far * 1.05),
+                    band.with_alpha(0.08 + glw * 0.10), 0u32
+                )
+                // Crisp spectrum band.
+                let flick = 0.72 + 0.28 * std.f32.sin(t * 1.8 + kf * 0.9)
+                c.tri(
+                    ui.canvas.Pt.new(ox, oy),
+                    ui.canvas.Pt.new(ox + std.f32.cos(a0) * far, oy + std.f32.sin(a0) * far),
+                    ui.canvas.Pt.new(ox + std.f32.cos(a1) * far, oy + std.f32.sin(a1) * far),
+                    band.with_alpha(0.42 + glw * 0.28),
+                    band.with_alpha(0.0),
+                    band.with_alpha(0.0),
+                    0u32
+                )
+                k = k + 1u64
+            }
+
+            // Incoming light beam (warm white core + halo wash).
+            let entry_y = py + tri_h * 0.12
+            let hit_x = px - tri_w * 0.52
+            c.line(
+                ui.canvas.Pt.new(-4.0, entry_y - 2.0),
+                ui.canvas.Pt.new(hit_x, entry_y),
+                ui.canvas.StrokeStyle { width: 12.0, ink: beam_col.with_alpha(0.06 + glw * 0.05) }
+            )
+            c.line(
+                ui.canvas.Pt.new(-4.0, entry_y - 1.0),
+                ui.canvas.Pt.new(hit_x, entry_y),
+                ui.canvas.StrokeStyle { width: 2.4 + glw * 1.6, ink: beam_col.with_alpha(0.55 + glw * 0.35) }
+            )
+
+            // Glass prism body (gradient triangle + inner facet highlight).
+            c.tri(apex, left, right, glass_top, glass_left, glass_right, 0u32)
+            let inner = ui.canvas.Pt.new(px + tri_w * 0.10, py + tri_h * 0.44)
+            c.tri(apex, left, inner, facet, facet.with_alpha(0.0), facet, 0u32)
+            c.tri(
+                apex, inner, right,
+                ui.Color.mix_srgb(p.text, p.text, 0.0).with_alpha(0.12),
+                facet.with_alpha(0.0),
+                facet.with_alpha(0.0),
+                0u32
+            )
+
+            // Prism edge highlights / refraction internal edge.
+            c.line(apex, left, ui.canvas.StrokeStyle { width: 1.7, ink: rim.with_alpha(0.75) })
+            c.line(apex, right, ui.canvas.StrokeStyle { width: 1.7, ink: rim.with_alpha(0.75) })
+            c.line(left, right, ui.canvas.StrokeStyle { width: 1.4, ink: rim.with_alpha(0.5) })
+            c.line(
+                ui.canvas.Pt.new(hit_x, entry_y),
+                ui.canvas.Pt.new(ox, oy),
+                ui.canvas.StrokeStyle { width: 1.2 + glw * 0.8, ink: p.text.with_alpha(0.28 + glw * 0.3) }
+            )
+            // Small caustic glint at the exit point.
+            c.arc(
+                ui.canvas.Pt.new(ox, oy),
+                3.0 + glw * 2.5,
+                0.0, tau,
+                ui.canvas.StrokeStyle { width: 1.5, ink: p.text.with_alpha(0.55 + glw * 0.3) }
+            )
+        })
+    }
+}

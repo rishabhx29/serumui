@@ -1,0 +1,85 @@
+// FAQ section: SerumUI original. Single-open accordion of six questions; the
+// currently open row is `open` (>= 6 closes all). Pressing a row emits `toggle(index)`.
+namespace serumui.components
+
+pub fn faq_section<Msg>(mut v: ui.View<Msg>, key: str, open: u32, p: serumui.Palette, toggle: |u32| -> Msg) {
+    let w: f32 = 720.0
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(ui.Color.mix_srgb(p.bg, p.surface, 0.45))
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 22.0
+        pad: ui.Insets.all(24.0)
+        shadow_blur: 26.0
+        shadow_dy: 10.0
+        shadow_alpha: 0.24
+    })
+    let kicker_sid = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_SEMIBOLD)
+        color: .Some(p.accent)
+    })
+    let title_sid = v.style(ui.Style {
+        font: ui.Font.sized(26.0, ui.FACE_BOLD)
+        color: .Some(p.text)
+    })
+    let sub_sid = v.style(ui.Style {
+        font: ui.Font.sized(12.5, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let ans_sid = v.style(ui.Style {
+        font: ui.Font.sized(12.0, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+        pad: ui.Insets { left: 14.0, top: 0.0, right: 14.0, bottom: 12.0 }
+    })
+    let qs = [
+        "Do I need to know Blood to use these components?",
+        "How do the six palettes work?",
+        "Are the animations spring-based or CSS keyframes?",
+        "Can I use the components outside Blood?",
+        "What does the license cover?",
+        "How do updates and new drops work?"
+    ]
+    let ans = [
+        "Not much. Every component is a plain Blood function you call from a view: pass a palette and a message. If you can call a function, you can drop one on a page.",
+        "A palette is a single serumui.Palette value. Pass it to any component and every surface, border, label and accent recolours together across all six palettes.",
+        "Real damped springs, integrated per frame inside animate: true layers. Interrupted presses keep their momentum, and everything settles instantly under reduced motion.",
+        "Yes. Every registry entry pairs the native Blood source with a faithful vanilla HTML / CSS / JS demo that reads the same theme tokens.",
+        "Everything in the free registry is MIT licensed. Use it in client work, commercial products and personal projects. Do not repackage the registry as a competing library.",
+        "Drops are versioned semantically and announced in the changelog. Existing component signatures never change inside a minor release, so upgrades are file copies."
+    ]
+
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, gap: 9.0, style: shell_sid }) { mut v =>
+        v.text("kicker", "FAQ", kicker_sid)
+        v.text("title", "Questions, answered.", title_sid)
+        v.text("sub", "Short answers to the things people ask before dropping these into a real project.", sub_sid)
+        for i in 0..6u64 {
+            let is_open = i == open.to_u64()
+            let item_sid = v.style(ui.Style {
+                bg: .Some(if is_open { ui.Color.mix_srgb(p.surface, p.accent, 0.05) } else { p.bg })
+                border: .Some(if is_open { p.accent.with_alpha(0.55) } else { p.border })
+                border_w: std.f32.max(p.border_w, 1.0)
+                radius: 12.0
+                animate: true
+            })
+            let q_sid = v.style(ui.Style {
+                bg: .Some(ui.Color.clear())
+                hover_bg: .Some(p.text.with_alpha(0.04))
+                pressed_bg: .Some(p.text.with_alpha(0.08))
+                color: .Some(if is_open { p.text } else { p.muted })
+                hover_color: .Some(p.text)
+                radius: 12.0
+                font: ui.Font.aligned(12.5, ui.FACE_SEMIBOLD, .Left)
+                pad: ui.Insets.xy(14.0, 0.0)
+                animate: true
+            })
+            v.col("item${i}", ui.Box { w: .Fill, h: .Hug, gap: 0.0, style: item_sid }) { mut v =>
+                let mark = if is_open { "−" } else { "+" }
+                v.button_box("q${i}", "${mark}   ${qs[i]}", .Fill, .Fixed { pt: 44.0 }, q_sid, toggle(i.to_u32()))
+                v.describe(if is_open { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                if is_open {
+                    v.text("a${i}", ans[i], ans_sid)
+                }
+            }
+        }
+    }
+}

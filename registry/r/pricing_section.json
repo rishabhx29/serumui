@@ -1,0 +1,15 @@
+{
+  "name": "pricing_section",
+  "namespace": "serumui.components",
+  "category": "blocks",
+  "files": [
+    "src/components/pricing_section.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "inspiredBy": "SerumUI original",
+  "description": "SerumUI original pricing block: monthly/yearly toggle, three plan cards with feature lists and per-plan CTAs emitting choose(index)."
+}

@@ -1,0 +1,75 @@
+// Ferrofluid: native canvas approximation of a magnetized liquid crown.
+// Harmonic background swell plus faceted triangular spikes with lit/shadow
+// chrome slopes; the WebGL2 web demo runs the full 3-pass raymarched heightfield.
+namespace serumui.components
+
+priv fn ferrofluid_clamp_spikes(spikes: u64) -> u64 {
+    if spikes < 6u64 { 6u64 } else if spikes > 32u64 { 32u64 } else { spikes }
+}
+
+pub fn ferrofluid<Msg>(mut v: ui.View<Msg>, key: str, intensity: f32, spikes: u64, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let mag = serumui.agent_dots.c01(intensity)
+    let n = ferrofluid_clamp_spikes(spikes)
+    let base_segs: u64 = 20u64
+    let base_step = w / base_segs.to_f32()
+    let spike_w = w / n.to_f32()
+    let horizon = h * 0.72
+    let lit = ui.Color.mix_srgb(p.text, p.link, 0.25)
+    let mid = ui.Color.mix_srgb(p.surface, p.accent, 0.22)
+    let dark = ui.Color.mix_srgb(p.sunken, p.border, 0.45)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // 20 base quads (40 tris) + up to 32 spikes x 2 tris (64 tris) = 104 tris (<= 128 cap).
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("ferro_crown", ui.Size { w, h }, |mut c, _| {
+            let bi: u64 = 0u64
+            while bi < base_segs {
+                let x0 = bi.to_f32() * base_step
+                let x1 = (bi + 1u64).to_f32() * base_step
+                let y0 = horizon + std.f32.sin(x0 * 0.02 + t * 1.1) * (8.0 + mag * 14.0)
+                let y1 = horizon + std.f32.sin(x1 * 0.02 + t * 1.1) * (8.0 + mag * 14.0)
+                let fill = ui.Color.mix_srgb(dark, mid, 0.35 + 0.3 * (std.f32.sin(bi.to_f32() * 0.5 + t) * 0.5 + 0.5))
+                c.tri_solid(ui.canvas.Pt.new(x0, y0), ui.canvas.Pt.new(x1, y1), ui.canvas.Pt.new(x0, h), fill, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(x1, y1), ui.canvas.Pt.new(x1, h), ui.canvas.Pt.new(x0, h), fill, 0u32)
+                bi = bi + 1u64
+            }
+
+            let si: u64 = 0u64
+            while si < n {
+                let x0 = si.to_f32() * spike_w
+                let xm = x0 + spike_w * 0.5
+                let x1 = x0 + spike_w
+                let u = (xm / w) * 2.0 - 1.0
+                let env = std.f32.max(0.15, 1.0 - u * u * 0.72)
+                let wave = std.f32.sin(si.to_f32() * 1.37 + t * 2.2) * 0.5 + 0.5
+                let gust = std.f32.cos(si.to_f32() * 0.73 - t * 1.4) * 0.5 + 0.5
+                let spike_h = (22.0 + mag * 96.0) * env * (0.35 + 0.65 * wave * (0.55 + 0.45 * gust))
+                let root_y = horizon + 12.0 + std.f32.sin(xm * 0.018 + t * 1.1) * 7.0
+                let tip_y = std.f32.max(18.0, root_y - spike_h)
+                let tip_x = xm + std.f32.sin(t * 1.7 + si.to_f32() * 0.9) * (spike_w * 0.14)
+
+                let left_col = ui.Color.mix_srgb(mid, lit, 0.35 + 0.5 * wave)
+                let right_col = ui.Color.mix_srgb(dark, p.accent, 0.18 + 0.25 * (1.0 - wave))
+                let p_left = ui.canvas.Pt.new(x0 - 1.0, root_y + 18.0)
+                let p_right = ui.canvas.Pt.new(x1 + 1.0, root_y + 18.0)
+                let p_tip = ui.canvas.Pt.new(tip_x, tip_y)
+                let p_mid = ui.canvas.Pt.new(xm, root_y + 22.0)
+
+                c.tri_solid(p_left, p_tip, p_mid, left_col, 0u32)
+                c.tri_solid(p_mid, p_tip, p_right, right_col, 0u32)
+                c.line(p_left, p_tip, ui.canvas.StrokeStyle { width: 1.2, ink: lit.with_alpha(0.58) })
+                si = si + 1u64
+            }
+        })
+    }
+}

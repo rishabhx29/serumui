@@ -1,0 +1,131 @@
+// Light rays: native canvas approximation of volumetric god-rays fanning from
+// an upper aperture. Alternating specular wedges and ambient dust motes drift
+// across the cone; the WebGL2 web demo provides full noise haze, cursor shadow
+// and click-triggered light pulses.
+namespace serumui.components
+
+priv fn light_rays_cone_pt(ox: f32, oy: f32, angle: f32, dist: f32) -> ui.canvas.Pt {
+    ui.canvas.Pt.new(ox + std.f32.sin(angle) * dist, oy + std.f32.cos(angle) * dist)
+}
+
+pub fn light_rays<Msg>(mut v: ui.View<Msg>, key: str, spread: f32, intensity: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.022
+    let sp = serumui.agent_dots.c01(spread)
+    let inten = serumui.agent_dots.c01(intensity)
+    let half_fan = 0.24 + sp * 0.88
+    let ox = w * 0.5
+    let oy: f32 = -18.0
+    let reach: f32 = 278.0
+
+    let ray_col = ui.Color.mix_srgb(p.accent, p.link, 0.28)
+    let core_col = ui.Color.mix_srgb(p.text, p.accent, 0.22)
+    let haze_col = ui.Color.mix_srgb(p.surface, p.accent, 0.24)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("rays", ui.Size { w, h }, |mut c, _| {
+            // Soft atmospheric cone backdrop (4 tris)
+            let bi: u64 = 0u64
+            while bi < 4u64 {
+                let f0 = (bi.to_f32() / 4.0) * 2.0 - 1.0
+                let f1 = ((bi + 1u64).to_f32() / 4.0) * 2.0 - 1.0
+                let a0 = f0 * half_fan * 1.18
+                let a1 = f1 * half_fan * 1.18
+                let mid = (f0 + f1) * 0.5
+                let fade = 1.0 - std.f32.abs(mid) * 0.55
+                c.tri_solid(
+                    ui.canvas.Pt.new(ox, oy),
+                    light_rays_cone_pt(ox, oy, a0, reach * 1.08),
+                    light_rays_cone_pt(ox, oy, a1, reach * 1.08),
+                    haze_col.with_alpha((0.08 + 0.16 * inten) * fade), 0u32
+                )
+                bi = bi + 1u64
+            }
+
+            // Volumetric rays (16 rays x 2 tris = 32 tris)
+            let rays: u64 = 16u64
+            let ri: u64 = 0u64
+            while ri < rays {
+                let u = (ri.to_f32() + 0.5) / rays.to_f32()
+                let norm = u * 2.0 - 1.0
+                let jitter = (serumui.agent_dots.seeded(ri * 7u64 + 3u64) - 0.5) * 0.06
+                let ang = norm * half_fan + jitter + std.f32.sin(t * 0.55 + ri.to_f32() * 0.43) * 0.035
+                let pulse = 0.55 + 0.45 * std.f32.sin(t * 1.35 + ri.to_f32() * 1.17)
+                let falloff = 1.0 - std.f32.abs(norm) * 0.62
+                let half_w = (0.025 + 0.022 * serumui.agent_dots.seeded(ri * 11u64)) * (0.65 + sp * 0.85)
+                let len = reach * (0.72 + 0.34 * serumui.agent_dots.seeded(ri * 17u64 + 5u64))
+                let alpha = (0.04 + 0.24 * inten) * pulse * falloff
+
+                c.tri_solid(
+                    ui.canvas.Pt.new(ox, oy),
+                    light_rays_cone_pt(ox, oy, ang - half_w, len),
+                    light_rays_cone_pt(ox, oy, ang + half_w, len),
+                    ray_col.with_alpha(alpha), 0u32
+                )
+                c.tri_solid(
+                    ui.canvas.Pt.new(ox, oy),
+                    light_rays_cone_pt(ox, oy, ang - half_w * 0.38, len * 0.84),
+                    light_rays_cone_pt(ox, oy, ang + half_w * 0.38, len * 0.84),
+                    core_col.with_alpha(alpha * 0.85), 0u32
+                )
+                c.line(
+                    ui.canvas.Pt.new(ox, 0.0),
+                    light_rays_cone_pt(ox, oy, ang, len * 0.78),
+                    ui.canvas.StrokeStyle { width: 1.0, ink: core_col.with_alpha(alpha * 0.65) }
+                )
+                ri = ri + 1u64
+            }
+
+            // Source aperture bloom crown (8 tris)
+            let ci: u64 = 0u64
+            while ci < 8u64 {
+                let ca0 = -1.5707963 + (ci.to_f32() / 8.0) * 3.1415927
+                let ca1 = -1.5707963 + ((ci + 1u64).to_f32() / 8.0) * 3.1415927
+                let r_crown = 42.0 + 18.0 * inten
+                c.tri_solid(
+                    ui.canvas.Pt.new(ox, 0.0),
+                    light_rays_cone_pt(ox, 0.0, ca0, r_crown),
+                    light_rays_cone_pt(ox, 0.0, ca1, r_crown),
+                    core_col.with_alpha(0.08 + 0.18 * inten), 0u32
+                )
+                ci = ci + 1u64
+            }
+
+            // Drifting light motes inside the cone (14 motes x 2 tris = 28 tris)
+            let mi: u64 = 0u64
+            while mi < 14u64 {
+                let seed_a = serumui.agent_dots.seeded(mi * 19u64 + 1u64)
+                let seed_d = serumui.agent_dots.seeded(mi * 29u64 + 7u64)
+                let drift = std.f32.fract(seed_d + t * (0.04 + seed_a * 0.05))
+                let mang = (seed_a * 2.0 - 1.0) * half_fan * 0.85
+                let mdist = 32.0 + drift * 210.0
+                let mx = ox + std.f32.sin(mang) * mdist
+                let my = oy + std.f32.cos(mang) * mdist
+                let mr = 1.4 + seed_a * 1.6
+                let ma = (1.0 - drift) * drift * 3.4 * (0.25 + 0.55 * inten)
+                let mcol = core_col.with_alpha(serumui.agent_dots.c01(ma))
+                c.tri_solid(ui.canvas.Pt.new(mx, my - mr), ui.canvas.Pt.new(mx + mr, my),
+                    ui.canvas.Pt.new(mx, my + mr), mcol, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(mx, my - mr), ui.canvas.Pt.new(mx, my + mr),
+                    ui.canvas.Pt.new(mx - mr, my), mcol, 0u32)
+                mi = mi + 1u64
+            }
+
+            // Top aperture slit
+            c.line(
+                ui.canvas.Pt.new(ox - 54.0, 1.0),
+                ui.canvas.Pt.new(ox + 54.0, 1.0),
+                ui.canvas.StrokeStyle { width: 2.0, ink: core_col.with_alpha(0.35 + 0.55 * inten) }
+            )
+        })
+    }
+}

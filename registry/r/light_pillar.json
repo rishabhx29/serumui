@@ -1,0 +1,16 @@
+{
+  "name": "light_pillar",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/light_pillar.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (LightPillar) via awesomebits.vercel.app (MIT)",
+  "description": "Swirling pillar of volumetric light that leans toward the cursor and surges on click. WebGL2 shader with a native canvas approximation."
+}

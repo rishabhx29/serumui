@@ -1,0 +1,133 @@
+// Ghost fibers: native canvas approximation of translucent ghostly ribbons
+// drifting through depth. Intertwined sine-wave fibre pairs carry soft halo
+// strokes, dimmer far strands and bright bead nodes. The WebGL2 web demo runs
+// the full volumetric ghost-fibre raymarch with pointer parallax.
+namespace serumui.components
+
+pub fn ghost_fibers<Msg>(mut v: ui.View<Msg>, key: str, ribbons: u64, depth: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let n = std.num.clamp(ribbons, 2u64, 10u64)
+    let dep = serumui.agent_dots.c01(depth)
+    let segs: u64 = 16u64
+    let step = (h + 28.0) / segs.to_f32()
+    let tau: f32 = 6.2831853
+
+    let c1 = p.accent
+    let c2 = ui.Color.mix_srgb(p.link, p.text, 0.22)
+    let c3 = ui.Color.mix_srgb(p.warn, p.text, 0.28)
+    let c4 = ui.Color.mix_srgb(p.link, p.accent, 0.38)
+    let bead_c = ui.Color.mix_srgb(p.text, p.link, 0.30)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // Beads: up to 10 ribbons x 3 beads x 2 tris = 60 tris (<= 128 cap). Strands are strokes.
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("gfib_drift", ui.Size { w: w, h: h }, |mut c, _| {
+            // Dim depth wash.
+            c.arc(
+                ui.canvas.Pt.new(w * 0.5, h * 0.5),
+                90.0,
+                0.0, tau,
+                ui.canvas.StrokeStyle { width: 46.0, ink: ui.Color.mix_srgb(c1, c2, 0.5).with_alpha(0.04 + dep * 0.04) }
+            )
+
+            let ri: u64 = 0u64
+            while ri < n {
+                let rf = ri.to_f32()
+                let nf = if n > 1u64 { (n - 1u64).to_f32() } else { 1.0 }
+                let layer = rf / nf
+                let seed = serumui.agent_dots.seeded(ri * 23u64 + 7u64)
+                let seed2 = serumui.agent_dots.seeded(ri * 41u64 + 3u64)
+                let base_x = w * (0.08 + 0.84 * seed)
+                let amp = 16.0 + dep * 34.0 + seed2 * 10.0
+                let phase = t * (0.42 + seed2 * 0.46) + rf * 1.42
+                let phase2 = t * (0.37 + seed * 0.40) + rf * 0.9 + 3.1415927
+                let fibre_col = if ri % 4u64 == 0u64 {
+                    c1
+                } else if ri % 4u64 == 1u64 {
+                    c2
+                } else if ri % 4u64 == 2u64 {
+                    c3
+                } else {
+                    c4
+                }
+                let core_alpha = (0.20 + 0.50 * layer) * (0.62 + dep * 0.42)
+                let core_w = 0.9 + layer * (1.0 + dep * 1.3)
+                let halo_w = 5.0 + layer * 7.0 + dep * 5.0
+
+                // Twin intertwined strands.
+                let strand: u64 = 0u64
+                while strand < 2u64 {
+                    let sphase = if strand == 0u64 { phase } else { phase2 }
+                    let sdir = if strand == 0u64 { 1.0 } else { -0.78 }
+                    let sa_mul = if strand == 0u64 { 1.0 } else { 0.70 }
+                    let k: u64 = 0u64
+                    let mut_x = base_x
+                    let mut_y: f32 = -14.0
+                    while k < segs {
+                        let y1 = -14.0 + (k.to_f32() + 1.0) * step
+                        let x1 = base_x +
+                            (std.f32.sin(y1 * 0.021 + sphase) * amp +
+                             std.f32.sin(y1 * 0.050 - t * 0.82 + rf * 0.8 + (if strand == 0u64 { 0.0 } else { 1.7 })) * (5.0 + dep * 9.0)) * sdir
+                        let fade = std.f32.sin((k.to_f32() + 1.0) / segs.to_f32() * 3.1415927)
+                        // Soft ghost halo.
+                        c.line(
+                            ui.canvas.Pt.new(mut_x, mut_y),
+                            ui.canvas.Pt.new(x1, y1),
+                            ui.canvas.StrokeStyle {
+                                width: halo_w * sa_mul,
+                                ink: fibre_col.with_alpha((0.045 + 0.075 * layer) * (0.4 + 0.6 * fade))
+                            }
+                        )
+                        // Crisp luminous core.
+                        c.line(
+                            ui.canvas.Pt.new(mut_x, mut_y),
+                            ui.canvas.Pt.new(x1, y1),
+                            ui.canvas.StrokeStyle {
+                                width: core_w * sa_mul,
+                                ink: ui.Color.mix_srgb(fibre_col, p.text, 0.25).with_alpha(core_alpha * (0.35 + 0.65 * fade))
+                            }
+                        )
+                        mut_x = x1
+                        mut_y = y1
+                        k = k + 1u64
+                    }
+                    strand = strand + 1u64
+                }
+
+                // Bright bead nodes along the main strand (3 beads per ribbon).
+                let bj: u64 = 0u64
+                while bj < 3u64 {
+                    let by = h * (0.22 + bj.to_f32() * 0.28) + 6.0 * std.f32.sin(t * 1.1 + rf * 1.7 + bj.to_f32())
+                    let bx = base_x +
+                        std.f32.sin(by * 0.021 + phase) * amp +
+                        std.f32.sin(by * 0.050 - t * 0.82 + rf * 0.8) * (5.0 + dep * 9.0)
+                    let bs = 1.6 + layer * 1.8 + dep * 1.0 + 0.5 * std.f32.sin(t * 2.3 + rf * 1.1 + bj.to_f32())
+                    let bink = ui.Color.mix_srgb(bead_c, fibre_col, 0.35).with_alpha((0.34 + 0.46 * layer) * (0.7 + 0.3 * std.f32.sin(t * 2.1 + rf + bj.to_f32() * 1.9)))
+                    c.tri_solid(
+                        ui.canvas.Pt.new(bx, by - bs),
+                        ui.canvas.Pt.new(bx - bs, by),
+                        ui.canvas.Pt.new(bx, by + bs),
+                        bink, 0u32
+                    )
+                    c.tri_solid(
+                        ui.canvas.Pt.new(bx, by - bs),
+                        ui.canvas.Pt.new(bx + bs, by),
+                        ui.canvas.Pt.new(bx, by + bs),
+                        bink, 0u32
+                    )
+                    bj = bj + 1u64
+                }
+                ri = ri + 1u64
+            }
+        })
+    }
+}

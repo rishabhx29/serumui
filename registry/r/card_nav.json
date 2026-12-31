@@ -1,0 +1,15 @@
+{
+  "name": "card_nav",
+  "namespace": "serumui.components",
+  "category": "navigation",
+  "files": [
+    "src/components/card_nav.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (CardNav) via reactbits.dev (MIT)",
+  "description": "Card Nav: compact menu bar that unfolds into three link cards when open; the Menu/Close button emits toggle."
+}

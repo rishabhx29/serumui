@@ -1,0 +1,16 @@
+{
+  "name": "galaxy",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/galaxy.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Galaxy) via awesomebits.vercel.app (MIT)",
+  "description": "Endless flight through a twinkling starfield with warp jumps, cursor repulsion and Serum-synced star palettes. WebGL2 shader with a native canvas approximation."
+}

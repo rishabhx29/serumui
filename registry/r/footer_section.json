@@ -1,0 +1,15 @@
+{
+  "name": "footer_section",
+  "namespace": "serumui.components",
+  "category": "blocks",
+  "files": [
+    "src/components/footer_section.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "inspiredBy": "SerumUI original",
+  "description": "SerumUI original footer block: brand block with status pill, three link columns, newsletter CTA with subscribed state, giant wordmark and legal bar."
+}

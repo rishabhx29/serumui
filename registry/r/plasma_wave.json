@@ -1,0 +1,16 @@
+{
+  "name": "plasma_wave",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/plasma_wave.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (PlasmaWave) via awesomebits.vercel.app (MIT)",
+  "description": "Two ribbons of luminous plasma curling through each other with soft glow and white-hot cores. WebGL2 shader with a native canvas approximation."
+}

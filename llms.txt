@@ -1,6 +1,6 @@
 # SerumUI
 
-> SerumUI is a Blood-themed, copy-paste UI component library and registry for the Blood programming language (v0.0.28), built on `pkg/ui` and `ui.kit`. It follows the shadcn/ui copy-paste ownership model: no runtime package to import, components are plain Blood functions over `ui.View<Msg>` that you copy into your project and own. Includes 78 components, six Blood-family theme packs, a live web showcase (https://serumui.pages.dev), a native gallery app (`serum.gallery.main`), headless interaction tests, and an agent-ready registry (`llms.txt`, `registry.json`, `openapi.json`, `registry/add.py`).
+> SerumUI is a Blood-themed, copy-paste UI component library and registry for the Blood programming language (v0.0.28), built on `pkg/ui` and `ui.kit`. It follows the shadcn/ui copy-paste ownership model: no runtime package to import, components are plain Blood functions over `ui.View<Msg>` that you copy into your project and own. Includes 151 components, six Blood-family theme packs, a live web showcase (https://serumui.pages.dev), a native gallery app (`serum.gallery.main`), headless interaction tests, and an agent-ready registry (`llms.txt`, `registry.json`, `openapi.json`, `registry/add.py`).
 
 ## Install
 
@@ -42,7 +42,7 @@ python3 registry/add.py --registry https://serumui.pages.dev --out ./src button 
 
 Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `files`, `requires`, `inspiredBy`, `bloodFit` (`D` = maps directly to `pkg/ui`, `A` = adapted via `v.canvas` or springs), and `description`.
 
-## Components (78)
+## Components (151)
 
 ### Keyboard
 - `mechanical_keyboard`: Sculpted 75% mechanical keyboard with Crimson, Classic, Dolch, and Scarlet colorways, chamfered keycaps, press travel, and `on_key` callback.
@@ -54,6 +54,12 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 - `icon_button`: Symbol button using `v.system_symbol` and `ButtonSpec` variants.
 - `magnetic_button`: Hover-magnetic crimson CTA with animated arrow and scale spring.
 - `liquid_button`: Organic ink-blob button with phase-driven displacement and press recoil.
+- `specular_button`: Pointer-tracked glass button whose rim catches a moving specular highlight, with an inner glass wash, press travel and a clean reduced-motion state.
+- `fuse_button`: Two-step action button: the first press lights a burning fuse along the rim, then the label swaps to Done with an Undo window that re-arms if clicked.
+- `pulse_heart`: Like button with a damped heart pulse on press, a ring of burst dots, a 3D flip and a rolling count that springs to the new total.
+- `sling_button`: Send button you pull back like a slingshot: drag past the threshold, release to fire the arrow with spring recoil, or let it snap home below threshold.
+- `fold_send`: Paper-plane send button: press to fold the message, fly the plane along an arc, then settle into Sent with an automatic retry state on failure.
+- `hold_button`: Hold-to-confirm button whose liquid fill rises while pressed, snaps back if released early, and locks into a confirmed state.
 
 ### Badges & indicators
 - `badge`: Capsule label in Accent, Neutral, Ok, Warn, Danger and Link tones.
@@ -66,6 +72,14 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 - `spotlight_card`: Layered glow card with lit state and fade-enter accent wash.
 - `glow_border`: Accent hairline border with animated top light sweep.
 - `bento_grid`: Two-column staggered bento cells with spotlight-accented panels.
+- `pixel_card`: Card whose surface dissolves into a grid of canvas pixels on hover, revealing an accent-tinted underlay, then reassembles with per-cell spring timing.
+- `profile_card`: 3D tilt profile card with a holographic foil sweep, pointer-tracked glare, dynamic highlight and an inline SVG portrait.
+- `bounce_cards`: A fan of stacked cards that springs apart on hover or press, each rotating and lifting on its own spring, with inline SVG artwork and captions.
+- `decay_card`: WebGL2 card whose poster artwork tears and melts under a noise turbulence field, with pointer-driven decay and procedural poster art.
+- `border_glow`: Card whose border lights up under a pointer-tracked radial glow, with an iris edge highlight, a soft interior wash and an accent ring on press.
+- `sticker_peel`: Die-cut sticker with a thick paper border and soft shadow that curls back toward the pointer on hover and detaches on click.
+- `fluted_glass`: WebGL2 reeded-glass pane that refracts media through vertical cylindrical flutes with lenticular echoes, specular rib crests and a pointer-driven leading edge.
+- `electric_border`: Crackling electric arcs that trace a card outline, surge near the cursor and leap off in sparks.
 
 ### Navigation
 - `ruler`: Awwwards ruler navigation translation — 1pt hairline, ticks and progress fill.
@@ -77,6 +91,11 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 - `file_tree`: Indented path tree with folder markers and crimson selection bar.
 - `highlight_grid`: Grid with an accent highlight plate gliding behind the active cell.
 - `hover_reveal_list`: Row list paired with an elevated fade-enter preview panel.
+- `pill_nav`: Floating pill navigation with a spring-driven active pill, hover label roll, mobile overlay and scroll-reactive blending.
+- `card_nav`: Top navigation that expands into a card of link sections, with staggered link reveal, a rotating menu button and scroll collapse.
+- `staggered_menu`: Full-screen staggered menu: panels slide in sequence, links rise one by one and a social strip follows. WAAPI-driven with a reduced-motion fallback.
+- `line_sidebar`: Sidebar list with a single accent line that travels between active items, stretching on hover and snapping on select.
+- `gooey_menu`: Liquid dropdown where a pill morphs and fuses with a dropping panel through a metaball threshold, with spring physics and staggered option rows.
 
 ### Feedback & overlays
 - `equaliser`: Five-bar level meter for audio/loading micro-feedback.
@@ -87,12 +106,16 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 - `sheet`: Bottom-edge overlay sheet with body closure and close message.
 - `toast_stack`: Layered toast cards with depth scale and opacity falloff.
 - `pulse_rings`: Concentric expanding accent rings driven by a tick counter.
+- `status_mark`: Single glyph for five task states: dashed pending ring, spinning or progress-tracked running arc, check or cross completion, with an optional strike-through label.
+- `call_chip`: Compact tool-call pill: icon rolls between tool, check and retry, fill tracks expected duration, green wash or red error shake, and the error chip becomes the retry button.
+- `warm_tooltip`: Group-aware tooltip with a cold fuse delay, warm window for instant swaps, glide between anchors and lean into travel; keyboard and touch long-press supported.
 
 ### Data
 - `plain_grid`: Compact presentation grid with headers, rows and a selection callback.
 - `data_grid`: Controlled typed grid with search, compound typed filters, stable sorting, pagination, selection, basic editing, column chooser/pinning/auto-size, resize/reorder/visibility, CSV export, and responsive scrolling.
 - `stat_card`: KPI card with headline value, delta and positive/negative tone.
 - `sparkline`: Compact `v.canvas` chart for a float series.
+- `slosh_gauge`: Calibrated vertical level meter with a sloshing liquid surface that responds smoothly to drag velocity and tilt.
 
 ### Display
 - `marquee`: Phase-driven horizontal marquee strip with animated offset.
@@ -104,6 +127,12 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 - `typing_animation`: Character-by-character typed reveal with blinking accent caret.
 - `animated_list`: Staggered fade-enter list with crimson index dots.
 - `sparkles_text`: Semibold headline with three orbiting accent sparkles.
+- `counter`: Odometer-style number where each digit is a ten-numeral strip driven by a damped spring, with motion blur, width interpolation for appearing digits and locale grouping.
+- `key_reveal`: Secret field that masks its middle run with dots and reveals character by character on hold or toggle, with a five-second countdown ring and copy feedback.
+- `split_flap_board`: Mechanical departure-board glyphs that split on a horizontal hinge — the old top flap falls away, then the new bottom flap swings into place with a shadow.
+- `photo_dither`: Real Bayer 8×8 ordered dithering, Atkinson and Floyd–Steinberg error diffusion, rotated CMYK halftone screens, duotone and ASCII on live image input, all mapped to the active Serum ramp.
+- `hypnotic_pattern`: Seamless 60 FPS op-art tile loop with six kaleidoscopic styles — lotus bloom, moiré rings, pinwheel, warped checker, wave lattice and starburst rays — coloured from the active Serum tokens.
+- `meta_balls`: Liquid metaballs that merge, stretch and pinch apart with a cursor-driven blob, themed from the active Serum palette.
 
 ### Particles
 - `particle_scene`: Particle world scene — a flock morphs through five forms (0 glyph, 1 cube, 2 sphere, 3 heart, 4 torus) over a nebula horizon with orbit rings, pulse rings and drifting embers.
@@ -112,6 +141,7 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 - `particle_sphere`: Fibonacci-lattice orb flock with depth-scaled particles and orbit rings.
 - `particle_heart`: Parametric heart canopy with a light interior fill over a sparse trunk and two branches.
 - `particle_torus`: Tilted particle ring that closes the five-shape journey.
+- `dot_sphere_orb`: Thousands of tiny dots arranged in latitudinal bands on a rotating sphere, with voice amplitude, band breathing and state-driven accent highlights.
 
 ### Inputs
 - `switch_toggle`: Spring-translated knob toggle with Blood accent track.
@@ -141,6 +171,58 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 - `terminal_window`: macOS-style terminal window with traffic-light chrome, typewriter command entry, colored output and blinking cursor.
 - `code_diff`: GitHub-style code diff with dual line-number gutters, green/red line bands, syntax tinting and collapsible hunks.
 - `empty_state`: Empty state card with accent icon tile, supporting copy, primary/secondary actions and an animated empty-to-populated transition.
+- `elastic_slider`: Range slider with an elastic thumb and rubber-band track: drag past either end to stretch, release to snap, with a live value readout.
+- `rubber_segment`: Segmented control whose active indicator stretches toward the pointer like rubber and springs into place on select.
+- `scrub_field`: Number input you drag horizontally to scrub: pointer velocity tilts the value, arrow keys step, and the readout decays back to rest.
+- `glide_select`: Custom select with a gliding highlighted row, spring popover, type-ahead and full keyboard navigation.
+- `spring_check`: Checkbox with a spring-drawn tick, press squish and a subtle accent ring; supports checked, mixed and disabled states.
+
+### Inputs & AI
+
+- `agent_state_orb`: One dotted indicator for every agent action — 196 depth-sorted dots morph between nine formations (thinking, listening, speaking, searching, working, planning, building, analyzing, processing) with a staggered ripple.
+- `crystal_prompt`: AI prompt composer with an edge-to-edge pixel-crystal lattice along the bottom that ripples organically and rises into a magnetic spire toward pointer hover, with model selector, attachments and voice toggle.
+- `agent_face`: A black lacquer pebble with glowing eyes and a colour rim light that shifts across idle, listening, thinking, searching, creating and speaking states.
+- `agent_trace`: Live reasoning trace with current step, running timer and fold to 'Thought for Ns', plus a tool-call status card and human-in-the-loop verification gate.
+
+### Shaders
+
+- `ghost_fibers`: Layered ribbons of fine glowing fibers that twist, fold and drift through soft depth of field.
+- `balatro`: Swirling Balatro-inspired paint shader with crisp pixelation, cursor-stirred vortices and click whirlpools, mapped to Serum's active palette.
+- `ferrofluid`: Glossy sea of magnetic fluid where swells of spikes roll in and the pointer raises a reactive crown, with a native canvas spike-wave approximation.
+- `galaxy`: Endless flight through a twinkling starfield with warp jumps, cursor repulsion and Serum-synced star palettes.
+- `molten_metal`: Swirling caustic filaments with white-hot cores that heat up under the cursor and flare on click, driven by active Serum tokens.
+- `liquid_chrome`: Metallic chrome ribbons swirling through a dark pool with interactive cursor ripples and specular Serum palette highlights.
+- `topography`: 3D terrain drawn in glowing contour lines that rises under the cursor and radiates light pulses on click.
+- `crt_warp`: Blocky plasma glowing on a curved CRT with scanlines, phosphor aperture mask, afterglow and pointer distortion.
+- `holo_mosaic`: Holographic tiles splitting light into sweeping spectrum flashes with glitter and click waves, bound to the active Serum palette.
+- `radar`: Phosphor radar scope whose rotating sweep leaves an afterglow trail and illuminates moving contacts.
+- `light_rays`: Volumetric light shafts with atmospheric haze and pointer steering, rendered via WebGL2 with a native canvas ray-fan fallback.
+- `light_tunnel`: Swirling fibre-optic tunnel where comets of light race into depth, steered by the cursor.
+- `prismatic_burst`: Burst of prismatic light rays that leans toward the cursor and sends a wave of light outward on click.
+- `light_pillar`: Swirling pillar of volumetric light that leans toward the cursor and surges on click.
+- `liquid_ether`: Interactive glowing fluid simulation that swirls under the cursor, colored by flow velocity.
+- `prism`: Rotating spectral glass prism with volumetric dispersion, interactive tilt and live Serum tinting.
+- `iridescence`: Liquid iridescent surface with shifting pearlescent folds you can stir with the cursor.
+- `silk`: Flowing satin folds with glossy specular highlights that turn toward the cursor and ripple on click.
+- `lightning`: Crackling branching lightning arcs that bend toward the cursor and strike wherever you click.
+- `plasma_wave`: Two ribbons of luminous plasma curling through each other with soft glow and white-hot cores.
+- `magic_rings`: Glowing concentric rings pulsing outward in a wave, swelling toward the cursor and flaring on click.
+- `dark_veil`: Silky neural veil of light drifting in the dark and bending smoothly around the cursor.
+- `grid_scan`: 3D perspective grid corridor swept by a glowing scanning beam that tracks your view.
+- `acid_squares`: Rolling field of glossy bevelled squares rippling under two drifting colored studio lights.
+- `heatwave`: Arcs of rising thermal shimmer warming around the cursor and radiating a heat wave on click.
+- `sliced_waves`: Waves of colored light sliced into glowing 3D bars with depth-of-field focus following the cursor.
+- `pixel_blast`: Dithered pixel clouds that drift, shimmer and ripple under the cursor with an optional perspective floor.
+- `flux_lines`: Glowing field lines tracing a churning magnetic fluid, curled and revealed by the cursor magnet.
+- `splash_cursor`: Real-time Navier-Stokes ink fluid simulation that trails the cursor and bursts into colorful splashes on click.
+- `aurora`: Flowing aurora borealis shader adapted from React Bits (awesomebits.vercel.app) with cursor drift, WebGL2 simplex ribbons, and live Serum palette tinting.
+
+### Blocks & sections
+
+- `hero_section`: Original SerumUI hero: editorial headline with serif accent swash, install command copy, stat strip and a three-tile component tray.
+- `pricing_section`: Original SerumUI pricing block: three tiers, monthly and yearly toggle with tweened prices, highlighted Pro plan and trust notes.
+- `faq_section`: Original SerumUI FAQ: sticky intro card and single-open accordion with animated grid rows, rotating plus icons and arrow-key roving.
+- `footer_section`: Original SerumUI footer: brand column with status pill, three link columns, validated newsletter form, giant wordmark and social bar.
 
 ## Templates
 

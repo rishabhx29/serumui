@@ -1,0 +1,16 @@
+{
+  "name": "light_tunnel",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/light_tunnel.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (LightTunnel) via awesomebits.vercel.app (MIT)",
+  "description": "Swirling fibre-optic tunnel where comets of light race into depth, steered by the cursor. WebGL2 shader with a native canvas approximation."
+}

@@ -1,0 +1,123 @@
+// Flux lines: native canvas approximation of curl-field streamlines. Smooth
+// flowing lines sweep across the frame, bent by an animated swirl field, each
+// with a bright comet head and cyclic accent/link/warn colouring. The WebGL2
+// web demo renders the full curl-noise particle-flux shader with pointer drag.
+namespace serumui.components
+
+priv fn flux_ramp(c1: ui.Color, c2: ui.Color, c3: ui.Color, x: f32) -> ui.Color {
+    let f = x - 3.0 * std.f32.floor(x / 3.0)
+    if f < 1.0 {
+        ui.Color.mix_srgb(c1, c2, f)
+    } else if f < 2.0 {
+        ui.Color.mix_srgb(c2, c3, f - 1.0)
+    } else {
+        ui.Color.mix_srgb(c3, c1, f - 2.0)
+    }
+}
+
+pub fn flux_lines<Msg>(mut v: ui.View<Msg>, key: str, curl: f32, lines: u64, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let crl = serumui.agent_dots.c01(curl)
+    let n = std.num.clamp(lines, 4u64, 16u64)
+    let steps: u64 = 16u64
+    let seg = (w + 36.0) / steps.to_f32()
+    let tau: f32 = 6.2831853
+
+    let c1 = p.accent
+    let c2 = ui.Color.mix_srgb(p.link, p.accent, 0.20)
+    let c3 = ui.Color.mix_srgb(p.warn, p.text, 0.20)
+    let head_c = ui.Color.mix_srgb(p.text, p.link, 0.30)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // Flow lines are strokes; small comet spark diamonds = up to 16 x 2 = 32 tris.
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("flux_streams", ui.Size { w: w, h: h }, |mut c, _| {
+            // Subtle field wash.
+            c.arc(
+                ui.canvas.Pt.new(w * 0.5, h * 0.5),
+                78.0 + crl * 26.0,
+                0.0, tau,
+                ui.canvas.StrokeStyle { width: 40.0, ink: ui.Color.mix_srgb(c1, c2, 0.5).with_alpha(0.04 + crl * 0.03) }
+            )
+
+            let li: u64 = 0u64
+            while li < n {
+                let lf = li.to_f32()
+                let seed = serumui.agent_dots.seeded(li * 23u64 + 9u64)
+                let y_base = h * ((lf + 0.5) / n.to_f32()) + (seed - 0.5) * (h / n.to_f32()) * 0.45
+                let line_tone = lf * 0.42 + t * 0.08
+                let line_w = 0.9 + crl * 1.3 + seed * 0.5
+                let amp = 0.45 + crl * 0.85
+                let x_start: f32 = -18.0
+                let mut_x = x_start
+                let mut_y = y_base
+                let k: u64 = 0u64
+                let head_x = x_start
+                let head_y = y_base
+                while k < steps {
+                    let x1 = mut_x + seg
+                    let slope =
+                        std.f32.sin(mut_x * 0.017 + t * 0.85 + lf * 0.58 + seed * 2.0) * 1.15 +
+                        std.f32.cos(mut_y * 0.031 - t * 0.95 + lf * 0.33) * 0.85
+                    let y1 = std.f32.clamp(mut_y + slope * amp * seg * 0.42, 4.0, h - 4.0)
+                    let u = k.to_f32() / steps.to_f32()
+                    let fade = std.f32.sin(u * 3.1415927)
+                    let tone = line_tone + u * 1.55
+                    let seg_col = flux_ramp(c1, c2, c3, tone)
+                    c.line(
+                        ui.canvas.Pt.new(mut_x, mut_y),
+                        ui.canvas.Pt.new(x1, y1),
+                        ui.canvas.StrokeStyle {
+                            width: line_w * (0.55 + 0.55 * fade),
+                            ink: seg_col.with_alpha((0.18 + 0.50 * crl + seed * 0.16) * (0.25 + 0.75 * fade))
+                        }
+                    )
+                    mut_x = x1
+                    mut_y = y1
+                    if k == steps - 1u64 {
+                        // Bright comet head at the line's end.
+                        head_x = mut_x
+                        head_y = mut_y
+                    }
+                    k = k + 1u64
+                }
+
+                // Comet head diamond (2 tris) + trailing glow streak.
+                let hs = 1.8 + crl * 2.0 + seed * 1.2
+                let hcol = ui.Color.mix_srgb(head_c, flux_ramp(c1, c2, c3, line_tone + 1.4), 0.35)
+                let htop = ui.canvas.Pt.new(head_x, head_y - hs)
+                let hbot = ui.canvas.Pt.new(head_x, head_y + hs)
+                let hlft = ui.canvas.Pt.new(head_x - hs * 1.5, head_y)
+                let hrgt = ui.canvas.Pt.new(head_x + hs * 1.5, head_y)
+                c.tri_solid(htop, hlft, hbot, hcol.with_alpha(0.75), 0u32)
+                c.tri_solid(htop, hbot, hrgt, hcol.with_alpha(0.75), 0u32)
+                c.arc(
+                    ui.canvas.Pt.new(head_x, head_y),
+                    hs * 2.4,
+                    0.0, tau,
+                    ui.canvas.StrokeStyle { width: 1.0, ink: hcol.with_alpha(0.25) }
+                )
+                // A couple of loose flux motes riding the field.
+                let mote_a = t * (0.6 + seed) + lf * 1.9
+                let mx = w * std.f32.fract(seed * 0.37 + t * 0.035 * (0.5 + seed))
+                let my = std.f32.clamp(y_base + std.f32.sin(mote_a + mx * 0.018) * (12.0 + crl * 32.0), 4.0, h - 4.0)
+                c.arc(
+                    ui.canvas.Pt.new(mx, my),
+                    1.4 + crl * 1.2,
+                    0.0, tau,
+                    ui.canvas.StrokeStyle { width: 1.0, ink: flux_ramp(c1, c2, c3, line_tone + 2.1).with_alpha(0.5 + 0.3 * crl) }
+                )
+                li = li + 1u64
+            }
+        })
+    }
+}

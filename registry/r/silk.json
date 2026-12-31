@@ -1,0 +1,16 @@
+{
+  "name": "silk",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/silk.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Silk) via awesomebits.vercel.app (MIT)",
+  "description": "Flowing satin folds with glossy specular highlights that turn toward the cursor and ripple on click. WebGL2 shader with a native canvas approximation."
+}

@@ -1,0 +1,16 @@
+{
+  "name": "balatro",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/balatro.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Balatro) via awesomebits.vercel.app (MIT)",
+  "description": "Domain-warped swirling paint shader with pixel stepping, pointer stir field, click twirls and optional CRT scanlines; WebGL2 shader with a native polar-wedge canvas approximation."
+}

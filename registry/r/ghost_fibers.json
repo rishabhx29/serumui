@@ -1,0 +1,16 @@
+{
+  "name": "ghost_fibers",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/ghost_fibers.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (GhostFibers) via awesomebits.vercel.app (MIT)",
+  "description": "Layered ribbons of fine glowing fibers that twist, fold and drift through soft depth of field. WebGL2 shader with a native canvas approximation."
+}

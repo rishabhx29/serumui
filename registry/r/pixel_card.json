@@ -1,0 +1,16 @@
+{
+  "name": "pixel_card",
+  "namespace": "serumui.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/pixel_card.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (PixelCard) via reactbits.dev (MIT)",
+  "description": "Pixel Card: reveal card with a deterministic pixel mosaic that lights up when active under a bold centred label."
+}

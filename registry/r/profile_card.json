@@ -1,0 +1,15 @@
+{
+  "name": "profile_card",
+  "namespace": "serumui.components",
+  "category": "surfaces",
+  "files": [
+    "src/components/profile_card.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (ProfileCard) via reactbits.dev (MIT)",
+  "description": "Profile Card: glass profile tile with a canvas portrait, sun disc, tilt-driven foil glare and a footer with handle and online status chip."
+}

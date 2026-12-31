@@ -1,0 +1,54 @@
+// Scrub field: draggable token chip. Dragging horizontally scrubs a 0..100
+// value from the pointer ratio and emits `change(value)`.
+namespace serumui.components
+
+pub fn scrub_field<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, p: serumui.Palette, change: |f32| -> Msg) {
+    let vv = if std.f32.is_finite(value) { std.f32.clamp(value, 0.0, 100.0) } else { 0.0 }
+    let t = vv / 100.0
+    let w: f32 = 210.0
+    let h: f32 = 52.0
+    let base_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(ui.Color.mix_srgb(p.border, p.accent, 0.15 + 0.5 * t))
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 12.0
+    })
+    let label_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_MEDIUM)
+        color: .Some(p.muted)
+    })
+    let val_sid = v.style(ui.Style {
+        font: ui.Font.sized(15.0, ui.FACE_TABULAR_MONO)
+        color: .Some(ui.Color.mix_srgb(p.text, p.accent, 0.25 + 0.5 * t))
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h } }) { mut v =>
+        // Base surface doubles as the drag hit target.
+        v.rect("base", ui.Box { w: .Fill, h: .Fill, style: base_sid })
+        v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+            let r = if std.f32.is_finite(ev.ratio_x()) { ev.ratio_x() } else { 0.0 }
+            .Some(change(std.f32.clamp(r, 0.0, 1.0) * 100.0))
+        })
+        v.describe(ui.SELECTABLE, "")
+        // Accent progress band along the bottom edge (2 triangles) + tick at value.
+        v.col("bar_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("scrub_bar", ui.Size { w, h }, |mut c, _| {
+                let y0: f32 = h - 5.0
+                let y1: f32 = h - 2.0
+                let x1 = 8.0 + (w - 16.0) * t
+                c.tri_solid(ui.canvas.Pt.new(8.0, y0), ui.canvas.Pt.new(x1, y0), ui.canvas.Pt.new(x1, y1), p.accent.with_alpha(0.85), 0u32)
+                c.tri_solid(ui.canvas.Pt.new(8.0, y0), ui.canvas.Pt.new(x1, y1), ui.canvas.Pt.new(8.0, y1), p.accent.with_alpha(0.6), 0u32)
+                c.line(ui.canvas.Pt.new(x1, y0 - 4.0), ui.canvas.Pt.new(x1, y1 + 2.0), ui.canvas.StrokeStyle { width: 1.8, ink: p.text.with_alpha(0.8) })
+            })
+        }
+        // Text overlay.
+        v.col("text_layer", ui.Box { w: .Fill, h: .Fill, justify: .Center, pad: ui.Insets { left: 14.0, top: 0.0, right: 14.0, bottom: 4.0 }, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.row("line", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween, align: .Center }) { mut v =>
+                v.text("label", if label == "" { "Radius" } else { label }, label_sid)
+                v.text("value", "${vv.to_u64()}", val_sid)
+            }
+        }
+    }
+}

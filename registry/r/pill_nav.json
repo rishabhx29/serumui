@@ -1,0 +1,15 @@
+{
+  "name": "pill_nav",
+  "namespace": "serumui.components",
+  "category": "navigation",
+  "files": [
+    "src/components/pill_nav.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (PillNav) via reactbits.dev (MIT)",
+  "description": "Pill Nav: floating capsule navigation bar with five items, an accent-filled active pill and select(index) message."
+}

@@ -1,0 +1,76 @@
+// Agent trace: live reasoning status with a rolling timer, trace rows, a
+// tool-call status line and a verification gate. No CSS, no moving parts
+// outside ui.SharedDocument + a hairline canvas sweep.
+namespace serumui.components
+
+pub fn agent_trace<Msg>(mut v: ui.View<Msg>, key: str, status: u64, label: str, seconds: f32, expanded: bool, p: serumui.Palette) {
+    let st = status % 4u64
+    let head_txt = if st == 2u64 { "Thought for ${seconds}s" }
+        else if st == 3u64 { "Stopped thinking" }
+        else if st == 1u64 { "Verifying action" }
+        else { label }
+    let dot_col = if st == 2u64 { p.ok } else if st == 3u64 { p.faint } else { p.accent }
+    let panel_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 10.0
+        pad: ui.Insets.xy(12.0, 10.0)
+    })
+    let head_sid = v.style(ui.Style {
+        font: ui.Font.sized(12.5, ui.FACE_MEDIUM)
+        color: .Some(p.text)
+    })
+    let time_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_REGULAR)
+        color: .Some(p.faint)
+    })
+    let row_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let tool_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 7.0
+        pad: ui.Insets.xy(9.0, 7.0)
+        font: ui.Font.sized(11.0, ui.FACE_REGULAR)
+        color: .Some(p.text)
+    })
+
+    v.col(key, ui.Box { style: panel_sid, w: .Fill, h: .Hug, gap: 9.0 }) { mut v =>
+        v.row("head", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 9.0 }) { mut v =>
+            v.canvas("dot", ui.Size { w: 8.0, h: 8.0 }, |mut c, _| {
+                c.tri_solid(ui.canvas.Pt.new(4.0, 0.0), ui.canvas.Pt.new(8.0, 8.0),
+                    ui.canvas.Pt.new(0.0, 8.0), dot_col, 0u32)
+            })
+            v.text("label", head_txt, head_sid)
+            v.spacer("flex", .Fill, .Fill)
+            if st == 0u64 { v.text("timer", "${seconds}s", time_sid) }
+        }
+        if expanded {
+            v.canvas("sweep", ui.Size { w: 520.0, h: 1.0 }, |mut c, _| {
+                c.line(ui.canvas.Pt.new(0.0, 0.5), ui.canvas.Pt.new(520.0, 0.5),
+                    ui.canvas.StrokeStyle { width: 1.0, ink: p.border })
+                if st == 0u64 {
+                    c.line(ui.canvas.Pt.new(0.0, 0.5), ui.canvas.Pt.new(180.0, 0.5),
+                        ui.canvas.StrokeStyle { width: 1.0, ink: p.accent })
+                }
+            })
+            v.col("rows", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                v.text("r1", "Reading the calendar", row_sid)
+                v.text("r2", "Checking available slots", row_sid)
+                v.text("r3", "Calling search_web", row_sid)
+            }
+            v.text("tool", "✓  search_web · Done", tool_sid)
+            if st == 1u64 {
+                v.row("verify", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }) { mut v =>
+                    v.text("vlabel", "Confirm 3 invitations", row_sid)
+                    v.spacer("flex", .Fill, .Fill)
+                    v.text("vbtn", "Approve", tool_sid)
+                }
+            }
+        }
+    }
+}

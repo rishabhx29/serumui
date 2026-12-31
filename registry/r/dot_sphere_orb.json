@@ -1,0 +1,15 @@
+{
+  "name": "dot_sphere_orb",
+  "namespace": "serumui.components",
+  "category": "particles",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/dot_sphere_orb.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "description": "Banded point-cloud voice orb with state-driven amplitude; WebGL2 point cloud with a 96-dot native canvas approximation."
+}

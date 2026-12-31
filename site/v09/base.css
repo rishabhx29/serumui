@@ -1,0 +1,124 @@
+/* SerumUI — Round 09 shared stage + chrome for UI component demos. */
+
+.v9-root {
+  width: 100%;
+  color: var(--text);
+  font-family: var(--font);
+  display: flex;
+  flex-direction: column;
+}
+.v9-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  min-height: 440px;
+  padding: 44px 28px;
+}
+.v9-stage--top { justify-content: flex-start; }
+.v9-stage--flat { padding: 36px 28px; }
+.v9-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 18px; }
+.v9-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.v9-hint {
+  margin: 0;
+  font: 500 11px/1.5 var(--mono);
+  letter-spacing: 0.02em;
+  color: var(--faint);
+  text-align: center;
+}
+.v9-hint kbd,
+.v9-kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font: 500 10px/1.2 var(--mono);
+  color: var(--text);
+}
+.v9-dock {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(10px);
+}
+.v9-dock button {
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: 500 11px/1 var(--mono);
+  cursor: pointer;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.v9-dock button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); }
+.v9-dock button.on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
+}
+.v9-dock .v9-dock-label {
+  padding: 0 6px 0 8px;
+  font: 600 10px/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.v9-readout {
+  font: 500 11px/1.5 var(--mono);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.v9-readout b { color: var(--text); font-weight: 600; }
+
+/* Full-bleed stage for navs, blocks and edge-to-edge section demos. */
+.preview-stage:has(.v9-bleed) {
+  padding: 0;
+  min-height: 0;
+  background-image: none;
+  display: block;
+}
+.preview-stage:has(.v9-bleed) .stage-inner {
+  max-width: 100%;
+  gap: 0;
+  align-items: stretch;
+}
+.v9-root.v9-bleed { min-height: 0; }
+.v9-bleed .v9-stage {
+  padding: 0;
+  min-height: 0;
+  gap: 0;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.v9-band {
+  width: 100%;
+  background: var(--sunken);
+  border-bottom: 1px solid var(--rule);
+  position: relative;
+  overflow: hidden;
+}
+.v9-wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+@media (max-width: 700px) {
+  .v9-stage { padding: 34px 18px; gap: 18px; }
+  .v9-wrap { padding: 0 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v9-dock button { transition: none; }
+}

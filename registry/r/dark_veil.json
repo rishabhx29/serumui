@@ -1,0 +1,16 @@
+{
+  "name": "dark_veil",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/dark_veil.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (DarkVeil) via awesomebits.vercel.app (MIT)",
+  "description": "Silky neural veil of light drifting in the dark and bending smoothly around the cursor. WebGL2 shader with a native canvas approximation."
+}

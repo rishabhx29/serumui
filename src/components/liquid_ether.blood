@@ -1,0 +1,151 @@
+// Liquid ether: native canvas approximation of a swirling marbled fluid field.
+// Layered undulating ribbons cycle through crimson, periwinkle and warm gold
+// with bright specular streams and swirl arcs. The WebGL2 web demo runs a
+// full Navier-Stokes velocity/pressure simulation.
+namespace serumui.components
+
+priv fn lether_ramp(c1: ui.Color, c2: ui.Color, c3: ui.Color, c4: ui.Color, x: f32) -> ui.Color {
+    let f = x - 4.0 * std.f32.floor(x / 4.0)
+    if f < 1.0 {
+        ui.Color.mix_srgb(c1, c2, f)
+    } else if f < 2.0 {
+        ui.Color.mix_srgb(c2, c3, f - 1.0)
+    } else if f < 3.0 {
+        ui.Color.mix_srgb(c3, c4, f - 2.0)
+    } else {
+        ui.Color.mix_srgb(c4, c1, f - 3.0)
+    }
+}
+
+pub fn liquid_ether<Msg>(mut v: ui.View<Msg>, key: str, force: f32, viscosity: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let frc = serumui.agent_dots.c01(force)
+    let visc = serumui.agent_dots.c01(viscosity)
+    // Higher viscosity smooths the motion and slows drift.
+    let flow_t = t * (1.0 - visc * 0.45)
+    let segs: u64 = 12u64
+    let step = w / segs.to_f32()
+    let tau: f32 = 6.2831853
+
+    let c1 = ui.Color.mix_srgb(p.accent, p.link, 0.22)
+    let c2 = ui.Color.mix_srgb(ui.Color.mix_srgb(p.accent, p.link, 0.55), p.text, 0.18)
+    let c3 = ui.Color.mix_srgb(p.link, p.text, 0.30)
+    let c4 = ui.Color.mix_srgb(p.warn, p.text, 0.20)
+    let spec = ui.Color.mix_srgb(p.text, p.link, 0.35)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // Backdrop swirl fan 8 tris + 4 ribbons x 12 segs x 2 tris = 104 tris (<= 128).
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("ether_fluid", ui.Size { w: w, h: h }, |mut c, _| {
+            // Warm wash behind the ribbons.
+            let wi: u64 = 0u64
+            let wx = w * 0.46
+            let wy = h * 0.52
+            while wi < 8u64 {
+                let a0 = (wi.to_f32() / 8.0) * tau + flow_t * 0.12
+                let a1 = ((wi.to_f32() + 1.0) / 8.0) * tau + flow_t * 0.12
+                let rr = 96.0 + frc * 34.0
+                c.tri(
+                    ui.canvas.Pt.new(wx, wy),
+                    ui.canvas.Pt.new(wx + std.f32.cos(a0) * rr * 1.5, wy + std.f32.sin(a0) * rr * 0.85),
+                    ui.canvas.Pt.new(wx + std.f32.cos(a1) * rr * 1.5, wy + std.f32.sin(a1) * rr * 0.85),
+                    ui.Color.mix_srgb(c1, c4, 0.35).with_alpha(0.09),
+                    c1.with_alpha(0.0),
+                    c1.with_alpha(0.0),
+                    0u32
+                )
+                wi = wi + 1u64
+            }
+
+            // Marbled fluid ribbons.
+            let layer: u64 = 0u64
+            while layer < 4u64 {
+                let lf = layer.to_f32()
+                let base_y = h * (0.24 + lf * 0.165)
+                let amp = 20.0 + frc * 26.0
+                let thick = 15.0 + frc * 15.0 - visc * 4.0
+                let phase = flow_t * (0.62 + lf * 0.18) + lf * 1.87
+                let alpha = 0.20 + lf * 0.045 + frc * 0.06
+                let i: u64 = 0u64
+                while i < segs {
+                    let x0 = i.to_f32() * step
+                    let x1 = (i + 1u64).to_f32() * step
+                    let wv0 = std.f32.sin(x0 * 0.020 + phase) * amp + std.f32.sin(x0 * 0.041 - flow_t * 0.85 + lf * 0.7) * amp * 0.42
+                    let wv1 = std.f32.sin(x1 * 0.020 + phase) * amp + std.f32.sin(x1 * 0.041 - flow_t * 0.85 + lf * 0.7) * amp * 0.42
+                    let th0 = thick + std.f32.sin(x0 * 0.017 + flow_t * 0.5 + lf) * 5.0
+                    let th1 = thick + std.f32.sin(x1 * 0.017 + flow_t * 0.5 + lf) * 5.0
+                    let yc0 = base_y + wv0
+                    let yc1 = base_y + wv1
+                    let tone0 = (x0 / w) * 2.1 + lf * 0.55 + flow_t * 0.10
+                    let tone1 = (x1 / w) * 2.1 + lf * 0.55 + flow_t * 0.10
+                    let tcol0 = lether_ramp(c1, c2, c3, c4, tone0).with_alpha(alpha)
+                    let tcol1 = lether_ramp(c1, c2, c3, c4, tone1).with_alpha(alpha)
+                    let bcol0 = lether_ramp(c1, c2, c3, c4, tone0 + 0.34).with_alpha(alpha * 0.82)
+                    let bcol1 = lether_ramp(c1, c2, c3, c4, tone1 + 0.34).with_alpha(alpha * 0.82)
+                    let tl = ui.canvas.Pt.new(x0, yc0 - th0)
+                    let tr = ui.canvas.Pt.new(x1, yc1 - th1)
+                    let br = ui.canvas.Pt.new(x1, yc1 + th1)
+                    let bl = ui.canvas.Pt.new(x0, yc0 + th0)
+                    c.tri(tl, tr, br, tcol0, tcol1, bcol1, 0u32)
+                    c.tri(tl, br, bl, tcol0, bcol1, bcol0, 0u32)
+                    i = i + 1u64
+                }
+                layer = layer + 1u64
+            }
+
+            // Specular fluid streams (bright marbled ridges).
+            let stream: u64 = 0u64
+            while stream < 3u64 {
+                let sf = stream.to_f32()
+                let base_y = h * (0.30 + sf * 0.22)
+                let amp = 18.0 + frc * 22.0
+                let phase = flow_t * (0.72 + sf * 0.16) + sf * 2.3
+                let si: u64 = 0u64
+                while si < 18u64 {
+                    let xa = (si.to_f32() / 18.0) * w
+                    let xb = ((si.to_f32() + 1.0) / 18.0) * w
+                    let ya = base_y + std.f32.sin(xa * 0.020 + phase) * amp + std.f32.sin(xa * 0.041 - flow_t * 0.85 + sf) * amp * 0.42
+                    let yb = base_y + std.f32.sin(xb * 0.020 + phase) * amp + std.f32.sin(xb * 0.041 - flow_t * 0.85 + sf) * amp * 0.42
+                    let fade = std.f32.sin((si.to_f32() / 18.0) * 3.1415927)
+                    c.line(
+                        ui.canvas.Pt.new(xa, ya),
+                        ui.canvas.Pt.new(xb, yb),
+                        ui.canvas.StrokeStyle {
+                            width: 1.4 + frc * 1.8,
+                            ink: spec.with_alpha((0.20 + frc * 0.34) * (0.35 + 0.65 * fade))
+                        }
+                    )
+                    si = si + 1u64
+                }
+                stream = stream + 1u64
+            }
+
+            // Swirl eye arcs suggest the vortex pressure field.
+            let eye_x = w * 0.38 + std.f32.sin(flow_t * 0.5) * 26.0
+            let eye_y = h * 0.48 + std.f32.cos(flow_t * 0.42) * 16.0
+            let swirl: u64 = 0u64
+            while swirl < 3u64 {
+                let sa = flow_t * (0.5 + visc * 0.4) + swirl.to_f32() * 2.1
+                c.arc(
+                    ui.canvas.Pt.new(eye_x, eye_y),
+                    18.0 + swirl.to_f32() * 15.0 + frc * 8.0,
+                    sa, sa + 2.2,
+                    ui.canvas.StrokeStyle {
+                        width: 6.0 - swirl.to_f32() * 1.4,
+                        ink: ui.Color.mix_srgb(c3, c4, swirl.to_f32() * 0.4).with_alpha(0.10 + 0.16 * frc)
+                    }
+                )
+                swirl = swirl + 1u64
+            }
+        })
+    }
+}

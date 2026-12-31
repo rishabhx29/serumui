@@ -1,0 +1,15 @@
+{
+  "name": "faq_section",
+  "namespace": "serumui.components",
+  "category": "blocks",
+  "files": [
+    "src/components/faq_section.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "D",
+  "inspiredBy": "SerumUI original",
+  "description": "SerumUI original FAQ block: single-open accordion of six questions; pressing a row emits toggle(index)."
+}

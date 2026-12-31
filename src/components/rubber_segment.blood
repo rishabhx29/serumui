@@ -1,0 +1,40 @@
+// Rubber segment: capsule segmented control with three slots. The active slot
+// fills with the accent; pressing any slot emits `select(index)`.
+namespace serumui.components
+
+pub fn rubber_segment<Msg>(mut v: ui.View<Msg>, key: str, options: [str], active: u32, p: serumui.Palette, select: |u32| -> Msg) {
+    let n = options.len()
+    if n == 0u64 { return }
+    let sel = std.num.min(active, (n - 1u64).to_u32())
+    let track_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 999.0
+        pad: ui.Insets.all(4.0)
+        shadow_blur: 14.0
+        shadow_dy: 4.0
+        shadow_alpha: 0.22
+    })
+
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 46.0 }, gap: 3.0, align: .Center, style: track_sid }) { mut v =>
+        for i in 0..n {
+            let on = i == sel.to_u64()
+            let item_sid = v.style(ui.Style {
+                bg: .Some(if on { p.accent } else { ui.Color.clear() })
+                hover_bg: .Some(if on { p.accent } else { p.text.with_alpha(0.06) })
+                pressed_bg: .Some(if on { p.accent } else { p.text.with_alpha(0.1) })
+                color: .Some(if on { p.bg } else { p.muted })
+                hover_color: .Some(if on { p.bg } else { p.text })
+                radius: 999.0
+                font: ui.Font.aligned(12.5, ui.FACE_SEMIBOLD, .Center)
+                shadow_blur: if on { 10.0 } else { 0.0 }
+                shadow_dy: 3.0
+                shadow_alpha: if on { 0.26 } else { 0.0 }
+                animate: true
+            })
+            v.button_box("seg${i}", options[i], .Fixed { pt: 98.0 }, .Fixed { pt: 38.0 }, item_sid, select(i.to_u32()))
+            v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+        }
+    }
+}

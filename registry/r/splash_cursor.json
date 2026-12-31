@@ -1,0 +1,16 @@
+{
+  "name": "splash_cursor",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/splash_cursor.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (SplashCursor) via awesomebits.vercel.app (MIT)",
+  "description": "Real-time Navier-Stokes ink fluid simulation that trails the cursor and bursts into colorful splashes on click. WebGL2 shader with a native canvas approximation."
+}

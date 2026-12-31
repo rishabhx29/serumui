@@ -1,0 +1,15 @@
+{
+  "name": "sticker_peel",
+  "namespace": "serumui.components",
+  "category": "surfaces",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/sticker_peel.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "description": "Die-cut sticker with a thick paper rim and a corner that curls back toward the pointer, plus a pulled-off state."
+}

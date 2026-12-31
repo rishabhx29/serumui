@@ -1,0 +1,75 @@
+// Status mark: circular status indicator. `status`: 0 pending (dashed ring),
+// 1 running (progress arc), 2 done (check), 3 failed (cross), 4 cancelled.
+namespace serumui.components
+
+pub fn status_mark<Msg>(mut v: ui.View<Msg>, key: str, status: u32, progress: f32, label: str, p: serumui.Palette) {
+    let st = std.num.min(status, 4u32)
+    let pr = serumui.agent_dots.c01(progress)
+    let ink = if st == 0u32 {
+        p.muted
+    } else if st == 1u32 {
+        p.accent
+    } else if st == 2u32 {
+        p.ok
+    } else if st == 3u32 {
+        p.danger
+    } else {
+        p.faint
+    }
+    let text = if label == "" {
+        if st == 0u32 {
+            "Pending"
+        } else if st == 1u32 {
+            "Running"
+        } else if st == 2u32 {
+            "Complete"
+        } else if st == 3u32 {
+            "Failed"
+        } else {
+            "Cancelled"
+        }
+    } else {
+        label
+    }
+    let label_col = if st == 2u32 { p.muted } else if st == 4u32 { p.faint } else { p.text }
+    let label_sid = v.style(ui.Style {
+        font: ui.Font.sized(13.5, ui.FACE_MEDIUM)
+        color: .Some(label_col)
+        animate: true
+    })
+    let pct_sid = v.style(ui.Style {
+        font: ui.Font.sized(11.5, ui.FACE_TABULAR_MONO)
+        color: .Some(ink)
+    })
+
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 40.0 }, gap: 10.0, align: .Center }) { mut v =>
+        v.canvas("mark", ui.Size { w: 28.0, h: 28.0 }, |mut c, _| {
+            let ctr = ui.canvas.Pt.new(14.0, 14.0)
+            let r: f32 = 9.5
+            if st == 0u32 {
+                c.arc(ctr, r, 0.0, 6.2831853, ui.canvas.StrokeStyle { width: 1.8, ink: ink.with_alpha(0.85), dash_period: 5.2, dash_duty: 0.48 })
+            } else if st == 1u32 {
+                c.arc(ctr, r, 0.0, 6.2831853, ui.canvas.StrokeStyle { width: 2.0, ink: p.selected })
+                let sweep = 0.5 + pr * 5.78
+                c.arc(ctr, r, -1.5707963, -1.5707963 + sweep, ui.canvas.StrokeStyle { width: 2.2, ink: p.accent })
+                c.line(ui.canvas.Pt.new(14.0, 14.0), ui.canvas.Pt.new(14.0, 7.4), ui.canvas.StrokeStyle { width: 1.4, ink: p.accent.with_alpha(0.6) })
+            } else if st == 2u32 {
+                c.arc(ctr, r, 0.0, 6.2831853, ui.canvas.StrokeStyle { width: 2.0, ink: p.ok.with_alpha(0.45) })
+                c.line(ui.canvas.Pt.new(9.6, 14.4), ui.canvas.Pt.new(12.8, 17.6), ui.canvas.StrokeStyle { width: 2.2, ink: p.ok })
+                c.line(ui.canvas.Pt.new(12.8, 17.6), ui.canvas.Pt.new(18.8, 10.6), ui.canvas.StrokeStyle { width: 2.2, ink: p.ok })
+            } else if st == 3u32 {
+                c.arc(ctr, r, 0.0, 6.2831853, ui.canvas.StrokeStyle { width: 2.0, ink: p.danger.with_alpha(0.9) })
+                c.line(ui.canvas.Pt.new(10.6, 10.6), ui.canvas.Pt.new(17.4, 17.4), ui.canvas.StrokeStyle { width: 2.2, ink: p.danger })
+                c.line(ui.canvas.Pt.new(17.4, 10.6), ui.canvas.Pt.new(10.6, 17.4), ui.canvas.StrokeStyle { width: 2.2, ink: p.danger })
+            } else {
+                c.arc(ctr, r, 0.0, 6.2831853, ui.canvas.StrokeStyle { width: 1.8, ink: p.faint })
+                c.line(ui.canvas.Pt.new(8.0, 20.0), ui.canvas.Pt.new(20.0, 8.0), ui.canvas.StrokeStyle { width: 1.8, ink: p.faint })
+            }
+        })
+        v.text("label", text, label_sid)
+        if st == 1u32 {
+            let pct = (pr * 100.0 + 0.5).to_u64()
+            v.text("pct", "${pct}%", pct_sid)
+        }
+    }
+}

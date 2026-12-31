@@ -1,0 +1,15 @@
+{
+  "name": "spring_check",
+  "namespace": "serumui.components",
+  "category": "inputs",
+  "files": [
+    "src/components/spring_check.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (SpringCheck) via reactbits.dev (MIT)",
+  "description": "Spring Check: checkbox row with a drawn tick, accent fill and spring scale on toggle; pressing the row emits toggle."
+}

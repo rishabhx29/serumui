@@ -1,0 +1,120 @@
+// Heatwave: native canvas approximation of thermal arcs radiating from a warm
+// source below the frame, with a soft fan glow underneath. The WebGL2 web demo
+// runs the full signed-distance heat ramp with pointer lens and surge waves.
+namespace serumui.components
+
+priv fn heat_safe01(x: f32) -> f32 {
+    if std.f32.is_finite(x) { std.f32.clamp(x, 0.0, 1.0) } else { 0.5 }
+}
+
+pub fn heatwave<Msg>(mut v: ui.View<Msg>, key: str, heat: f32, arcs: u64, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let ox = w * 0.5
+    let oy = h * 0.95
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let hv = heat_safe01(heat)
+    let n = std.num.clamp(arcs, 4u64, 10u64)
+
+    let warm = p.warn
+    let core = ui.Color.mix_srgb(p.warn, p.text, 0.55)
+    let deep = ui.Color.mix_srgb(p.accent, p.sunken, 0.25)
+    let up = 0.0 - 1.5707963
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("heat_arcs", ui.Size { w: w, h: h }, |mut c, _| {
+            // Wide soft fan glow from the source: 4 translucent tris fading to the rim.
+            let reach = h * 1.55
+            let spread = 0.86
+            let a0 = up - spread
+            let a1 = up - spread * 0.34
+            let a2 = up + spread * 0.34
+            let a3 = up + spread
+            let apex = ui.canvas.Pt.new(ox, oy + 2.0)
+            let q0 = ui.canvas.Pt.new(ox + std.f32.cos(a0) * reach, oy + std.f32.sin(a0) * reach)
+            let q1 = ui.canvas.Pt.new(ox + std.f32.cos(a1) * reach, oy + std.f32.sin(a1) * reach)
+            let q2 = ui.canvas.Pt.new(ox + std.f32.cos(a2) * reach, oy + std.f32.sin(a2) * reach)
+            let q3 = ui.canvas.Pt.new(ox + std.f32.cos(a3) * reach, oy + std.f32.sin(a3) * reach)
+            let hot_a = (0.30 + 0.34 * hv) * (0.82 + 0.18 * std.f32.sin(t * 1.3))
+            let warm_a = 0.17 + 0.20 * hv
+            let mid_a = 0.26 + 0.28 * hv
+            let clear = p.accent.with_alpha(0.0)
+            c.tri(apex, q0, q1, p.accent.with_alpha(warm_a), clear, clear, 0u32)
+            c.tri(apex, q1, q2, core.with_alpha(mid_a), clear, clear, 0u32)
+            c.tri(apex, q2, q3, p.accent.with_alpha(warm_a), clear, clear, 0u32)
+            c.tri(apex, q1, q2, warm.with_alpha(hot_a * 0.55), clear, clear, 0u32)
+
+            // Radial thermal arcs: u = rise - t*0.15, rings at integer u, r = (u/6.5)^1.5.
+            let cycle = t * 0.15
+            let phase = cycle - std.f32.floor(cycle)
+            let nf = n.to_f32()
+            let m: u64 = 0u64
+            while m < n {
+                let mf = m.to_f32()
+                let u = mf + phase
+                let rise = u
+                let q = u / (nf + 0.35)
+                let rr = std.f32.max(rise / 6.5, 0.0)
+                let rpx = rr * std.f32.sqrt(rr) * (h * 0.92)
+                if q < 1.15 {
+                    let fade = std.f32.max(0.0, 1.0 - q)
+                    let en = 0.35 + 0.75 * hv
+                    let pulse = 0.62 + 0.38 * std.f32.sin(t * 1.4 + mf * 1.7)
+                    let alpha = std.f32.clamp(fade * fade * 1.05 * en * pulse, 0.0, 1.0)
+                    let sweep = 0.60 + 0.14 * std.f32.sin(t * 0.37 + mf * 0.9)
+                    let s0 = up - sweep
+                    let s1 = up + sweep
+                    let ring_col = ui.Color.mix_srgb(p.accent, warm, fade)
+                    let ring_hot = ui.Color.mix_srgb(ring_col, core, fade * fade * 0.65)
+                    if rpx > 1.5 {
+                        c.arc(
+                            ui.canvas.Pt.new(ox, oy), rpx, s0, s1,
+                            ui.canvas.StrokeStyle { width: 11.0, ink: ring_col.with_alpha(alpha * 0.13) }
+                        )
+                        c.arc(
+                            ui.canvas.Pt.new(ox, oy), rpx, s0, s1,
+                            ui.canvas.StrokeStyle { width: 4.0, ink: ring_col.with_alpha(alpha * 0.42) }
+                        )
+                        c.arc(
+                            ui.canvas.Pt.new(ox, oy), rpx, s0, s1,
+                            ui.canvas.StrokeStyle { width: 1.5, ink: ring_hot.with_alpha(alpha * 0.85) }
+                        )
+                    }
+                }
+                m = m + 1u64
+            }
+
+            // Tiny source spark at the origin (2 tris).
+            let spark = 3.0 + 2.5 * std.f32.sin(t * 2.1) * (0.4 + 0.6 * hv)
+            let spark_col = core.with_alpha(0.55 + 0.35 * hv)
+            c.tri(
+                ui.canvas.Pt.new(ox, oy - spark * 1.6),
+                ui.canvas.Pt.new(ox + spark, oy + 2.0),
+                ui.canvas.Pt.new(ox, oy + spark + 2.0),
+                spark_col, spark_col, spark_col, 0u32
+            )
+            c.tri(
+                ui.canvas.Pt.new(ox, oy - spark * 1.6),
+                ui.canvas.Pt.new(ox, oy + spark + 2.0),
+                ui.canvas.Pt.new(ox - spark, oy + 2.0),
+                spark_col, spark_col, spark_col, 0u32
+            )
+
+            // Outer rim whisper so the heat reaches the top edge.
+            let rim_y = h * (0.34 + 0.06 * std.f32.sin(t * 0.5))
+            c.line(
+                ui.canvas.Pt.new(ox - w * 0.30, rim_y + 10.0),
+                ui.canvas.Pt.new(ox + w * 0.30, rim_y + 10.0),
+                ui.canvas.StrokeStyle { width: 1.0, ink: deep.with_alpha(0.16 + 0.18 * hv) }
+            )
+        })
+    }
+}

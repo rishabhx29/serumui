@@ -1,0 +1,16 @@
+{
+  "name": "counter",
+  "namespace": "serumui.components",
+  "category": "display",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/counter.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (Counter) via reactbits.dev (MIT)",
+  "description": "Counter: live figure card with tabular value, delta chip and accent meter whose fill, glow and value scale follow bump."
+}

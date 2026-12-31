@@ -1,0 +1,121 @@
+// Profile card: glass profile tile with a canvas portrait silhouette, sun
+// disc, tilt-driven foil glare and a footer with handle, status and contact.
+namespace serumui.components
+
+pub fn profile_card<Msg>(mut v: ui.View<Msg>, key: str, name: str, role: str, tiltX: f32, tiltY: f32, p: serumui.Palette) {
+    let tx = if std.f32.is_finite(tiltX) { std.f32.clamp(tiltX, -1.0, 1.0) } else { 0.0 }
+    let ty = if std.f32.is_finite(tiltY) { std.f32.clamp(tiltY, -1.0, 1.0) } else { 0.0 }
+    let w: f32 = 300.0
+    let art_h: f32 = 286.0
+    let rot = tx * -0.07
+    let shell = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(ui.Color.mix_srgb(p.border, p.accent, 0.2 + 0.25 * std.f32.abs(tx)))
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 20.0
+        clip_children: true
+        animate: true
+        rotation: rot
+        shadow_blur: 26.0
+        shadow_dy: 10.0
+        shadow_alpha: 0.32
+    })
+    let name_st = v.style(ui.Style {
+        font: ui.Font.sized(19.0, ui.FACE_BOLD)
+        color: .Some(p.text)
+    })
+    let role_st = v.style(ui.Style {
+        font: ui.Font.sized(12.0, ui.FACE_REGULAR)
+        color: .Some(p.muted)
+    })
+    let handle_st = v.style(ui.Style {
+        font: ui.Font.sized(11.5, ui.FACE_TABULAR_MONO)
+        color: .Some(p.muted)
+    })
+    let chip_st = v.style(ui.Style {
+        bg: .Some(ui.Color.mix_srgb(p.surface, p.ok, 0.14))
+        border: .Some(p.ok.with_alpha(0.45))
+        border_w: p.border_w
+        radius: 999.0
+        pad: ui.Insets.xy(9.0, 3.0)
+        font: ui.Font.sized(10.0, ui.FACE_SEMIBOLD)
+        color: .Some(p.ok)
+    })
+    let art_bg = ui.Color.mix_srgb(p.sunken, p.accent, 0.1)
+    let sun = ui.Color.mix_srgb(p.text, p.accent, 0.35)
+    let fig = ui.Color.mix_srgb(p.sunken, p.border, 0.18)
+    let fig_hi = ui.Color.mix_srgb(p.surface, p.text, 0.14)
+
+    v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, gap: 0.0, style: shell }) { mut v =>
+        v.canvas("portrait", ui.Size { w, h: art_h }, |mut c, _| {
+            // Backdrop wash (2 triangles).
+            c.tri_solid(ui.canvas.Pt.new(0.0, 0.0), ui.canvas.Pt.new(w, 0.0), ui.canvas.Pt.new(w, art_h), art_bg, 0u32)
+            c.tri_solid(ui.canvas.Pt.new(0.0, 0.0), ui.canvas.Pt.new(w, art_h), ui.canvas.Pt.new(0.0, art_h), ui.Color.mix_srgb(art_bg, p.sunken, 0.35), 0u32)
+            // Sun disc: 10-triangle fan plus two rings.
+            let sx = w * 0.7 + tx * 8.0
+            let sy: f32 = 74.0 + ty * 6.0
+            let sr: f32 = 46.0
+            let i: u64 = 0u64
+            while i < 10u64 {
+                let a0 = i.to_f32() * 0.62831853
+                let a1 = (i + 1u64).to_f32() * 0.62831853
+                c.tri_solid(ui.canvas.Pt.new(sx, sy), ui.canvas.Pt.new(sx + std.f32.cos(a0) * sr, sy + std.f32.sin(a0) * sr), ui.canvas.Pt.new(sx + std.f32.cos(a1) * sr, sy + std.f32.sin(a1) * sr), sun.with_alpha(0.2), 0u32)
+                i = i + 1u64
+            }
+            c.arc(ui.canvas.Pt.new(sx, sy), 54.0, 0.0, 6.2831853, ui.canvas.StrokeStyle { width: 1.2, ink: p.text.with_alpha(0.22), dash_period: 9.0, dash_duty: 0.3 })
+            // Shoulders: 6-triangle fan from the bottom edge.
+            let fw: f32 = 132.0
+            let j: u64 = 0u64
+            while j < 6u64 {
+                let t0 = j.to_f32() / 6.0
+                let t1 = (j + 1u64).to_f32() / 6.0
+                let x_a = w * 0.5 - fw * 0.5 + fw * t0
+                let x_b = w * 0.5 - fw * 0.5 + fw * t1
+                let lift = 1.0 - (t0 - 0.5) * (t0 - 0.5) * 2.6
+                c.tri_solid(ui.canvas.Pt.new(w * 0.5, art_h), ui.canvas.Pt.new(x_a, art_h), ui.canvas.Pt.new(x_b, art_h), if j % 2u64 == 0u64 { fig } else { ui.Color.mix_srgb(fig, fig_hi, 0.5) }, 0u32)
+                if lift > 0.0 {
+                    c.tri_solid(ui.canvas.Pt.new(x_a, art_h - lift * 84.0), ui.canvas.Pt.new(x_b, art_h - lift * 84.0), ui.canvas.Pt.new(x_a, art_h), fig, 0u32)
+                }
+                j = j + 1u64
+            }
+            // Neck + head: 12-triangle ellipse fan.
+            let hx = w * 0.5 + tx * 5.0
+            let hy: f32 = 142.0 + ty * 4.0
+            let k: u64 = 0u64
+            while k < 12u64 {
+                let a0 = k.to_f32() * 0.5235988
+                let a1 = (k + 1u64).to_f32() * 0.5235988
+                let p0 = ui.canvas.Pt.new(hx + std.f32.cos(a0) * 42.0, hy + std.f32.sin(a0) * 52.0)
+                let p1 = ui.canvas.Pt.new(hx + std.f32.cos(a1) * 42.0, hy + std.f32.sin(a1) * 52.0)
+                let shade = if k < 3u64 { fig_hi } else { fig }
+                c.tri_solid(ui.canvas.Pt.new(hx, hy), p0, p1, shade, 0u32)
+                k = k + 1u64
+            }
+            // Hair sweep + rim highlight.
+            c.arc(ui.canvas.Pt.new(hx, hy - 6.0), 44.0, 3.6, 5.3, ui.canvas.StrokeStyle { width: 7.0, ink: ui.Color.mix_srgb(p.sunken, p.border, 0.3) })
+            c.arc(ui.canvas.Pt.new(hx + 10.0, hy - 22.0), 40.0, 5.0, 5.9, ui.canvas.StrokeStyle { width: 2.0, ink: p.text.with_alpha(0.34) })
+            // Foil glare wedge that slides with tilt.
+            let gx = 40.0 + (tx + 1.0) * 90.0
+            c.tri_solid(ui.canvas.Pt.new(gx, 0.0), ui.canvas.Pt.new(gx + 74.0, 0.0), ui.canvas.Pt.new(gx - 30.0, art_h), p.text.with_alpha(0.05 + 0.05 * std.f32.abs(ty)), 0u32)
+            c.tri_solid(ui.canvas.Pt.new(gx + 16.0, 0.0), ui.canvas.Pt.new(gx + 40.0, 0.0), ui.canvas.Pt.new(gx - 64.0, art_h), p.link.with_alpha(0.05 + 0.06 * std.f32.abs(tx)), 0u32)
+            // Bottom scrim for legibility.
+            c.tri_solid(ui.canvas.Pt.new(0.0, art_h - 78.0), ui.canvas.Pt.new(w, art_h - 78.0), ui.canvas.Pt.new(w, art_h), p.sunken.with_alpha(0.55), 0u32)
+            c.tri_solid(ui.canvas.Pt.new(0.0, art_h - 78.0), ui.canvas.Pt.new(w, art_h), ui.canvas.Pt.new(0.0, art_h), p.sunken.with_alpha(0.55), 0u32)
+        })
+        v.col("info", ui.Box { w: .Fill, h: .Hug, gap: 3.0, pad: ui.Insets { left: 18.0, top: 14.0, right: 18.0, bottom: 0.0 } }) { mut v =>
+            v.text("name", if name == "" { "Ada Sterling" } else { name }, name_st)
+            v.text("role", if role == "" { "Systems Designer" } else { role }, role_st)
+        }
+        v.row("foot", ui.Box {
+            w: .Fill
+            h: .Hug
+            justify: .SpaceBetween
+            align: .Center
+            gap: 8.0
+            style: v.style(ui.Style { pad: ui.Insets { left: 18.0, top: 12.0, right: 18.0, bottom: 16.0 } })
+        }) { mut v =>
+            v.text("handle", "@ada.sterling", handle_st)
+            v.text("status", "Online", chip_st)
+        }
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "fuse_button",
+  "namespace": "serumui.components",
+  "category": "buttons",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/fuse_button.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (FuseButton) via reactbits.dev (MIT)",
+  "description": "Fuse Button: press-and-hold progress button whose accent fuse burns across the face, trips to a confirmed state and can be undone through a second action."
+}

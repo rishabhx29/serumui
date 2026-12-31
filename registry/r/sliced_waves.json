@@ -1,0 +1,16 @@
+{
+  "name": "sliced_waves",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/sliced_waves.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (SlicedWaves) via awesomebits.vercel.app (MIT)",
+  "description": "Waves of colored light sliced into glowing 3D bars with depth-of-field focus following the cursor. WebGL2 shader with a native canvas approximation."
+}

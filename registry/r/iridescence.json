@@ -1,0 +1,16 @@
+{
+  "name": "iridescence",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/iridescence.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Iridescence) via awesomebits.vercel.app (MIT)",
+  "description": "Liquid iridescent surface with shifting pearlescent folds you can stir with the cursor. WebGL2 shader with a native canvas approximation."
+}

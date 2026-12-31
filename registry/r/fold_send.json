@@ -1,0 +1,15 @@
+{
+  "name": "fold_send",
+  "namespace": "serumui.components",
+  "category": "buttons",
+  "files": [
+    "src/components/fold_send.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (FoldSend) via reactbits.dev (MIT)",
+  "description": "Fold Send: staged send button that folds the label, shows a sending spinner and settles into a sent check across its stage prop."
+}

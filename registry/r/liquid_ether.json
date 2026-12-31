@@ -1,0 +1,16 @@
+{
+  "name": "liquid_ether",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/liquid_ether.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (LiquidEther) via awesomebits.vercel.app (MIT)",
+  "description": "Interactive glowing fluid simulation that swirls under the cursor, colored by flow velocity. WebGL2 shader with a native canvas approximation."
+}

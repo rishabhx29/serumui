@@ -1,0 +1,113 @@
+// Iridescence: native canvas approximation of an oil-slick iridescent surface.
+// Overlapping wave ribbons cycle through the Serum theme stops with bright
+// sheen ridges and shifting colour bands. The WebGL2 web demo renders the full
+// thin-film interference shader with sparkle and pointer ripples.
+namespace serumui.components
+
+priv fn irid_ramp(c1: ui.Color, c2: ui.Color, c3: ui.Color, c4: ui.Color, c5: ui.Color, x: f32) -> ui.Color {
+    let f = x - 5.0 * std.f32.floor(x / 5.0)
+    if f < 1.0 {
+        ui.Color.mix_srgb(c1, c2, f)
+    } else if f < 2.0 {
+        ui.Color.mix_srgb(c2, c3, f - 1.0)
+    } else if f < 3.0 {
+        ui.Color.mix_srgb(c3, c4, f - 2.0)
+    } else if f < 4.0 {
+        ui.Color.mix_srgb(c4, c5, f - 3.0)
+    } else {
+        ui.Color.mix_srgb(c5, c1, f - 4.0)
+    }
+}
+
+pub fn iridescence<Msg>(mut v: ui.View<Msg>, key: str, amplitude: f32, speed: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let amp = serumui.agent_dots.c01(amplitude)
+    let spd = serumui.agent_dots.c01(speed)
+    let ts = t * (0.45 + spd * 1.5)
+    let segs: u64 = 12u64
+    let step = w / segs.to_f32()
+    let tau: f32 = 6.2831853
+
+    let c1 = p.accent
+    let c2 = ui.Color.mix_srgb(p.warn, p.accent, 0.30)
+    let c3 = ui.Color.mix_srgb(p.text, p.warn, 0.30)
+    let c4 = ui.Color.mix_srgb(p.link, p.text, 0.22)
+    let c5 = ui.Color.mix_srgb(p.ok, p.link, 0.45)
+    let sheen = ui.Color.mix_srgb(p.text, p.link, 0.25)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // 4 wave rows x 12 segments x 2 tris = 96 tris (<= 128 cap).
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("irid_surface", ui.Size { w: w, h: h }, |mut c, _| {
+            // Soft diagonal ambient sheen.
+            c.arc(
+                ui.canvas.Pt.new(w * 0.36, h * 0.34),
+                84.0,
+                0.0, tau,
+                ui.canvas.StrokeStyle { width: 40.0, ink: ui.Color.mix_srgb(c4, c2, 0.5).with_alpha(0.055) }
+            )
+
+            let row: u64 = 0u64
+            while row < 4u64 {
+                let rf = row.to_f32()
+                let base_y = h * (0.24 + rf * 0.165)
+                let wave_amp = 8.0 + amp * 30.0
+                let thick = 15.0 + rf * 2.0 + amp * 5.0
+                let phase = ts * (0.85 + rf * 0.22) + rf * 1.65
+                let i: u64 = 0u64
+                while i < segs {
+                    let x0 = i.to_f32() * step
+                    let x1 = (i + 1u64).to_f32() * step
+                    let wv0 = std.f32.sin(x0 * 0.022 + phase) * wave_amp + std.f32.sin(x0 * 0.041 - ts * 0.62 + rf * 1.1) * wave_amp * 0.40
+                    let wv1 = std.f32.sin(x1 * 0.022 + phase) * wave_amp + std.f32.sin(x1 * 0.041 - ts * 0.62 + rf * 1.1) * wave_amp * 0.40
+                    let th0 = thick + std.f32.sin(x0 * 0.014 + ts * 0.7 + rf * 1.9) * 4.5
+                    let th1 = thick + std.f32.sin(x1 * 0.014 + ts * 0.7 + rf * 1.9) * 4.5
+                    let tone0 = (x0 / w) * 2.4 + rf * 0.82 + ts * 0.12
+                    let tone1 = (x1 / w) * 2.4 + rf * 0.82 + ts * 0.12
+                    let u0 = serumui.agent_dots.c01((tone0 - 1.2) * 0.22)
+                    let u1 = serumui.agent_dots.c01((tone1 - 1.2) * 0.22)
+                    let top0 = irid_ramp(c1, c2, c3, c4, c5, tone0).with_alpha(0.24 + 0.22 * u0)
+                    let top1 = irid_ramp(c1, c2, c3, c4, c5, tone1).with_alpha(0.24 + 0.22 * u1)
+                    let bot0 = irid_ramp(c1, c2, c3, c4, c5, tone0 + 0.42).with_alpha(0.16 + 0.20 * (1.0 - u0))
+                    let bot1 = irid_ramp(c1, c2, c3, c4, c5, tone1 + 0.42).with_alpha(0.16 + 0.20 * (1.0 - u1))
+                    let tl = ui.canvas.Pt.new(x0, base_y + wv0 - th0)
+                    let tr = ui.canvas.Pt.new(x1, base_y + wv1 - th1)
+                    let br = ui.canvas.Pt.new(x1, base_y + wv1 + th1)
+                    let bl = ui.canvas.Pt.new(x0, base_y + wv0 + th0)
+                    c.tri(tl, tr, br, top0, top1, bot1, 0u32)
+                    c.tri(tl, br, bl, top0, bot1, bot0, 0u32)
+                    i = i + 1u64
+                }
+
+                // Thin specular sheen ridge along the top edge of each wave row.
+                let si: u64 = 0u64
+                while si < segs {
+                    let xa = si.to_f32() * step
+                    let xb = (si.to_f32() + 1.0) * step
+                    let ya = base_y + std.f32.sin(xa * 0.022 + phase) * wave_amp + std.f32.sin(xa * 0.041 - ts * 0.62 + rf * 1.1) * wave_amp * 0.40 - thick
+                    let yb = base_y + std.f32.sin(xb * 0.022 + phase) * wave_amp + std.f32.sin(xb * 0.041 - ts * 0.62 + rf * 1.1) * wave_amp * 0.40 - thick
+                    let glint = std.f32.pow(0.5 + 0.5 * std.f32.sin(xa * 0.026 - ts * 1.2 + rf * 2.3), 3.0)
+                    c.line(
+                        ui.canvas.Pt.new(xa, ya),
+                        ui.canvas.Pt.new(xb, yb),
+                        ui.canvas.StrokeStyle {
+                            width: 1.0 + glint * 1.6,
+                            ink: sheen.with_alpha(0.08 + glint * (0.22 + amp * 0.30))
+                        }
+                    )
+                    si = si + 1u64
+                }
+                row = row + 1u64
+            }
+        })
+    }
+}

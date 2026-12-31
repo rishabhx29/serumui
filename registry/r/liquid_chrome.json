@@ -1,0 +1,10 @@
+{
+  "name": "liquid_chrome",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": ["src/agent_dots.blood", "src/components/liquid_chrome.blood"],
+  "requires": ["ui", "motion"],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Liquid Chrome) via awesomebits.vercel.app (MIT)",
+  "description": "Metallic domain-warped liquid chrome surface with studio Fresnel reflections and interactive fluid ripples."
+}

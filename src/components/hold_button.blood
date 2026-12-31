@@ -1,0 +1,108 @@
+// Hold button: press-and-hold action button with a rising liquid wave fill,
+// crest highlight, progress state, and confirmed ok state.
+namespace serumui.components
+
+priv fn hb_luma(c: ui.Color) -> f32 {
+    0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+}
+
+priv fn hb_ink_over(bg: ui.Color, p: serumui.Palette) -> ui.Color {
+    let dark_pick = if hb_luma(p.bg) < hb_luma(p.text) { p.bg } else { p.text }
+    let light_pick = if hb_luma(p.bg) > hb_luma(p.text) { p.bg } else { p.text }
+    if hb_luma(bg) > 0.52 { dark_pick } else { light_pick }
+}
+
+pub fn hold_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, progress: f32, done: bool, p: serumui.Palette, move msg: Msg) {
+    let w: f32 = 224.0
+    let h: f32 = 46.0
+    let raw_t = serumui.agent_dots.c01(progress)
+    let t: f32 = if done { 1.0 } else { raw_t }
+    let fill_col = if done { p.ok } else { p.accent }
+    let crest_col = ui.Color.mix_srgb(fill_col, p.text, 0.32)
+    let border_col = if done {
+        p.ok.with_alpha(0.65)
+    } else if t > 0.01 {
+        p.accent.with_alpha(0.62)
+    } else {
+        p.border
+    }
+    let fg = if t > 0.48 { hb_ink_over(fill_col, p) } else { p.text }
+    let display = if done {
+        if label == "" { "Confirmed" } else { "${label} · Done" }
+    } else if t > 0.01 {
+        let pct = (t * 100.0 + 0.5).to_u64()
+        "${label} ${pct}%"
+    } else {
+        label
+    }
+    let scale: f32 = if !done && t > 0.01 { 0.98 } else { 1.0 }
+
+    let shell_sid = v.style(ui.Style {
+        bg: .Some(p.surface)
+        border: .Some(border_col)
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 12.0
+        clip_children: true
+        scale
+        animate: true
+        shadow_blur: if done || t > 0.1 { 12.0 } else { 0.0 }
+        shadow_dy: 2.0
+        shadow_alpha: if done { 0.28 } else { 0.22 * t }
+    })
+    let btn_sid = v.style(ui.Style {
+        font: ui.Font.aligned(13.5, ui.FACE_SEMIBOLD, .Center)
+        color: .Some(fg)
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(p.text.with_alpha(0.05))
+        pressed_bg: .Some(p.text.with_alpha(0.09))
+        radius: 12.0
+        pad: ui.Insets.xy(18.0, 0.0)
+        focus_for: v.scope_id().child(key)
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell_sid }) { mut v =>
+        v.col("fill_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
+            v.decorative()
+            v.canvas("wave", ui.Size { w, h }, |mut c, _| {
+                if t > 0.002 {
+                    let cols: u64 = 16u64
+                    let cw = w / cols.to_f32()
+                    let base_y = h * (1.0 - t)
+                    let wave_amp: f32 = if done || t >= 0.995 { 0.0 } else { 4.2 * std.f32.sin(t * 3.1415927) }
+                    let phase = t * 14.0
+                    let i: u64 = 0u64
+                    while i < cols {
+                        let x0 = i.to_f32() * cw
+                        let x1 = x0 + cw
+                        let u0 = i.to_f32() / cols.to_f32()
+                        let u1 = (i + 1u64).to_f32() / cols.to_f32()
+                        let y0 = std.f32.clamp(base_y + std.f32.sin(u0 * 6.2831853 * 1.5 + phase) * wave_amp, 0.0, h)
+                        let y1 = std.f32.clamp(base_y + std.f32.sin(u1 * 6.2831853 * 1.5 + phase) * wave_amp, 0.0, h)
+                        // 2 triangles per column = 32 triangles total (well under 128 cap).
+                        c.tri_solid(
+                            ui.canvas.Pt.new(x0, y0),
+                            ui.canvas.Pt.new(x1, y1),
+                            ui.canvas.Pt.new(x0, h),
+                            fill_col, 0u32
+                        )
+                        c.tri_solid(
+                            ui.canvas.Pt.new(x1, y1),
+                            ui.canvas.Pt.new(x1, h),
+                            ui.canvas.Pt.new(x0, h),
+                            fill_col, 0u32
+                        )
+                        if wave_amp > 0.25 {
+                            c.line(
+                                ui.canvas.Pt.new(x0, y0),
+                                ui.canvas.Pt.new(x1, y1),
+                                ui.canvas.StrokeStyle { width: 1.5, ink: crest_col.with_alpha(0.72) }
+                            )
+                        }
+                        i = i + 1u64
+                    }
+                }
+            })
+        }
+        v.button_box("action", display, .Fill, .Fill, btn_sid, move msg)
+    }
+}

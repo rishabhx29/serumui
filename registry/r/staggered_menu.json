@@ -1,0 +1,15 @@
+{
+  "name": "staggered_menu",
+  "namespace": "serumui.components",
+  "category": "navigation",
+  "files": [
+    "src/components/staggered_menu.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "A",
+  "inspiredBy": "React Bits (StaggeredMenu) via reactbits.dev (MIT)",
+  "description": "Staggered Menu: wordmark corner bar with a Menu/Close pill; when open, three colour prelayer bars cascade above a panel of numbered links."
+}

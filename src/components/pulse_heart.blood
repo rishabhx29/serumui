@@ -1,0 +1,77 @@
+// Pulse heart: compact like button with a canvas heart glyph, burst ticks when
+// liked and a tabular count. Emits `toggle` on press.
+namespace serumui.components
+
+pub fn pulse_heart<Msg>(mut v: ui.View<Msg>, key: str, count: u32, liked: bool, p: serumui.Palette, move toggle: Msg) {
+    let w: f32 = 108.0
+    let h: f32 = 40.0
+    let col = if liked { p.accent } else { p.muted }
+    let shell = v.style(ui.Style {
+        bg: .Some(if liked { ui.Color.mix_srgb(p.surface, p.accent, 0.14) } else { p.surface })
+        border: .Some(if liked { p.accent.with_alpha(0.55) } else { p.border })
+        border_w: std.f32.max(p.border_w, 1.0)
+        radius: 999.0
+        clip_children: true
+        animate: true
+        shadow_blur: if liked { 12.0 } else { 0.0 }
+        shadow_alpha: if liked { 0.22 } else { 0.0 }
+    })
+    let hit = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(p.text.with_alpha(0.05))
+        pressed_bg: .Some(p.text.with_alpha(0.09))
+        radius: 999.0
+        focus_for: v.scope_id().child(key)
+    })
+    let num = v.style(ui.Style {
+        font: ui.Font.aligned(13.0, ui.FACE_SEMIBOLD, .Left)
+        color: .Some(if liked { p.text } else { p.muted })
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        v.row("icon", ui.Box {
+            w: .Fill
+            h: .Fill
+            align: .Center
+            style: v.style(ui.Style {
+                pad: ui.Insets { left: 11.0, top: 0.0, right: 0.0, bottom: 0.0 }
+                blocks_input: false
+            })
+        }) { mut v =>
+            v.decorative()
+            v.canvas("heart", ui.Size { w: 32.0, h: 32.0 }, |mut c, _| {
+                let ink = col
+                // 8-triangle heart silhouette fanned around the centre
+                c.tri_solid(ui.canvas.Pt.new(16.0, 15.5), ui.canvas.Pt.new(10.0, 5.5), ui.canvas.Pt.new(16.0, 9.0), ink, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(16.0, 15.5), ui.canvas.Pt.new(16.0, 9.0), ui.canvas.Pt.new(22.0, 5.5), ink, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(16.0, 15.5), ui.canvas.Pt.new(22.0, 5.5), ui.canvas.Pt.new(27.5, 11.0), ink, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(16.0, 15.5), ui.canvas.Pt.new(27.5, 11.0), ui.canvas.Pt.new(24.0, 18.5), ink, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(16.0, 15.5), ui.canvas.Pt.new(24.0, 18.5), ui.canvas.Pt.new(16.0, 28.5), ink, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(16.0, 15.5), ui.canvas.Pt.new(16.0, 28.5), ui.canvas.Pt.new(8.0, 18.5), ink, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(16.0, 15.5), ui.canvas.Pt.new(8.0, 18.5), ui.canvas.Pt.new(4.5, 11.0), ink, 0u32)
+                c.tri_solid(ui.canvas.Pt.new(16.0, 15.5), ui.canvas.Pt.new(4.5, 11.0), ui.canvas.Pt.new(10.0, 5.5), ink, 0u32)
+                if liked {
+                    let burst = ui.canvas.StrokeStyle { width: 1.6, ink: p.accent.with_alpha(0.78) }
+                    c.line(ui.canvas.Pt.new(16.0, 1.5), ui.canvas.Pt.new(16.0, 4.2), burst)
+                    c.line(ui.canvas.Pt.new(1.5, 13.0), ui.canvas.Pt.new(4.2, 13.0), burst)
+                    c.line(ui.canvas.Pt.new(27.8, 13.0), ui.canvas.Pt.new(30.5, 13.0), burst)
+                    c.line(ui.canvas.Pt.new(4.6, 4.6), ui.canvas.Pt.new(6.7, 6.7), burst)
+                    c.line(ui.canvas.Pt.new(27.4, 4.6), ui.canvas.Pt.new(25.3, 6.7), burst)
+                }
+            })
+        }
+        v.row("count", ui.Box {
+            w: .Fill
+            h: .Fill
+            align: .Center
+            style: v.style(ui.Style {
+                pad: ui.Insets { left: 48.0, top: 0.0, right: 0.0, bottom: 0.0 }
+                blocks_input: false
+            })
+        }) { mut v =>
+            v.decorative()
+            v.text("n", "${count}", num)
+        }
+        v.button_box("action", "", .Fill, .Fill, hit, move toggle)
+    }
+}

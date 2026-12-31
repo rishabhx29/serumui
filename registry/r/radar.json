@@ -1,0 +1,16 @@
+{
+  "name": "radar",
+  "namespace": "serumui.components",
+  "category": "shaders",
+  "files": [
+    "src/agent_dots.blood",
+    "src/components/radar.blood"
+  ],
+  "requires": [
+    "ui",
+    "motion"
+  ],
+  "bloodFit": "W",
+  "inspiredBy": "React Bits (Radar) via awesomebits.vercel.app (MIT)",
+  "description": "Polar radar scope with concentric rings, degree bezel ticks, sweep/pulse modes, clutter returns, echoing contacts and multi-pass WebGL2 HDR bloom."
+}

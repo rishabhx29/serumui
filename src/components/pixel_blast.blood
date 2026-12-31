@@ -1,0 +1,101 @@
+// Pixel blast: native canvas approximation of a radial explosion of glowing
+// pixels. An 8x8 grid of shifted, pulsing square cells blasts outward from the
+// centre with a white-hot core cooling to accent and link. The WebGL2 web demo
+// renders the full noise-displaced instanced pixel field.
+namespace serumui.components
+
+pub fn pixel_blast<Msg>(mut v: ui.View<Msg>, key: str, pixel_size: f32, density: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let t = (tick % 36000u64).to_f32() * 0.0166667
+    let ps = serumui.agent_dots.c01(pixel_size)
+    let dens = serumui.agent_dots.c01(density)
+    let cx = w * 0.5
+    let cy = h * 0.5
+    let cols: u64 = 8u64
+    let rows: u64 = 8u64
+    let cw = w / cols.to_f32()
+    let ch = h / rows.to_f32()
+    let max_d = std.f32.sqrt(cx * cx + cy * cy)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(p.sunken)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    // 8 x 8 cells x 2 tris = 128 tris exactly (<= 128 cap). Glow uses arcs.
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("pblast_grid", ui.Size { w: w, h: h }, |mut c, _| {
+            // Radial glow behind the blast (stroke only).
+            c.arc(
+                ui.canvas.Pt.new(cx, cy),
+                32.0 + dens * 26.0 + 6.0 * std.f32.sin(t * 2.1),
+                0.0, 6.2831853,
+                ui.canvas.StrokeStyle { width: 34.0, ink: ui.Color.mix_srgb(p.warn, p.accent, 0.5).with_alpha(0.10 + dens * 0.10) }
+            )
+
+            let gy: u64 = 0u64
+            while gy < rows {
+                let gx: u64 = 0u64
+                while gx < cols {
+                    let cell_id = gy * cols + gx
+                    let gxf = gx.to_f32()
+                    let gyf = gy.to_f32()
+                    let cell_seed = serumui.agent_dots.seeded(cell_id * 17u64 + 5u64)
+                    if cell_seed <= 0.22 + dens * 0.78 {
+                        let sx0 = (gxf + 0.5) * cw
+                        let sy0 = (gyf + 0.5) * ch
+                        let dx = sx0 - cx
+                        let dy = sy0 - cy
+                        let raw_d = std.f32.sqrt(dx * dx + dy * dy)
+                        let d = raw_d / max_d
+                        let nx = if raw_d > 0.001 { dx / raw_d } else { 0.0 }
+                        let ny = if raw_d > 0.001 { dy / raw_d } else { 0.0 }
+                        let drift = serumui.agent_dots.seeded(cell_id * 29u64 + 11u64)
+                        let phase = std.f32.fract(t * (0.28 + dens * 0.42) - d * 0.85 + drift * 0.25)
+                        let wave = std.f32.sin(phase * 3.1415927)
+                        let push = (6.0 + dens * 22.0 + ps * 16.0) * wave * (0.45 + d * 0.55)
+                        let px = sx0 + nx * push
+                        let py = sy0 + ny * push
+                        let grow = 0.42 + ps * 0.52 + wave * 0.16
+                        let hx = cw * grow * 0.5
+                        let hy = ch * grow * 0.5
+                        let fade = std.f32.clamp(0.28 + 0.72 * wave, 0.0, 1.0)
+                        let col = if d < 0.28 {
+                            ui.Color.mix_srgb(p.text, p.warn, d / 0.28)
+                        } else if d < 0.62 {
+                            ui.Color.mix_srgb(p.warn, p.accent, (d - 0.28) / 0.34)
+                        } else {
+                            ui.Color.mix_srgb(p.accent, p.link, (d - 0.62) / 0.38)
+                        }
+                        let ink = ui.Color.mix_srgb(col, p.text, 0.20 * wave).with_alpha(0.26 + 0.66 * fade)
+                        let ax = px - hx
+                        let bx = px + hx
+                        let ay = py - hy
+                        let by = py + hy
+                        let p_tl = ui.canvas.Pt.new(ax, ay)
+                        let p_tr = ui.canvas.Pt.new(bx, ay)
+                        let p_br = ui.canvas.Pt.new(bx, by)
+                        let p_bl = ui.canvas.Pt.new(ax, by)
+                        c.tri_solid(p_tl, p_tr, p_br, ink, 0u32)
+                        c.tri_solid(p_tl, p_br, p_bl, ink, 0u32)
+
+                        // Bright inner glint for pulses close to the wave crest.
+                        if wave > 0.86 && (gx + gy) % 2u64 == 0u64 {
+                            c.line(
+                                ui.canvas.Pt.new(ax + 1.0, ay + 1.0),
+                                ui.canvas.Pt.new(bx - 1.0, ay + 1.0),
+                                ui.canvas.StrokeStyle { width: 1.2, ink: p.text.with_alpha(0.55) }
+                            )
+                        }
+                    }
+                    gx = gx + 1u64
+                }
+                gy = gy + 1u64
+            }
+        })
+    }
+}

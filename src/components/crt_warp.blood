@@ -1,0 +1,91 @@
+// CRT warp: native canvas approximation of the curved phosphor CRT shader.
+// Draws an 8x6 barrel-warped phosphor grid (96 triangles, <= 128 limit)
+// driven by the multi-sine interference field, plus scanline overlay bars.
+// The WebGL2 web demo provides full persistence, bloom, aperture mask, and curl.
+namespace serumui.components
+
+priv fn crt_field(u: f32, v: f32, t: f32) -> f32 {
+    let f = 0.7 * std.f32.sin(0.5 * u + t * 0.2)
+    f = f + 3.0 * std.f32.sin(1.6 * v + t * 0.2)
+    f = f + std.f32.sin(10.0 * (v * std.f32.sin(t * 0.5) + u * std.f32.cos(t * 0.2)) + t * 0.5)
+    let cx = u - 0.5 + 0.5 * std.f32.sin(t * 0.5)
+    let cy = v - 0.5 + 0.5 * std.f32.cos(t * 0.25)
+    f = f + 0.4 * std.f32.sin(std.f32.sqrt(100.0 * cx * cx + 100.0 * cy * cy + 1.0) + t)
+    f = f + 0.9 * std.f32.sin(std.f32.sqrt(75.0 * cx * cx + 25.0 * cy * cy + 1.0) + t)
+    f = f - 1.4 * std.f32.sin(std.f32.sqrt(256.0 * cx * cx + 256.0 * cy * cy + 1.0) + t)
+    let s = 0.5 + 0.499 * std.f32.sin(f * 1.05)
+    serumui.agent_dots.c01(s)
+}
+
+priv fn crt_warp_pt(nx: f32, ny: f32, curve: f32, w: f32, h: f32) -> ui.canvas.Pt {
+    let r2 = nx * nx + ny * ny
+    let k = 1.0 + curve * 0.22 * r2
+    let px = w * 0.5 + (nx / k) * (w * 0.46)
+    let py = h * 0.5 + (ny / k) * (h * 0.44)
+    ui.canvas.Pt.new(px, py)
+}
+
+pub fn crt_warp<Msg>(mut v: ui.View<Msg>, key: str, curvature: f32, scanlines: f32, tick: u64, p: serumui.Palette) {
+    let w: f32 = 420.0
+    let h: f32 = 220.0
+    let cols: u64 = 8u64
+    let rows: u64 = 6u64
+    let curve = serumui.agent_dots.c01(curvature)
+    let scan = serumui.agent_dots.c01(scanlines)
+    let t = (tick % 36000u64).to_f32() * 0.018
+    let bg_col = ui.Color.mix_srgb(p.sunken, p.bg, 0.72)
+    let phosphor = ui.Color.mix_srgb(p.accent, p.link, 0.22)
+    let hot = ui.Color.mix_srgb(p.text, phosphor, 0.35)
+
+    let frame_sid = v.style(ui.Style {
+        bg: .Some(bg_col)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 14.0
+        clip_children: true
+    })
+
+    v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+        v.canvas("crt", ui.Size { w, h }, |mut c, _| {
+            let gy: u64 = 0u64
+            while gy < rows {
+                let gx: u64 = 0u64
+                while gx < cols {
+                    let u0 = gx.to_f32() / cols.to_f32()
+                    let u1 = (gx + 1u64).to_f32() / cols.to_f32()
+                    let v0 = gy.to_f32() / rows.to_f32()
+                    let v1 = (gy + 1u64).to_f32() / rows.to_f32()
+                    let raw = crt_field((u0 + u1) * 0.5, (v0 + v1) * 0.5, t)
+                    let level = std.f32.floor(raw * 3.0) / 2.0
+                    let lvl = serumui.agent_dots.c01(level)
+                    let col = if lvl > 0.75 {
+                        hot.with_alpha(0.9)
+                    } else if lvl > 0.25 {
+                        ui.Color.mix_srgb(bg_col, phosphor, 0.55 + lvl * 0.35)
+                    } else {
+                        ui.Color.mix_srgb(bg_col, phosphor, 0.14)
+                    }
+                    let q00 = crt_warp_pt(u0 * 2.0 - 1.0, v0 * 2.0 - 1.0, curve, w, h)
+                    let q10 = crt_warp_pt(u1 * 2.0 - 1.0, v0 * 2.0 - 1.0, curve, w, h)
+                    let q01 = crt_warp_pt(u0 * 2.0 - 1.0, v1 * 2.0 - 1.0, curve, w, h)
+                    let q11 = crt_warp_pt(u1 * 2.0 - 1.0, v1 * 2.0 - 1.0, curve, w, h)
+                    c.tri_solid(q00, q10, q11, col, 0u32)
+                    c.tri_solid(q00, q11, q01, col, 0u32)
+                    gx = gx + 1u64
+                }
+                gy = gy + 1u64
+            }
+
+            let line_count: u64 = 24u64
+            let li: u64 = 0u64
+            let line_col = bg_col.with_alpha(0.18 + scan * 0.52)
+            while li < line_count {
+                let fy = (li.to_f32() + 0.5) / line_count.to_f32() * 2.0 - 1.0
+                let p_l = crt_warp_pt(-1.0, fy, curve, w, h)
+                let p_r = crt_warp_pt(1.0, fy, curve, w, h)
+                c.line(p_l, p_r, ui.canvas.StrokeStyle { width: 1.0 + scan * 0.8, ink: line_col })
+                li = li + 1u64
+            }
+        })
+    }
+}
