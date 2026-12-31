@@ -1,0 +1,72 @@
+name: Deploy to Cloudflare Pages
+
+# serumui.pages.dev (and serumui.bloodpkgs.org) is a Direct Upload Pages
+# project, so it cannot be switched to Cloudflare's Git integration.
+# The site is plain static files served from the repository root
+# (index.html redirects to /site/; registry/, skills/, llms*.txt are served
+# from the root as well). No build step is required.
+#
+# - push to main  -> production deployment
+# - pull request  -> preview deployment at pr-<number>.serumui.pages.dev
+# - manual run    -> deploys the selected ref (main = production)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WRANGLER_VERSION: 4.177.0
+  WRANGLER_HIDE_BANNER: "true"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  deploy:
+    # Secrets are not passed to fork PRs; only build previews for branches in this repo.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Choose Pages branch
+        id: branch
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            BRANCH="pr-${PR_NUMBER}"
+          else
+            # main stays "main" (production); other manual refs become safe preview aliases.
+            BRANCH="$(printf '%s' "$REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g')"
+          fi
+          echo "Pages branch: $BRANCH"
+          echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy static site to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@${WRANGLER_VERSION} pages deploy . \
+            --project-name=serumui \
+            --branch="${{ steps.branch.outputs.name }}"
