@@ -10,5 +10,5 @@
     "motion"
   ],
   "bloodFit": "D",
-  "description": "Controlled typed grid with responsive wide/narrow layout, search, compound typed filters, stable sorting, pagination, selection, basic editing, column/row resize with keyboard paths, reorder/visibility, and CSV export."
+  "description": "Controlled typed grid with responsive wide/narrow layout, search, compound typed filters, stable sorting, pagination, selection, basic editing, column chooser/pinning/auto-size, row/column resize, reorder/visibility, and CSV export."
 }

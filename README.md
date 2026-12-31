@@ -123,7 +123,7 @@ serumui.components.text_editor(
 For dense application data, `data_grid` accepts typed cells and caller-owned state. The host
 maps `DataGridAction` into its message type and applies a validated `.CommitEdit` to its source
 rows. The component keeps search, compound typed filters, stable sorting, paging, selection,
-basic editing, column resize/reorder/visibility, CSV export, and responsive scrolling consistent.
+basic editing, column chooser/pinning/auto-size, resize/reorder/visibility, CSV export, and responsive scrolling consistent.
 
 ```blood
 let columns = [

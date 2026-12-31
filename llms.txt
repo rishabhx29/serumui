@@ -90,7 +90,7 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 
 ### Data
 - `plain_grid`: Compact presentation grid with headers, rows and a selection callback.
-- `data_grid`: Controlled typed grid with search, compound typed filters, stable sorting, pagination, selection, basic editing, column resize/reorder/visibility, CSV export, and responsive scrolling.
+- `data_grid`: Controlled typed grid with search, compound typed filters, stable sorting, pagination, selection, basic editing, column chooser/pinning/auto-size, resize/reorder/visibility, CSV export, and responsive scrolling.
 - `stat_card`: KPI card with headline value, delta and positive/negative tone.
 - `sparkline`: Compact `v.canvas` chart for a float series.
 

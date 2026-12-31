@@ -212,7 +212,7 @@ window.SERUM = {
     },
     data_grid: {
       title: "DataGrid", file: "src/components/data_grid.blood", category: "Data", fit: "D",
-      description: "Controlled typed data grid with responsive wide/narrow layout, search, compound typed filters, stable sorting, pagination, selection, basic editing, column/row resize with keyboard paths, reorder/visibility, and CSV export.",
+      description: "Controlled typed data grid with responsive wide/narrow layout, search, compound typed filters, stable sorting, pagination, selection, basic editing, column chooser/pinning/auto-size, row/column resize, reorder/visibility, and CSV export.",
       signature: "pub fn data_grid<Msg>(mut v: ui.View<Msg>, key: str, columns: [DataGridColumn], rows: Vec<DataGridRow>, state: DataGridState, p: serumui.Palette, on_action: |DataGridAction| -> Msg)",
       props: [
         ["v", "ui.View<Msg>", "Mutable borrowed view from the caller"],

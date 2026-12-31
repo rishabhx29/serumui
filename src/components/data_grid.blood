@@ -65,6 +65,14 @@ pub struct DataGridFilterSpec {
 pub enum DataGridPanel {
     None
     Filters
+    Columns
+}
+
+@derive(Copy, Eq)
+pub enum DataGridPin {
+    None
+    Left
+    Right
 }
 
 @derive(Copy, Eq)
@@ -107,6 +115,7 @@ pub struct DataGridColumn {
     pub editable: bool = false
     pub resizable: bool = true
     pub movable: bool = true
+    pub pin: DataGridPin = .None
     pub format: DataGridFormat = .Auto
     pub editor: DataGridEditor = .Auto
     pub options: Vec<str> = []
@@ -131,6 +140,7 @@ pub struct DataGridState {
     pub selected: Vec<str> = []
     pub order: Vec<u64> = []
     pub widths: Vec<f32> = []
+    pub pins: Vec<DataGridPin> = []
     pub hidden: Vec<bool> = []
     pub selection: DataGridSelection = .Multiple
     pub focus_row: str = ""
@@ -170,7 +180,9 @@ pub enum DataGridAction {
     CancelEdit
     Resize { column: u64, width: f32 }
     ResizeRow { row_id: str, height: f32 }
+    AutoSize { column: u64 }
     Move { column: u64, before: u64 }
+    Pin { column: u64, pin: DataGridPin }
     ToggleColumn { column: u64 }
     ShowAllColumns
     OpenPanel { panel: DataGridPanel }
@@ -209,6 +221,14 @@ priv fn grid_column_filter_spec(state: DataGridState, column: u64) -> DataGridFi
         if spec.column == column { return spec.clone() }
     }
     DataGridFilterSpec { column }
+}
+
+priv fn grid_column_pin(column: DataGridColumn, state: DataGridState, at: u64) -> DataGridPin {
+    if at < state.pins.len() { state.pins[at] } else { column.pin }
+}
+
+priv fn grid_column_hidden(state: DataGridState, at: u64) -> bool {
+    if at < state.hidden.len() { state.hidden[at] } else { false }
 }
 
 pub fn DataGridValue.text(cell: DataGridValue) -> str {
@@ -326,6 +346,24 @@ priv fn grid_effective_editor(
         .Date { .. } => .Date
         .Text { .. } | .Empty => .Text
     }
+}
+
+priv fn grid_display_columns(
+    columns: [DataGridColumn],
+    state: DataGridState,
+) -> Vec<u64> {
+    let displayed: Vec<u64> = []
+    for pin in [DataGridPin.Left, DataGridPin.None, DataGridPin.Right] {
+        for column in state.order {
+            if column < columns.len()
+                && !grid_column_hidden(state, column)
+                && grid_column_pin(columns[column], state, column) == pin
+            {
+                displayed.push(column)
+            }
+        }
+    }
+    displayed
 }
 
 priv fn grid_value_cmp(left: DataGridValue, right: DataGridValue) -> Ordering {
@@ -463,6 +501,7 @@ pub fn data_grid_state(columns: [DataGridColumn]) -> DataGridState {
     for i in 0..columns.len() {
         state.order.push(i)
         state.widths.push(columns[i].width)
+        state.pins.push(columns[i].pin)
         state.hidden.push(false)
         state.filters.push("")
         state.filter_specs.push(DataGridFilterSpec { column: i })
@@ -476,6 +515,9 @@ priv fn normalize_grid_state(mut state: DataGridState, columns: [DataGridColumn]
         state.widths.push(columns[state.widths.len()].width)
     }
     while state.hidden.len() < columns.len() { state.hidden.push(false) }
+    while state.pins.len() < columns.len() {
+        state.pins.push(columns[state.pins.len()].pin)
+    }
     while state.filter_specs.len() < columns.len() {
         let column = state.filter_specs.len()
         state.filter_specs.push(DataGridFilterSpec {
@@ -799,6 +841,19 @@ pub fn data_grid_apply(
                 }
             }
         }
+        .AutoSize { column } => {
+            if column < columns.len() && columns[column].resizable {
+                let content = columns[column].label.len()
+                for row in rows {
+                    let length = grid_value_at(row, column).text().len()
+                    if length > content { content = length }
+                }
+                let floor = if std.f32.is_finite(columns[column].min_width)
+                    && columns[column].min_width > 0.0
+                { columns[column].min_width } else { 72.0 }
+                next.widths[column] = std.num.max<f32>(floor, content.to_f32() * 7.25 + 24.0)
+            }
+        }
         .Move { column, before } => {
             if column < columns.len()
                 && before <= columns.len()
@@ -817,6 +872,9 @@ pub fn data_grid_apply(
                     let _ = next.order.insert(target, moved) ?? ()
                 }
             }
+        }
+        .Pin { column, pin } => {
+            if column < columns.len() { next.pins[column] = pin }
         }
         .ToggleColumn { column } => {
             if column < columns.len() { next.hidden[column] = !next.hidden[column] }
@@ -907,7 +965,7 @@ priv fn grid_layout(
 ) -> GridLayout {
     let count = 0u64
     let total = 0.0
-    for column in state.order {
+    for column in grid_display_columns(columns, state) {
         if column >= columns.len() || state.hidden[column] { continue }
         total += grid_column_width(columns[column], state, column)
         count += 1u64
@@ -1169,6 +1227,10 @@ priv fn grid_draw_panel<Msg>(
         color: .Some(p.text)
         font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD)
     })
+    let label_sid = v.style(ui.Style {
+        color: .Some(p.text)
+        font: ui.Font.sized(11.0, ui.FACE_REGULAR)
+    })
     v.row("panel-position", ui.Box.fill()) { mut v =>
         v.spacer("panel-left", .Fill, .Fill)
         v.col("controls-panel", ui.Box {
@@ -1178,11 +1240,80 @@ priv fn grid_draw_panel<Msg>(
             style: panel_sid
         }) { mut v =>
             v.row("panel-title", ui.Box { w: .Fill, h: .Fixed { pt: 28.0 }, align: .Center }) { mut v =>
-                v.text("title", "Filter columns", title_sid)
+                v.text(
+                    "title",
+                    if state.panel is .Filters { "Filter columns" } else { "Choose columns" },
+                    title_sid,
+                )
                 v.spacer("title-grow", .Fill, .Fill)
                 grid_button(mut v, "panel-close", "Close", true, p, on_action(.ClosePanel))
             }
-            grid_draw_filter_panel(mut v, rows, columns, state, p, on_action)
+            if state.panel is .Filters {
+                grid_draw_filter_panel(mut v, rows, columns, state, p, on_action)
+            } else {
+                for i in 0..state.order.len() {
+                    let column = state.order[i]
+                    if column >= columns.len() { continue }
+                    let hidden = grid_column_hidden(state, column)
+                    let pin = grid_column_pin(columns[column], state, column)
+                    v.col_ix(column, ui.Box {
+                        w: .Fill
+                        h: .Hug
+                        align: .Start
+                        gap: 5.0
+                    }) { mut v =>
+                        v.text("column-label", columns[column].label, label_sid)
+                        v.row("column-actions", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                            grid_button(
+                                mut v,
+                                "move-left",
+                                "←",
+                                i > 0u64,
+                                p,
+                                on_action(.Move {
+                                    column
+                                    before: if i == 0u64 { column } else { state.order[i - 1u64] }
+                                }),
+                            )
+                            grid_button(
+                                mut v,
+                                "move-right",
+                                "→",
+                                i + 1u64 < state.order.len(),
+                                p,
+                                on_action(.Move {
+                                    column
+                                    before: if i + 2u64 < state.order.len() {
+                                        state.order[i + 2u64]
+                                    } else {
+                                        state.order.len()
+                                    }
+                                }),
+                            )
+                            grid_button(mut v, "pin-left", "Pin left", !(pin is .Left), p,
+                                on_action(.Pin { column, pin: .Left }))
+                            grid_button(mut v, "pin-right", "Pin right", !(pin is .Right), p,
+                                on_action(.Pin { column, pin: .Right }))
+                            grid_button(mut v, "unpin", "Unpin", !(pin is .None), p,
+                                on_action(.Pin { column, pin: .None }))
+                        }
+                        v.row("column-secondary", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+                            grid_button(mut v, "auto-size", "Auto-size", columns[column].resizable, p,
+                                on_action(.AutoSize { column }))
+                            grid_button(
+                                mut v,
+                                "visibility",
+                                if hidden { "Show" } else { "Hide" },
+                                true,
+                                p,
+                                on_action(.ToggleColumn { column }),
+                            )
+                        }
+                    }
+                }
+                grid_button(mut v, "show-all", "Show all columns", true, p,
+                    on_action(.ShowAllColumns))
+            }
         }
     }
     v.on_key(ui.KeyIn.Escape, ui.Mods {}, on_action(.ClosePanel))
@@ -1217,7 +1348,7 @@ priv fn grid_draw_header<Msg>(
         border: .Some(p.subtle.with_alpha(0.45))
         border_w: 1.0
     })
-    for column in state.order {
+    for column in grid_display_columns(columns, state) {
         if column >= columns.len() || state.hidden[column] { continue }
         let def = columns[column]
         let width = grid_render_column_width(def, state, column, layout)
@@ -1406,7 +1537,7 @@ priv fn grid_draw_row<Msg>(
                     )
                 }
             }
-            for column in state.order {
+            for column in grid_display_columns(columns, state) {
                 if column >= columns.len() || state.hidden[column] { continue }
                 let def = columns[column]
                 let width = grid_render_column_width(def, state, column, layout)
@@ -1594,7 +1725,8 @@ pub fn data_grid<Msg>(
                     }
                     grid_button(mut v, "filters-panel", "Filters", true, p,
                         on_action(.OpenPanel { panel: .Filters }))
-                    grid_button(mut v, "columns", "Columns", true, p, on_action(.ShowAllColumns))
+                    grid_button(mut v, "columns", "Columns", true, p,
+                        on_action(.OpenPanel { panel: .Columns }))
                     grid_button(mut v, "export", "CSV", true, p, on_action(.Export))
                 }
             }
@@ -1620,7 +1752,8 @@ pub fn data_grid<Msg>(
                 }
                 grid_button(mut v, "filters-panel", "Filters", true, p,
                     on_action(.OpenPanel { panel: .Filters }))
-                grid_button(mut v, "columns", "Show all columns", true, p, on_action(.ShowAllColumns))
+                grid_button(mut v, "columns", "Columns", true, p,
+                    on_action(.OpenPanel { panel: .Columns }))
                 grid_button(mut v, "export", "Export CSV", true, p, on_action(.Export))
             }
         }
