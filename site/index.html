@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SerumUI — Native UI for Blood</title>
-<meta name="description" content="A copy-paste component registry for the Blood programming language. 151 native components, 6 Blood-family palettes, zero CSS.">
+<meta name="description" content="A copy-paste component registry for the Blood programming language. 151 native components, 26 browser shader and motion components, 6 Blood-family palettes, zero CSS.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://serumui.pages.dev/site/">
 <meta property="og:title" content="SerumUI — Native UI for Blood">
-<meta property="og:description" content="A copy-paste component registry for the Blood programming language. 151 native components, 6 Blood-family palettes, zero CSS.">
+<meta property="og:description" content="A copy-paste component registry for the Blood programming language. 151 native components, 26 browser shader and motion components, 6 Blood-family palettes, zero CSS.">
 <meta property="og:image" content="https://serumui.pages.dev/site/og-image-v2.png">
 <meta property="og:image:secure_url" content="https://serumui.pages.dev/site/og-image-v2.png">
 <meta property="og:image:type" content="image/png">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="SerumUI — Native UI crafted in Blood">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SerumUI — Native UI for Blood">
-<meta name="twitter:description" content="A copy-paste component registry for the Blood programming language. 151 native components, 6 Blood-family palettes, zero CSS.">
+<meta name="twitter:description" content="A copy-paste component registry for the Blood programming language. 151 native components, 26 browser shader and motion components, 6 Blood-family palettes, zero CSS.">
 <meta name="twitter:image" content="https://serumui.pages.dev/site/og-image-v2.png">
 <meta name="twitter:image:alt" content="SerumUI — Native UI crafted in Blood">
 <link rel="canonical" href="https://serumui.pages.dev/site/">
@@ -29,7 +29,7 @@
       "@type": "WebSite",
       "name": "SerumUI",
       "url": "https://serumui.pages.dev/site/",
-      "description": "A copy-paste component registry for the Blood programming language. 151 native components, 6 Blood-family palettes, zero CSS."
+      "description": "A copy-paste component registry for the Blood programming language. 151 native components, 26 browser shader and motion components, 6 Blood-family palettes, zero CSS."
     },
     {
       "@type": "SoftwareSourceCode",
@@ -39,7 +39,7 @@
       "programmingLanguage": "Blood",
       "license": "https://opensource.org/licenses/MIT",
       "version": "0.5.0",
-      "description": "151 copy-paste native UI components, 6 Blood-family palettes, and an agent-ready registry (llms.txt, registry.json, openapi.json, add.py) for the Blood programming language.",
+      "description": "151 copy-paste native UI components, 26 browser shader and motion components, 6 Blood-family palettes, and an agent-ready registry (llms.txt, registry.json, openapi.json, add.py) for the Blood programming language.",
       "author": {
         "@type": "Person",
         "name": "Rishabh Tripathi",
@@ -52,7 +52,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060607'/%3E%3Cpath d='M16 5C16 5 8 14.5 8 19.6A8 8 0 0 0 15.2 27.5V16.4L23.1 19.9C22.4 15 16 5 16 5Z' fill='%23e02424'/%3E%3Cpath d='M17.2 19.3V27.4A8 8 0 0 0 23.9 22.1L17.2 19.3Z' fill='%23f3f1ed'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=16">
 <link rel="stylesheet" href="data-grid-demos.css?v=3">
 <link rel="stylesheet" href="v04/demos-a.css?v=16">
@@ -68,6 +68,9 @@
 <link rel="stylesheet" href="v09/controls.css?v=1">
 <link rel="stylesheet" href="v09/display.css?v=1">
 <link rel="stylesheet" href="v09/sections.css?v=1">
+<link rel="stylesheet" href="motion/motion.css?v=2">
+<link rel="stylesheet" href="gpu/blood-glass.css?v=1">
+<link rel="stylesheet" href="gpu/picture-stage.css?v=3">
 <link rel="stylesheet" href="responsive.css?v=1">
 </head>
 <body class="is-home">
@@ -305,9 +308,12 @@
 <script src="v09/pricing-section.js?v=1"></script>
 <script src="v09/faq-section.js?v=1"></script>
 <script src="v09/footer-section.js?v=1"></script>
-<script src="catalog.js?v=20"></script>
+<script src="gpu/demos-gpu.js?v=10"></script>
+<script src="gpu/demos-pictures.js?v=12"></script>
+<script src="motion/demos-motion.js?v=2"></script>
+<script src="catalog.js?v=21"></script>
 <script src="data-grid-demos.js?v=3"></script>
 <script src="preview-zoom.js?v=2"></script>
-<script src="app.js?v=30"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>

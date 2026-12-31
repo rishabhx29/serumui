@@ -1,0 +1,85 @@
+/// WebAssembly exports for the relic scene. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+/// Creates a relic scene and returns its handle.
+@export("relic_open")
+pub fn relic_open() -> u64 { std.hot.box_new<Relic>(Relic.new()) }
+
+@export("relic_close")
+pub fn relic_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Relic>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets palette slot 0 (base), 1 (accent) or 2 (light) from `0xRRGGBB`.
+@export("relic_tint")
+pub fn relic_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(s) = std.hot.try_box_take<Relic>(h) else { return }
+    let t = tint_from_rgb(rgb)
+    match slot {
+        0u32 => { s.field.base = t }
+        1u32 => { s.field.accent = t }
+        2u32 => { s.field.light = t }
+        _ => {}
+    }
+    let _ = std.hot.try_box_put<Relic>(h, move s)
+}
+
+/// Moves time and the pointer on. `x` and `y` are 0..1 with y up.
+@export("relic_advance")
+pub fn relic_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(s) = std.hot.try_box_take<Relic>(h) else { return }
+    s.advance(dt, Pointer { x, y, inside: inside != 0u32 })
+    let _ = std.hot.try_box_put<Relic>(h, move s)
+}
+
+@export("relic_pulse")
+pub fn relic_pulse(h: u64, x: f32, y: f32) {
+    let .Some(s) = std.hot.try_box_take<Relic>(h) else { return }
+    s.field.pulse(x, y)
+    s.scatter()
+    let _ = std.hot.try_box_put<Relic>(h, move s)
+}
+
+/// Tells the field that the browser dropped its GPU objects, so the next frame sends the shader again.
+@export("relic_reset")
+pub fn relic_reset(h: u64) {
+    let .Some(s) = std.hot.try_box_take<Relic>(h) else { return }
+    s.uploaded = false
+    let _ = std.hot.try_box_put<Relic>(h, move s)
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("relic_frame")
+pub fn relic_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Relic>(h) else { return 0u32 }
+    let bytes = s.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { s.uploaded = true }
+    let _ = std.hot.try_box_put<Relic>(h, move s)
+    n.to_u32()
+}
+
+/// Turns the camera by an angle in radians that took `dt` seconds.
+@export("relic_turn")
+pub fn relic_turn(h: u64, yaw: f32, pitch: f32, dt: f32) {
+    let .Some(s) = std.hot.try_box_take<Relic>(h) else { return }
+    s.orbit.turn(yaw, pitch, dt)
+    let _ = std.hot.try_box_put<Relic>(h, move s)
+}
+
+/// Says whether a hand holds the camera, which stops it from drifting.
+@export("relic_hold")
+pub fn relic_hold(h: u64, held: u32) {
+    let .Some(s) = std.hot.try_box_take<Relic>(h) else { return }
+    s.held = held != 0u32
+    let _ = std.hot.try_box_put<Relic>(h, move s)
+}
+
+/// Shows object 0 drop, 1 knot, 2 cube or 3 ring.
+@export("relic_select")
+pub fn relic_select(h: u64, index: u32) {
+    let .Some(s) = std.hot.try_box_take<Relic>(h) else { return }
+    s.select(index)
+    let _ = std.hot.try_box_put<Relic>(h, move s)
+}

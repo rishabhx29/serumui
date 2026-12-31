@@ -1,0 +1,197 @@
+/// Shader for the warp carousel. Each pixel follows a ray to the cards. Near the sides a lens bends that ray,
+/// a little differently for red, green and blue.
+namespace serumui.gpu
+
+/// Distances are in stage units: the stage is at least 720 by 440 of them, with the origin in the middle.
+/// `card` is x, depth, and the cosine and sine of the turn. `band` is a glow's middle, half width and strength.
+const WARP_GLSL: str = """
+layout(std140) uniform Globals {
+  vec4 view;
+  vec4 card[4];
+  vec4 band[4];
+  vec4 tone[4];
+  vec4 base;
+} g;
+
+const float EYE = 734.0;
+const vec2 HALF = vec2(128.0, 160.0);
+
+vec4 picture(int i, vec2 uv, vec2 dx, vec2 dy) {
+  if (i == 0) return textureGrad(t0, uv, dx, dy);
+  if (i == 1) return textureGrad(t1, uv, dx, dy);
+  if (i == 2) return textureGrad(t2, uv, dx, dy);
+  return textureGrad(t3, uv, dx, dy);
+}
+
+// Colour of card `i` along the ray through `p`. `foot` is the size of the pixel there.
+vec4 card(int i, vec2 p, vec2 foot) {
+  vec4 c = g.card[i];
+  float k = p.x / EYE;
+  float away = EYE + c.y;
+  float slant = c.z - k * c.w;
+  if (g.band[i].w < 0.5 || abs(slant) < 1e-4) return vec4(0.0);
+  float s = (k * away - c.x) / slant;
+  float far = away + s * c.w;
+  if (far < 8.0) return vec4(0.0);
+  vec2 at = vec2(s, p.y * far / EYE);
+  vec2 size = min(vec2(abs(away * c.z - c.x * c.w) / (slant * slant), far) / EYE * foot, vec2(48.0));
+  vec2 e = abs(at) - HALF + 10.0;
+  float gap = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 10.0;
+  vec2 out_ = e.x > 0.0 && e.y > 0.0 ? normalize(e) : (e.x > e.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+  float cover = clamp(0.5 - gap / (length(size * out_) + 1e-4), 0.0, 1.0);
+  if (cover <= 0.0) return vec4(0.0);
+  vec2 full = HALF * 2.0;
+  vec2 uv = vec2(at.x, -at.y) / full + 0.5;
+  return vec4(picture(i, uv, vec2(size.x / full.x, 0.0), vec2(0.0, size.y / full.y)).rgb * cover, cover);
+}
+
+// All cards along one ray. They come sorted, nearest first.
+vec4 cards(vec2 p, vec2 foot) {
+  vec4 sum = vec4(0.0);
+  for (int i = 0; i < 4 && sum.a < 0.995; i++) sum += card(i, p, foot) * (1.0 - sum.a);
+  return sum;
+}
+
+vec3 stage(vec2 p, float tall) {
+  float edge = min(tall, 288.0) - 12.0;
+  float dy = abs(abs(p.y) - edge);
+  vec3 c = g.base.rgb;
+  if (dy > 44.0) return c;
+  for (int i = 0; i < 4; i++) {
+    vec4 b = g.band[i];
+    if (b.z <= 0.0) continue;
+    float dx = (p.x - b.x) / b.y;
+    float along = exp(-dx * dx * dx * dx);
+    float across = dy / (9.0 + 10.0 * along);
+    float glow = b.z * along * exp(-across * across * across);
+    // The rim keeps more red than green, so it falls off through a cooler shade.
+    c = mix(c, g.tone[i].rgb, clamp(vec3(pow(glow, 0.85), pow(glow, 1.5), glow), 0.0, 1.0));
+  }
+  return c;
+}
+
+// Where the lens looks for a pixel `a` from the middle: straight on, then ever slower, then back again.
+float bend(float a) {
+  float t = clamp((a - 238.0) / 80.0, 0.0, 1.0);
+  return a - 1.36 * (80.0 * t * t * t * (1.0 - 0.5 * t) + max(a - 318.0, 0.0));
+}
+
+void main() {
+  vec2 p = (v_uv - 0.5) * g.view.xy / g.view.z;
+  float px = 1.0 / g.view.z;
+  vec3 back = stage(p, 0.5 * g.view.y / g.view.z);
+  float a = min(abs(p.x), 360.0);
+  vec3 c;
+  if (a <= 236.0) {
+    vec4 s = cards(p, vec2(px));
+    c = s.rgb + back * (1.0 - s.a);
+  } else {
+    float side = p.x < 0.0 ? -1.0 : 1.0;
+    float t = smoothstep(272.0, 360.0, a);
+    float tall = 1.0 + 0.46 * pow(max(a - 256.0, 0.0) / 104.0, 1.6);
+    float slope = max(abs(bend(a + 0.5) - bend(a - 0.5)), 0.03);
+    float smear = 1.0 + 28.0 * pow(smoothstep(240.0, 342.0, a), 1.5);
+    for (int i = 0; i < 3; i++) {
+      float hue = float(1 - i);
+      float x = side * (bend(a) - hue * 16.0 * t);
+      float y = tall * (1.0 + hue * 0.062 * t);
+      vec4 s = cards(vec2(x, p.y / y), px * vec2(slope * smear, (1.0 + 14.0 * t) / y));
+      c[i] = min(s[i] * (1.0 + 0.16 * t), s.a) + back[i] * (1.0 - s.a);
+    }
+  }
+  c += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
+  o_color = vec4(c, 1.0) * g.view.w;
+}
+"""
+
+const WARP_WGSL: str = """
+struct Globals { view: vec4f, card: array<vec4f, 4>, band: array<vec4f, 4>, tone: array<vec4f, 4>, base: vec4f }
+@group(0) @binding(0) var<uniform> g: Globals;
+
+const EYE = 734.0;
+const HALF = vec2f(128.0, 160.0);
+
+fn picture(i: i32, uv: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
+  if (i == 0) { return textureSampleGrad(t0, samp, uv, dx, dy); }
+  if (i == 1) { return textureSampleGrad(t1, samp, uv, dx, dy); }
+  if (i == 2) { return textureSampleGrad(t2, samp, uv, dx, dy); }
+  return textureSampleGrad(t3, samp, uv, dx, dy);
+}
+
+fn card(i: i32, p: vec2f, foot: vec2f) -> vec4f {
+  let c = g.card[i];
+  let k = p.x / EYE;
+  let away = EYE + c.y;
+  let slant = c.z - k * c.w;
+  if (g.band[i].w < 0.5 || abs(slant) < 1e-4) { return vec4f(0.0); }
+  let s = (k * away - c.x) / slant;
+  let far = away + s * c.w;
+  if (far < 8.0) { return vec4f(0.0); }
+  let at = vec2f(s, p.y * far / EYE);
+  let size = min(vec2f(abs(away * c.z - c.x * c.w) / (slant * slant), far) / EYE * foot, vec2f(48.0));
+  let e = abs(at) - HALF + 10.0;
+  let gap = length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - 10.0;
+  var out_ = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), e.x > e.y);
+  if (e.x > 0.0 && e.y > 0.0) { out_ = normalize(e); }
+  let cover = clamp(0.5 - gap / (length(size * out_) + 1e-4), 0.0, 1.0);
+  if (cover <= 0.0) { return vec4f(0.0); }
+  let full = HALF * 2.0;
+  let uv = vec2f(at.x, -at.y) / full + 0.5;
+  return vec4f(picture(i, uv, vec2f(size.x / full.x, 0.0), vec2f(0.0, size.y / full.y)).rgb * cover, cover);
+}
+
+fn cards(p: vec2f, foot: vec2f) -> vec4f {
+  var sum = vec4f(0.0);
+  for (var i = 0; i < 4 && sum.a < 0.995; i++) { sum += card(i, p, foot) * (1.0 - sum.a); }
+  return sum;
+}
+
+fn stage(p: vec2f, tall: f32) -> vec3f {
+  let edge = min(tall, 288.0) - 12.0;
+  let dy = abs(abs(p.y) - edge);
+  var c = g.base.rgb;
+  if (dy > 44.0) { return c; }
+  for (var i = 0; i < 4; i++) {
+    let b = g.band[i];
+    if (b.z <= 0.0) { continue; }
+    let dx = (p.x - b.x) / b.y;
+    let along = exp(-dx * dx * dx * dx);
+    let across = dy / (9.0 + 10.0 * along);
+    let glow = b.z * along * exp(-across * across * across);
+    c = mix(c, g.tone[i].rgb, clamp(vec3f(pow(glow, 0.85), pow(glow, 1.5), glow), vec3f(0.0), vec3f(1.0)));
+  }
+  return c;
+}
+
+fn bend(a: f32) -> f32 {
+  let t = clamp((a - 238.0) / 80.0, 0.0, 1.0);
+  return a - 1.36 * (80.0 * t * t * t * (1.0 - 0.5 * t) + max(a - 318.0, 0.0));
+}
+
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  let p = (in.uv - 0.5) * g.view.xy / g.view.z;
+  let px = 1.0 / g.view.z;
+  let back = stage(p, 0.5 * g.view.y / g.view.z);
+  let a = min(abs(p.x), 360.0);
+  var c = vec3f(0.0);
+  if (a <= 236.0) {
+    let s = cards(p, vec2f(px));
+    c = s.rgb + back * (1.0 - s.a);
+  } else {
+    let side = select(1.0, -1.0, p.x < 0.0);
+    let t = smoothstep(272.0, 360.0, a);
+    let tall = 1.0 + 0.46 * pow(max(a - 256.0, 0.0) / 104.0, 1.6);
+    let slope = max(abs(bend(a + 0.5) - bend(a - 0.5)), 0.03);
+    let smear = 1.0 + 28.0 * pow(smoothstep(240.0, 342.0, a), 1.5);
+    for (var i = 0; i < 3; i++) {
+      let hue = f32(1 - i);
+      let x = side * (bend(a) - hue * 16.0 * t);
+      let y = tall * (1.0 + hue * 0.062 * t);
+      let s = cards(vec2f(x, p.y / y), px * vec2f(slope * smear, (1.0 + 14.0 * t) / y));
+      c[i] = min(s[i] * (1.0 + 0.16 * t), s.a) + back[i] * (1.0 - s.a);
+    }
+  }
+  c += (ign(in.position.xy) - 0.5) / 255.0;
+  return vec4f(c, 1.0) * g.view.w;
+}
+"""

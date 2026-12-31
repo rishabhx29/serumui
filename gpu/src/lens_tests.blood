@@ -1,0 +1,144 @@
+namespace serumui.gpu
+
+priv fn run_lens(mut l: Lens, seconds: f32) {
+    for _ in 0..(seconds * 60.0).to_u32() { l.advance(1.0 / 60.0, AWAY) }
+}
+
+/// A carousel on an 800 by 800 stage, past its entrance.
+priv fn ready_lens() -> Lens {
+    let l = Lens.new()
+    let _ = l.frame(800.0, 800.0, 1.0)
+    run_lens(mut l, 5.0)
+    l
+}
+
+test "pictures come in small from below and end in the row" {
+    let l = Lens.new()
+    let _ = l.frame(800.0, 800.0, 1.0)
+    assert l.boxes().len() == 0 && l.state() == 0
+    run_lens(mut l, 2.1)
+    let .Some(small) = l.place(1) else { assert false; return }
+    assert (small.h - LENS_SMALL).abs() < 1.0 && small.y.abs() < 1.0
+    assert l.glass() == 0.0
+    run_lens(mut l, 2.6)
+    let .Some(near) = l.place(1) else { assert false; return }
+    run_lens(mut l, 0.2)
+    let .Some(end) = l.place(1) else { assert false; return }
+    assert l.state() == LENS_READY && l.glass() == 1.0
+    assert (near.x - end.x).abs() < 1.0 && (near.h - end.h).abs() < 1.0
+    assert end.h == 416.0 && end.x == 324.0
+}
+
+test "steps wrap both ways" {
+    let l = ready_lens()
+    l.step(-1.0)
+    run_lens(mut l, 4.0)
+    assert l.index() == 7 && l.at == l.to
+    l.step(1.0)
+    l.step(1.0)
+    run_lens(mut l, 4.0)
+    assert l.index() == 1
+}
+
+test "a throw settles on a whole picture, and a hand that stops first does not throw" {
+    let l = ready_lens()
+    l.grab()
+    for _ in 0..12u32 {
+        l.drag(-20.0, 1.0 / 60.0)
+        l.advance(1.0 / 60.0, AWAY)
+    }
+    l.release()
+    run_lens(mut l, 5.0)
+    assert l.index() >= 1 && l.at == l.to
+    let was = l.index()
+    l.grab()
+    l.drag(-10.0, 0.016)
+    run_lens(mut l, 0.2)
+    l.release()
+    run_lens(mut l, 4.0)
+    assert l.index() == was
+}
+
+test "a mouse moves the row further than a finger" {
+    let mouse = ready_lens()
+    let finger = ready_lens()
+    finger.touch = true
+    mouse.grab()
+    finger.grab()
+    mouse.drag(-100.0, 0.1)
+    finger.drag(-100.0, 0.1)
+    assert (mouse.to / finger.to - 1.6).abs() < 0.001
+}
+
+test "a click opens the front picture alone and closing brings the others back" {
+    let l = ready_lens()
+    assert l.boxes().len() == 3
+    l.tap(0.5, 0.5)
+    run_lens(mut l, 1.5)
+    assert l.boxes().len() == 1 && l.glass() < 0.0001 && l.state() == LENS_READY + LENS_OPEN
+    let .Some(b) = l.place(0) else { assert false; return }
+    assert (b.h - 416.0 * 1.18).abs() < 0.1
+    l.step(1.0)
+    l.tap(0.5, 0.5)
+    assert l.index() == 0 && l.to == 0.0
+    l.close()
+    run_lens(mut l, 1.5)
+    assert l.boxes().len() == 3 && l.glass() == 1.0 && l.state() == LENS_READY
+}
+
+test "closing halfway does not jump" {
+    let l = ready_lens()
+    l.open()
+    run_lens(mut l, 0.2)
+    let (glass, size) = (l.glass(), l.size())
+    l.close()
+    assert (l.glass() - glass).abs() < 0.0001 && (l.size() - size).abs() < 0.0001
+}
+
+test "a click on a side picture brings it to the front and opens it" {
+    let l = ready_lens()
+    l.tap(0.95, 0.5)
+    assert !(l.phase is .Open)
+    run_lens(mut l, 3.0)
+    assert l.index() == 1 && l.phase is .Open
+    let other = ready_lens()
+    other.tap(0.5, 0.02)
+    run_lens(mut other, 1.0)
+    assert other.phase is .Browse && other.index() == 0
+}
+
+test "the pointer counts only over a picture" {
+    let l = ready_lens()
+    l.advance(0.016, Pointer { x: 0.5, y: 0.5, inside: true })
+    assert l.state() == LENS_READY + LENS_OVER
+    l.advance(0.016, Pointer { x: 0.5, y: 0.03, inside: true })
+    assert l.state() == LENS_READY
+}
+
+test "the row glides alike at 30 and 120 frames a second" {
+    let slow = ready_lens()
+    let fast = ready_lens()
+    slow.step(2.0)
+    fast.step(2.0)
+    for _ in 0..15u32 { slow.advance(1.0 / 30.0, AWAY) }
+    for _ in 0..60u32 { fast.advance(1.0 / 120.0, AWAY) }
+    assert (slow.at - fast.at).abs() < 0.001
+}
+
+test "calm mode skips the entrance and stops drawing at rest" {
+    let l = Lens.new()
+    l.set_calm(true)
+    let _ = l.frame(800.0, 800.0, 1.0)
+    run_lens(mut l, 0.1)
+    assert !l.busy() && l.state() == LENS_READY
+    l.open()
+    assert l.glass() < 0.0001 && l.boxes().len() == 1
+}
+
+test "a dead handle is harmless" {
+    let h = lens_open()
+    assert lens_close(h) == 1 && lens_close(h) == 0
+    lens_step(h, 1.0)
+    let out: [u8; 4] = [0; 4]
+    assert lens_frame(h, 10.0, 10.0, 1.0, mut out) == 0 && lens_index(h) == 0
+}

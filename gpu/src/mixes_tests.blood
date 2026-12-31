@@ -1,0 +1,226 @@
+/// Tests for the moon dial, the blood mixer, the vein player, the clot code and the QR encoder.
+namespace serumui.gpu
+
+const TICK: f32 = 1.0 / 60.0
+
+priv fn near(a: f32, b: f32, slack: f32) -> bool { (a - b).abs() <= slack }
+
+test "check codewords match the worked example of the standard" {
+    // HELLO WORLD as version 1 with medium correction, from Thonky's walk through ISO/IEC 18004.
+    let words: Vec<u32> = [32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17]
+    let want: Vec<u32> = [196, 35, 39, 119, 235, 215, 231, 226, 93, 23]
+    let divisor: Vec<u32> = [216, 194, 159, 111, 199, 94, 95, 113, 157, 193]
+    let got = qr_remainder(words, divisor)
+    for i in 0..10u64 { assert got[i] == want[i] }
+}
+
+test "a code grows with its text and stops at the longest" {
+    let sizes: Vec<(u64, u64)> = [(0, 21), (14, 21), (15, 25), (26, 25), (106, 41), (107, 45), (180, 53), (181, 57), (213, 57)]
+    for i in 0..sizes.len() {
+        let text: Vec<u8> = []
+        for _ in 0..sizes[i].0 { text.push(97u8) }
+        let .Some(q) = qr_code(text) else { assert false; return }
+        assert q.size == sizes[i].1
+    }
+    let long: Vec<u8> = []
+    for _ in 0..QR_MOST + 1 { long.push(97u8) }
+    assert qr_code(long).is_none()
+}
+
+test "a code has its three eyes and its timing lines" {
+    let .Some(q) = qr_code(std.bytes.of_str("https://example.com")) else { assert false; return }
+    let n = q.size
+    for k in 0..7u64 {
+        assert q.is_dark(k, 0) && q.is_dark(n - 1 - k, 0) && q.is_dark(k, n - 1)
+        assert !q.is_dark(k, 7) && !q.is_dark(7, k) && !q.is_dark(n - 8, k)
+    }
+    assert q.is_dark(3, 3) && !q.is_dark(1, 1) && q.is_dark(8, n - 8)
+    for k in 8..n - 8 { assert q.is_dark(k, 6) == (k % 2 == 0) && q.is_dark(6, k) == (k % 2 == 0) }
+    assert !q.is_dark(n, 0) && !q.is_dark(0, n)
+}
+
+priv fn written_code() -> Code {
+    let c = Code.new()
+    let text = std.bytes.of_str("https://example.com")
+    for i in 0..text.len() { c.byte(text[i].to_u32()) }
+    assert c.make()
+    let _ = c.frame(900.0, 600.0, 1.0)
+    c
+}
+
+test "every way of arriving ends with each cell in its place" {
+    for way in 0..4u32 {
+        let c = written_code()
+        c.set_arrival(way)
+        for _ in 0..30u32 { c.advance(TICK, AWAY) }
+        assert !c.ready() && c.busy()
+        c.show(true)
+        for _ in 0..200u32 { c.advance(TICK, AWAY) }
+        assert c.ready() && !c.busy() && c.state() == 3
+        for i in 0..c.cells.len() {
+            let p = c.pose(c.cells[i])
+            assert near(p.x, c.cells[i].x, 0.001) && near(p.y, c.cells[i].y, 0.001) && near(p.size, 1.0, 0.001) && near(p.set, 1.0, 0.001) && near(p.flat, 1.0, 0.001)
+        }
+    }
+}
+
+test "a knock moves the cells and they come back" {
+    let c = written_code()
+    c.show(true)
+    for _ in 0..200u32 { c.advance(TICK, AWAY) }
+    c.tap(0.5, 0.5)
+    for _ in 0..12u32 { c.advance(TICK, AWAY) }
+    let moved: f32 = 0.0
+    for i in 0..c.cells.len() { moved = moved.max((c.pose(c.cells[i]).x - c.cells[i].x).abs()) }
+    assert moved > 0.5 && !c.ready() && c.busy()
+    for _ in 0..90u32 { c.advance(TICK, AWAY) }
+    assert c.ready()
+}
+
+test "loose cells stay on the plate" {
+    let c = written_code()
+    let edge = c.size.to_f32() * 0.5 + CODE_QUIET
+    for _ in 0..120u32 {
+        c.advance(0.09, AWAY)
+        for i in 0..c.cells.len() {
+            let p = c.pose(c.cells[i])
+            assert p.x.abs() + p.size * 0.5 < edge && p.y.abs() + p.size * 0.5 < edge
+        }
+    }
+}
+
+test "without motion a code is there at once, and a text that is too long keeps the old one" {
+    let c = written_code()
+    c.set_calm(true)
+    c.show(true)
+    assert c.ready() && !c.busy()
+    let n = c.cells.len()
+    for _ in 0..QR_MOST + 40 { c.byte(97) }
+    assert !c.make() && c.cells.len() == n
+}
+
+test "colours come back from the dish as they went in" {
+    for rgb in [0xff0000u32, 0x00ff00, 0x0000ff, 0xffffff, 0x000000, 0xc4101d, 0x6d28d9, 0xf59e0b, 0x808080] {
+        let back = tint_from_rgb(lab_from_rgb(rgb).rgb())
+        let want = tint_from_rgb(rgb)
+        assert near(back.r, want.r, 0.0045) && near(back.g, want.g, 0.0045) && near(back.b, want.b, 0.0045)
+    }
+}
+
+test "a colour no screen has keeps its lightness and hue" {
+    let wild = Lab { l: 0.7, a: 0.3, b: -0.2 }
+    let c = wild.shown()
+    assert c.l == 0.7 && c.a < 0.3 && near(c.b / c.a, -0.2 / 0.3, 0.001)
+}
+
+test "a scale runs from light to dark" {
+    let m = Mixer.new()
+    let last: f32 = 2.0
+    for k in 0..11u32 {
+        let l = lab_from_rgb(m.shade(k)).l
+        assert l < last
+        last = l
+    }
+}
+
+test "a drop let go on another mixes with it half and half" {
+    let m = Mixer.new()
+    let _ = m.frame(900.0, 600.0, 1.0)
+    m.put(0xff0000)
+    m.add()
+    m.put(0x0000ff)
+    assert m.state() == 2 + 256
+    let red = lab_from_rgb(0xff0000)
+    let (_, _, r) = m.dish()
+    // The strongest red has more chroma than the dish, so take the place it was put at.
+    let to = Pointer { x: 0.5 + m.drops[0].to_x * r / 900.0, y: 0.5 + m.drops[0].to_y * r / 600.0, inside: true }
+    let from_ = Pointer { x: 0.5 + m.drops[1].to_x * r / 900.0, y: 0.5 + m.drops[1].to_y * r / 600.0, inside: true }
+    m.advance(TICK, from_)
+    m.hold(true)
+    m.advance(TICK, from_)
+    assert m.picked == 1
+    for _ in 0..40u32 { m.advance(TICK, to) }
+    m.hold(false)
+    let blue = lab_from_rgb(0x0000ff)
+    assert m.drops.len() == 1 && m.picked == 0 && near(m.drops[0].light, (red.l + blue.l) * 0.5, 0.002)
+}
+
+test "the dish holds five drops, never none, and keeps them inside" {
+    let m = Mixer.new()
+    for _ in 0..9u32 { m.add() }
+    assert m.drops.len() == MIX_MOST
+    m.shift(9.0, 9.0)
+    let d = m.drops[m.picked]
+    assert near(d.to_x * d.to_x + d.to_y * d.to_y, 1.0, 0.001)
+    for _ in 0..9u32 { m.drop_picked() }
+    assert m.drops.len() == 1 && m.picked == 0
+    let nan: f32 = 0.0 / 0.0
+    let light = m.drops[0].light
+    m.shift(nan, 0.0)
+    m.set_light(nan)
+    assert m.drops[0].light == light
+}
+
+test "a dish at rest without motion stops asking for frames" {
+    let m = Mixer.new()
+    m.set_calm(true)
+    m.advance(TICK, AWAY)
+    assert !m.busy()
+}
+
+test "a paused film drains and then lies still, a playing one fills" {
+    let v = Vein.new()
+    v.set_time(2.0, 8.0)
+    v.set_playing(true, 2.0)
+    for _ in 0..80u32 { v.advance(TICK, AWAY) }
+    assert v.full == 1.0 && v.busy() && near(v.part(), 0.25, 0.0001) && v.run > 2.5
+    v.set_playing(false, 2.0)
+    for _ in 0..60u32 { v.advance(TICK, AWAY) }
+    assert v.full > 0.4 && v.full < 0.8
+    for _ in 0..140u32 { v.advance(TICK, AWAY) }
+    assert v.full == 0.0 && !v.busy()
+    let run = v.run
+    v.touch(0.4, true)
+    assert v.busy()
+    for _ in 0..120u32 { v.advance(TICK, AWAY) }
+    assert !v.busy() && v.swell > 0.99 && v.run == run
+}
+
+test "a film of unknown length has played nothing" {
+    let v = Vein.new()
+    let nan: f32 = 0.0 / 0.0
+    v.set_time(3.0, nan)
+    assert v.part() == 0.0
+    v.set_time(nan, 10.0)
+    assert v.part() == 0.0
+    v.set_time(30.0, 10.0)
+    assert v.part() == 1.0
+}
+
+test "the dial brings a clicked picture to the front" {
+    let d = Dial.new()
+    let _ = d.frame(1200.0, 560.0, 1.0)
+    let p = d.plan()
+    let (x, y, _, _) = p.place(1.0)
+    d.tap(0.5 + x / 1200.0, 0.5 + y / 560.0)
+    for _ in 0..200u32 { d.advance(TICK, AWAY) }
+    assert d.index() == 1
+    d.row.step(-3.0)
+    for _ in 0..200u32 { d.advance(TICK, AWAY) }
+    assert d.index() == 6
+}
+
+test "a click on the moon darkens it for a moment, but not without motion" {
+    let d = Dial.new()
+    let _ = d.frame(1200.0, 560.0, 1.0)
+    let p = d.plan()
+    let x = 0.5 + (p.x + p.moon * 0.5) / 1200.0
+    d.tap(x, 0.5)
+    for _ in 0..96u32 { d.advance(TICK, AWAY) }
+    assert near(d.shadow(), 1.0, 0.001) && d.index() == 0
+    for _ in 0..240u32 { d.advance(TICK, AWAY) }
+    assert d.shadow() == 0.0
+    d.set_calm(true)
+    d.tap(x, 0.5)
+    assert d.shadow() == 0.0 && !d.busy()
+}

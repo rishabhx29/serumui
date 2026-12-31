@@ -1,0 +1,96 @@
+/// Chrome arcs: glossy black rings flowing outward, each catching a streak of split light that follows the pointer.
+namespace serumui.gpu
+
+/// Seconds for one ring to move into the place of the next.
+const FLOW_SECONDS: f32 = 10.0
+const REFERENCE_WIDTH: f32 = 1179.0
+const VIEW_X: f32 = 590.0
+const VIEW_Y: f32 = 984.0
+/// The light's own place, how far it sways by itself, and how much of the way to the pointer it goes.
+const LIGHT_X: f32 = 537.0
+const SWAY: f32 = 26.0
+const REACH_TO_POINTER: f32 = 0.42
+/// Most pixels to draw, so huge screens stay fast.
+const PIXELS_MAX: f32 = 4096000.0
+
+/// Follows a target without overshooting.
+@derive(Copy)
+pub struct Follow { pub x: f32, pub v: f32 }
+
+/// Moves on by `dt` at `rate` per second. Stable for any step.
+pub fn Follow.advance(mut f: Follow, to: f32, dt: f32, rate: f32) {
+    let q = 1.0 + 2.0 * dt * rate
+    let k = rate * rate
+    let d = 1.0 / (q + dt * dt * k)
+    let x = (q * f.x + dt * f.v + dt * dt * k * to) * d
+    f.v = (f.v + dt * k * (to - f.x)) * d
+    f.x = x
+}
+
+pub struct Arcs {
+    pub accent: Tint,
+    pub light: Tint,
+    /// Palette colours, or the amber and blue of bare chrome.
+    pub blood: bool,
+    /// 1 is a ring every ten seconds, 0 stands still.
+    pub speed: f32,
+    /// Ring density. 2 draws twice as many.
+    pub rings: f32,
+    pub strength: f32,
+    pub uploaded: bool,
+    pub pace: Pace,
+    /// 0..1 through one ring of flow.
+    pub phase: f32,
+    pub shift: Follow,
+    pub near: Follow,
+    /// CSS size of the last frame.
+    priv width: f32,
+    priv height: f32,
+}
+
+pub fn Arcs.new() -> Arcs {
+    Arcs {
+        accent: tint_from_rgb(0xe02424), light: tint_from_rgb(0xf3f1ed), blood: true, speed: 1.0, rings: 1.0, strength: 1.0,
+        uploaded: false, pace: Pace {}, phase: 0.0, shift: Follow { x: 0.0, v: 0.0 }, near: Follow { x: 0.0, v: 0.0 },
+        width: 0.0, height: 0.0,
+    }
+}
+
+/// Reference units per CSS pixel. Wide canvases show more rings instead of stretching them.
+pub fn arcs_scale(width: f32, height: f32) -> f32 {
+    let w = width.max(1.0)
+    REFERENCE_WIDTH * (w / height.max(1.0)).max(1.0).sqrt() / w
+}
+
+pub fn Arcs.advance(mut a: Arcs, dt: f32, p: Pointer) {
+    a.pace.tick(dt)
+    let step = clamp_step(dt).min(0.05)
+    let phase = a.phase + step * a.speed / FLOW_SECONDS
+    a.phase = phase - phase.floor()
+    let at = VIEW_X + (p.x - 0.5) * a.width * arcs_scale(a.width, a.height)
+    a.shift.advance(if p.inside { (at - LIGHT_X) * REACH_TO_POINTER } else { 0.0f32 }, step, 4.0)
+    a.near.advance(if p.inside { 1.0f32 } else { 0.0f32 }, step, 5.0)
+}
+
+/// One frame, straight to the canvas: the shader has its own film curve.
+pub fn Arcs.frame(mut a: Arcs, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    a.width = css_w
+    a.height = css_h
+    let f = Frame.new()
+    let scale = dpr.min((PIXELS_MAX / (css_w * css_h).max(1.0)).sqrt()) * a.pace.scale()
+    f.size(css_w, css_h, scale)
+    if !a.uploaded { f.cover_pipeline(1, 0, ARCS_GLSL, ARCS_WGSL) }
+    let sway = SWAY * (a.phase * TURN).sin() * a.speed.min(1.0)
+    let seed = (a.phase * 300.0).floor()
+    let u: Vec<f32> = []
+    push4(mut u, (css_w * scale).round().max(1.0), (css_h * scale).round().max(1.0), 0.0, 0.0)
+    push4(mut u, VIEW_X, VIEW_Y, arcs_scale(css_w, css_h) / scale, a.rings.max(0.1))
+    push4(mut u, a.phase, sway + a.shift.x, a.strength * (1.0 + 0.08 * a.near.x.max(0.0)), seed)
+    push4(mut u, if a.blood { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0)
+    push_tint(mut u, a.accent)
+    push_tint(mut u, a.light)
+    f.uniforms(1, u)
+    f.pass(CANVAS, 0.0, 0.0, 0.0, 1.0)
+    f.cover(1, 1, NO_TEXTURES)
+    f.to_vec()
+}

@@ -135,6 +135,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
   };
 
   function flatNames() { return S.categories.flatMap((c) => c.items); }
+  function webNames() { return S.web.flatMap((c) => c.items); }
 
   function applyPack(name) {
     pack = name;
@@ -1281,7 +1282,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       });
       h += `</div>`;
     }
-    S.categories.forEach((cat) => {
+    [...S.categories, ...S.web].forEach((cat) => {
       const items = cat.items.filter((slug) => {
         if (!f) return true;
         const c = S.components[slug];
@@ -1750,6 +1751,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
   ]);
 
   function aiPromptFor(slug, c, cmd) {
+    if (c.web) return `Use SerumUI's \`${slug}\` browser component (${c.file}).\n\nBuild it from the SerumUI repository root:\n\`\`\`sh\n${cmd}\n\`\`\`\n\nCopy ${c.web} into the web project, then:\n\`\`\`js\n${c.usage}\n\`\`\``;
     return `Install and use SerumUI's \`${slug}\` component (${c.file}):\n\nAgent references (exact signatures, rules, starter example):\n- SKILL.md: https://serumui.pages.dev/skills/serumui/SKILL.md\n- llms-full.txt: https://serumui.pages.dev/llms-full.txt\n- Skill install: \`npx skills add rishabhx29/serumui --skill serumui\`\n\n\`\`\`sh\n${cmd}\n\`\`\`\n\nSignature:\n\`\`\`blood\n${c.signature}\n\`\`\`\n\nUsage:\n\`\`\`blood\n${c.usage}\n\`\`\``;
   }
 
@@ -1757,9 +1759,11 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
         const settings = options || {};
         const usageId = settings.ids ? ' id="usage"' : "";
         const signatureId = settings.ids ? ' id="props"' : "";
+        const usageLabel = component.web ? "JavaScript" : "Blood \u2014 namespace serumui.components";
+        const usageCode = component.web ? esc(component.usage) : highlight(component.usage);
         return `
           <h2${usageId}>Usage</h2>
-          <div class="code-wrap"><div class="code-head"><span>Blood · namespace serumui.components</span><span class="grow"></span><button class="copy-btn" data-copy="${esc(component.usage)}">Copy</button></div><pre class="code-lines">${highlight(component.usage)}</pre></div>
+          <div class="code-wrap"><div class="code-head"><span>${usageLabel}</span><span class="grow"></span><button class="copy-btn" data-copy="${esc(component.usage)}">Copy</button></div><pre class="code-lines">${usageCode}</pre></div>
           <h2${signatureId}>Signature &amp; parameters</h2>
           <div class="code-wrap" style="margin-bottom:14px"><div class="code-head"><span>Signature</span><span class="grow"></span><button class="copy-btn" data-copy="${esc(component.signature)}">Copy</button></div><pre>${highlight(component.signature)}</pre></div>
           <table class="api"><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody>${component.props.map((p) => `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td class="muted">${esc(p[2])}</td></tr>`).join("")}</tbody></table>`;
@@ -1862,13 +1866,13 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
 
   function componentHTML(slug) {
     const c = S.components[slug];
-    const cat = S.categories.find((x) => x.items.includes(slug));
+    const cat = (c.web ? S.web : S.categories).find((x) => x.items.includes(slug));
     const pageTitle = c.title;
     const pageDescription = c.description;
-    const flat = flatNames();
+    const flat = c.web ? webNames() : flatNames();
     const pos = flat.indexOf(slug);
     const prev = flat[pos - 1], next = flat[pos + 1];
-    const cmd = `python registry/add.py --registry . --out src ${slug}`;
+    const cmd = c.web ? c.build : `python registry/add.py --registry . --out src ${slug}`;
     const isBleed = BLEED_SLUGS.has(slug);
     const isDataGrid = slug === "data_grid";
     const isFlat = ["command_palette", "sheet", "plain_grid", "data_grid"].includes(slug);
@@ -1878,7 +1882,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       <div class="crumb"><span>Components</span><span>/</span><span>${cat.label}</span><span>/</span><span class="on">${c.title}</span></div>
       <h1 class="page">${esc(pageTitle)}</h1>
       <p class="lead">${esc(pageDescription)}</p>
-      <div class="badges"><span class="pill accent">${c.fit} · ${c.fit === "D" ? "Direct" : "Adaptable"}</span><span class="pill">${esc(c.file)}</span><span class="pill">Blood v0.0.28</span></div>
+      <div class="badges"><span class="pill accent">${c.web ? c.fit : `${c.fit} · ${c.fit === "D" ? "Direct" : "Adaptable"}`}</span><span class="pill">${esc(c.file)}</span><span class="pill">Blood v0.0.28</span></div>
       ${isDataGrid ? `<div class="dgd-docs-root" id="d">${window.DATA_GRID_DEMOS ? window.DATA_GRID_DEMOS.html() : '<div class="pill">DataGrid examples unavailable</div>'}</div>` : `
       <div class="pv-toolbar" id="viewTabs">
         <div class="pv-seg">
@@ -1916,9 +1920,9 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
         </div>
       `}
       `}
-      <h2 id="installation">Installation</h2>
+      <h2 id="installation">${c.web ? "Build" : "Installation"}</h2>
       <div class="cmd-bar"><span class="prompt">$</span><code>${cmd}</code><button class="copy-btn" data-copy="${cmd}">Copy</button></div>
-      <p class="muted" style="font-size:12.5px;margin-top:10px">Import the copied file through <span class="mono">serumui.components</span>. The manifest is <span class="mono">registry/r/${slug}.json</span> (<a href="../registry/r/${slug}.json" target="_blank">local path ↗</a>, <a href="https://serumui.pages.dev/registry/r/${slug}.json" target="_blank">published URL ↗</a>). Components are copied into your project with no runtime dependency on SerumUI.</p>
+      <p class="muted" style="font-size:12.5px;margin-top:10px">${c.web ? `Run it from the repository root. Then copy the <span class="mono">${c.web}</span> folder into your web project.` : `Import the copied file through <span class="mono">serumui.components</span>. The manifest is <span class="mono">registry/r/${slug}.json</span> (<a href="../registry/r/${slug}.json" target="_blank">local path ↗</a>, <a href="https://serumui.pages.dev/registry/r/${slug}.json" target="_blank">published URL ↗</a>). Components are copied into your project with no runtime dependency on SerumUI.`}</p>
       ${slug === "data_grid" ? "" : componentReferenceHTML(c, { ids: true })}
       ${slug === "data_grid" ? dataGridDocsHTML(c) : ""}
       <div class="pager">
@@ -2174,7 +2178,7 @@ ${flatNames().join(" · ")}</pre></div>
       const aiBtn = $("#pvCopyAi");
       if (aiBtn) {
         const c = S.components[route.slug];
-        const cmd = `python registry/add.py --registry . --out src ${route.slug}`;
+        const cmd = c.web ? c.build : `python registry/add.py --registry . --out src ${route.slug}`;
         aiBtn.addEventListener("click", () => toastCopy(aiBtn, aiPromptFor(route.slug, c, cmd)));
       }
       if (codeMode && route.slug !== "data_grid") {
@@ -2302,7 +2306,7 @@ ${flatNames().join(" · ")}</pre></div>
     return [
       { title: "Particle Hero", sub: "Templates", h: "#/templates" },
       ...Object.entries(S.docs).map(([id, d]) => ({ title: d.title, sub: d.group, h: "#/docs/" + id })),
-      ...flatNames().map((slug) => ({ title: S.components[slug].title, sub: "Components · " + S.components[slug].category, h: "#/components/" + slug }))
+      ...[flatNames(), webNames()].flat().map((slug) => ({ title: S.components[slug].title, sub: "Components · " + S.components[slug].category, h: "#/components/" + slug }))
     ];
   }
   function renderCmd() {

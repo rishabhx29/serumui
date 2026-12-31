@@ -1,0 +1,411 @@
+/// Lens carousel: a row of flat pictures behind one big tilted lens. Its rim swirls them and splits their colours.
+/// The host paints the pictures. This moves them, opens one on its own, and brings them in at the start.
+namespace serumui.gpu
+
+pub const LENS_CARDS_MAX: u32 = 16
+/// Set in `Lens.state` while one picture is open on its own.
+pub const LENS_OPEN: u32 = 256
+/// Set in `Lens.state` while the pointer is over a picture that a click would act on.
+pub const LENS_OVER: u32 = 512
+/// Set in `Lens.state` once the pictures have come in.
+pub const LENS_READY: u32 = 1024
+
+/// Width of a picture over its height.
+const LENS_SHAPE: f32 = 0.75
+const LENS_GAP: f32 = 12.0
+/// Height of a picture as it comes in, before it grows.
+const LENS_SMALL: f32 = 80.0
+/// Seconds without a push before the row settles on a picture.
+const LENS_QUIET: f32 = 0.12
+/// How far to either side pictures are worked out. The screen would have to be ten times as wide as tall to see more.
+const LENS_SIDE: i32 = 8
+/// Seconds: when pictures start to rise, how far apart, when they grow, and when they are all in.
+const LENS_RISE: f32 = 0.5
+const LENS_SPREAD: f32 = 0.49
+const LENS_GROW: f32 = 2.24
+const LENS_IN: f32 = 4.73
+
+@derive(Copy)
+pub enum LensPhase {
+    /// Pictures rise from below as small tiles, then grow.
+    Enter
+    Browse
+    /// One picture is open and the others have dropped away.
+    Open
+    /// The others are coming back.
+    Close
+}
+
+/// A picture on the stage, in CSS pixels from the middle with y up. `card` counts without wrapping.
+@derive(Copy)
+pub struct LensBox { pub card: i32, pub x: f32, pub y: f32, pub w: f32, pub h: f32 }
+
+pub struct Lens {
+    pub base: Tint,
+    /// The glow round the rim.
+    pub ring: Tint,
+    /// The light in the middle and the bright line on the rim.
+    pub shine: Tint,
+    pub cards: u32,
+    pub phase: LensPhase,
+    /// The place in front, counted in pictures without wrapping, and the place it is heading for.
+    pub at: f32,
+    pub to: f32,
+    pub calm: bool,
+    /// A finger moves the row one to one. A mouse moves it further.
+    pub touch: bool,
+    pub uploaded: bool,
+    pub pace: Pace,
+    priv held: bool,
+    /// Heading for a whole picture, not wherever a push ends.
+    priv settled: bool,
+    /// Open the picture in front as soon as it gets there.
+    priv opening: bool,
+    /// Pictures a second, and seconds since the last push.
+    priv speed: f32,
+    priv quiet: f32,
+    /// 0 at rest to 1 in a fast throw. Pictures shrink with it.
+    priv hurry: f32,
+    priv clock: f32,
+    priv shimmer: f32,
+    /// Where the current phase began: the lens, the open picture's size, and how far each distance had dropped.
+    priv from_glass: f32,
+    priv from_size: f32,
+    priv from_drop: [f32; 9],
+    priv pointer: Pointer,
+    priv width: f32,
+    priv height: f32,
+}
+
+pub fn Lens.new() -> Lens {
+    Lens {
+        base: tint_from_rgb(0xffffff), ring: tint_from_rgb(0x009dff), shine: tint_from_rgb(0xffffff), cards: 8,
+        phase: .Enter, at: 0.0, to: 0.0, calm: false, touch: false, uploaded: false, pace: Pace {},
+        held: false, settled: true, opening: false, speed: 0.0, quiet: 0.0, hurry: 0.0, clock: 0.0, shimmer: 0.0,
+        from_glass: 0.0, from_size: 1.0, from_drop: [0.0; 9],
+        pointer: Pointer { x: 0.5, y: 0.5, inside: false }, width: 0.0, height: 0.0,
+    }
+}
+
+priv fn part(t: f32, seconds: f32) -> f32 { (t / seconds).max(0.0).min(1.0) }
+
+/// Leaves fast and lands softly. A higher `power` leaves faster.
+priv fn ease_out(t: f32, power: u32) -> f32 {
+    let left: f32 = 1.0
+    for _ in 0..power { left *= 1.0 - t }
+    1.0 - left
+}
+
+priv fn ease_both(t: f32, power: u32) -> f32 {
+    if t < 0.5 { (1.0 - ease_out(1.0 - t * 2.0, power)) * 0.5 } else { 0.5 + ease_out(t * 2.0 - 1.0, power) * 0.5 }
+}
+
+priv fn expo_in(t: f32) -> f32 {
+    let t3 = t * t * t
+    (0.6931472 * 10.0 * (t - 1.0)).exp() * t + t3 * t3 * (1.0 - t)
+}
+
+/// Stands almost still, rushes through the middle, and stands almost still again.
+priv fn ease_expo(t: f32) -> f32 {
+    if t < 0.5 { expo_in(t * 2.0) * 0.5 } else { 1.0 - expo_in((1.0 - t) * 2.0) * 0.5 }
+}
+
+/// A steady random-looking number from 0 to 1 for card `i`.
+priv fn lens_wait(i: i32) -> f32 {
+    let v = (i.to_f32() * 12.9898 + 4.1).sin() * 43758.547
+    v - v.floor()
+}
+
+/// Height of a picture at rest.
+pub fn Lens.tall(l: Lens) -> f32 { (l.height * 0.52).round().min(450.0).max(120.0) }
+
+/// From one picture's middle to the next.
+priv fn Lens.slot(l: Lens) -> f32 { l.tall() * LENS_SHAPE + LENS_GAP }
+
+priv fn Lens.locked(l: Lens) -> bool { !(l.phase is .Browse) }
+
+/// Which picture is in front, 0 to `cards - 1`.
+pub fn Lens.index(l: Lens) -> u32 { l.wrap(l.at.round().to_i32()) }
+
+priv fn Lens.wrap(l: Lens, card: i32) -> u32 {
+    let n = l.cards.to_i32()
+    (((card % n) + n) % n).to_u32()
+}
+
+/// How strong the lens is, 0 to 1.
+pub fn Lens.glass(l: Lens) -> f32 {
+    match l.phase {
+        .Enter => ease_both(part(l.clock - LENS_GROW, 1.4), 3)
+        .Browse => 1.0
+        .Open => l.from_glass * (1.0 - ease_out(part(l.clock, 0.85), 4))
+        .Close => l.from_glass + (1.0 - l.from_glass) * ease_both(part(l.clock, 0.68), 4)
+    }
+}
+
+/// Size of the open picture. 1 is its size in the row.
+pub fn Lens.size(l: Lens) -> f32 {
+    match l.phase {
+        .Open => l.from_size + (1.18 - l.from_size) * ease_out(part(l.clock, 0.9), 4)
+        .Close => l.from_size + (1.0 - l.from_size) * ease_out(part(l.clock, 0.765), 4)
+        _ => 1.0
+    }
+}
+
+/// How many pictures to one side can be seen.
+priv fn Lens.far(l: Lens) -> i32 {
+    ((l.width * 0.5 + l.tall() * LENS_SHAPE) / l.slot()).ceil().max(1.0).min(LENS_SIDE.to_f32()).to_i32()
+}
+
+/// How far a picture `away` places from the open one has dropped, 0 to 1. The nearest falls first and returns last.
+priv fn Lens.drop(l: Lens, away: i32) -> f32 {
+    if away == 0 || away > LENS_SIDE { return 0.0 }
+    let was = l.from_drop[away.to_u64()]
+    match l.phase {
+        .Open => was + (1.0 - was) * ease_out(part(l.clock - (away - 1).to_f32() * 0.06, 0.7), 5)
+        .Close => {
+            let wait = (l.far() - away).to_f32().max(0.0) * 0.042
+            was * (1.0 - ease_out(part(l.clock - wait, 0.595), 5))
+        }
+        _ => 0.0
+    }
+}
+
+/// Height of a picture `off` places from the front while they come in. The outer ones grow first.
+priv fn Lens.grown(l: Lens, off: i32) -> f32 {
+    let rank = (l.cards.to_i32() / 2 - off.abs()).to_f32().max(0.0)
+    LENS_SMALL + (l.tall() - LENS_SMALL) * ease_expo(part(l.clock - LENS_GROW - rank * 0.085, 2.15))
+}
+
+priv fn Lens.entering(l: Lens, card: i32) -> Option<LensBox> {
+    let off = card - l.at.round().to_i32()
+    let n = l.cards.to_i32()
+    if off * 2 > n || off * 2 <= -n { return .None }
+    let side: i32 = if off < 0 { -1 } else { 1 }
+    let x: f32 = 0.0
+    for i in 0..off.abs() {
+        x += (l.grown(i) + l.grown(i + 1)) * 0.5 * LENS_SHAPE + LENS_GAP
+    }
+    let up = ease_out(part(l.clock - LENS_RISE - lens_wait(card) * LENS_SPREAD, 1.0), 4)
+    let h = l.grown(off)
+    .Some(LensBox { card, x: x * side.to_f32(), y: -l.height * 0.9 * (1.0 - up), w: h * LENS_SHAPE, h })
+}
+
+/// Where picture `card` stands, or nothing when it is off the stage.
+pub fn Lens.place(l: Lens, card: i32) -> Option<LensBox> {
+    let b = if l.phase is .Enter {
+        let .Some(e) = l.entering(card) else { return .None }
+        e
+    } else {
+        let away = (card - l.to.round().to_i32()).abs()
+        let h = l.tall() * (1.0 - 0.25 * l.hurry) * (if away == 0 { l.size() } else { 1.0 })
+        let y = -l.drop(away) * l.height * 1.4
+        LensBox { card, x: (card.to_f32() - l.at) * l.slot(), y, w: h * LENS_SHAPE, h }
+    }
+    if b.x.abs() - b.w * 0.5 > l.width * 0.5 || b.y.abs() - b.h * 0.5 > l.height * 0.5 { return .None }
+    .Some(b)
+}
+
+/// The pictures on the stage, from left to right.
+pub fn Lens.boxes(l: Lens) -> Vec<LensBox> {
+    let out: Vec<LensBox> = []
+    let mid = l.at.round().to_i32()
+    for card in mid - LENS_SIDE..mid + LENS_SIDE + 1 {
+        if l.place(card) is .Some(b) { out.push(b) }
+    }
+    out
+}
+
+/// The picture under a point, 0..1 across and up the stage.
+priv fn Lens.under(l: Lens, x: f32, y: f32) -> Option<i32> {
+    let (px, py) = ((x - 0.5) * l.width, (y - 0.5) * l.height)
+    let all = l.boxes()
+    for i in 0..all.len() {
+        let b = all[i]
+        if (px - b.x).abs() <= b.w * 0.5 && (py - b.y).abs() <= b.h * 0.5 { return .Some(b.card) }
+    }
+    .None
+}
+
+/// The picture in front, with `LENS_OPEN`, `LENS_OVER` and `LENS_READY` added when they hold.
+pub fn Lens.state(l: Lens) -> u32 {
+    let s = l.index()
+    if l.phase is .Open { s += LENS_OPEN }
+    if !(l.phase is .Enter) { s += LENS_READY }
+    if l.phase is .Browse && !l.held && l.pointer.inside && l.under(l.pointer.x, l.pointer.y) is .Some(_) { s += LENS_OVER }
+    s
+}
+
+/// Moves by `count` pictures. Negative goes back.
+pub fn Lens.step(mut l: Lens, count: f32) {
+    if l.locked() || !std.f32.is_finite(count) { return }
+    l.head_for(l.to.round() + count.round())
+}
+
+priv fn Lens.head_for(mut l: Lens, place: f32) {
+    l.to = place
+    l.speed = 0.0
+    l.settled = true
+    l.opening = false
+}
+
+/// A click, 0..1 across and up the stage. The picture in front opens. Another comes to the front and then opens.
+pub fn Lens.tap(mut l: Lens, x: f32, y: f32) {
+    if l.locked() { return }
+    let .Some(card) = l.under(x, y) else { return }
+    let front = card == l.at.round().to_i32()
+    l.head_for(card.to_f32())
+    if front { l.open() } else { l.opening = true }
+}
+
+/// Opens the picture in front on its own.
+pub fn Lens.open(mut l: Lens) {
+    if l.locked() { return }
+    l.head_for(l.at.round())
+    l.begin(.Open)
+}
+
+/// Puts the open picture back in the row.
+pub fn Lens.close(mut l: Lens) {
+    if l.phase is .Open { l.begin(.Close) }
+}
+
+priv fn Lens.begin(mut l: Lens, next: LensPhase) {
+    let (glass, size) = (l.glass(), l.size())
+    let drops: [f32; 9] = [0.0; 9]
+    for i in 1..LENS_SIDE + 1 { drops[i.to_u64()] = l.drop(i) }
+    l.from_glass = glass
+    l.from_size = size
+    l.from_drop = drops
+    l.phase = next
+    // Without motion the change is over before it can be seen.
+    l.clock = if l.calm { 9.0 } else { 0.0 }
+}
+
+pub fn Lens.set_calm(mut l: Lens, on: bool) {
+    l.calm = on
+    if on && l.phase is .Enter { l.phase = .Browse }
+}
+
+pub fn Lens.grab(mut l: Lens) {
+    if l.locked() { return }
+    l.held = true
+    l.opening = false
+    l.settled = false
+    l.speed = 0.0
+    l.quiet = 0.0
+}
+
+/// Follows a hand that moved `dx` CSS pixels in `dt` seconds.
+pub fn Lens.drag(mut l: Lens, dx: f32, dt: f32) {
+    if !l.held || !std.f32.is_finite(dx) { return }
+    let moved = -dx * (if l.touch { 1.0 } else { 1.6 }) / l.slot()
+    l.to += moved
+    l.speed += (moved / dt.max(0.004) - l.speed) * 0.4
+    l.quiet = 0.0
+}
+
+/// Lets go. A hand that had already stopped does not throw.
+pub fn Lens.release(mut l: Lens) {
+    if !l.held { return }
+    l.held = false
+    if l.quiet > 0.09 { l.speed = 0.0 }
+    l.quiet = 0.0
+}
+
+/// A sideways turn of the wheel, in CSS pixels.
+pub fn Lens.nudge(mut l: Lens, pixels: f32) {
+    if l.locked() || !std.f32.is_finite(pixels) { return }
+    l.to += pixels * 1.4 / l.slot()
+    l.settled = false
+    l.opening = false
+    l.quiet = 0.0
+}
+
+/// True while there is something to draw. The rim always shimmers, except in calm mode.
+pub fn Lens.busy(l: Lens) -> bool {
+    !l.calm || l.held || !l.settled || l.opening || l.at != l.to || l.phase is .Close
+}
+
+pub fn Lens.advance(mut l: Lens, dt: f32, p: Pointer) {
+    l.pace.tick(dt)
+    l.pointer = p
+    let step = clamp_step(dt)
+    if step == 0.0 { return }
+    l.clock += step
+    l.quiet += step
+    if !l.calm {
+        l.shimmer += step * 3.5
+        if l.shimmer > TURN { l.shimmer -= TURN }
+    }
+    match l.phase {
+        .Enter => { if l.clock >= LENS_IN { l.phase = .Browse } }
+        .Close => { if l.clock >= 0.6 + l.far().to_f32() * 0.042 && l.clock >= 0.765 { l.phase = .Browse } }
+        _ => {}
+    }
+    l.glide(step)
+    if l.opening && (l.to - l.at).abs() * l.slot() < 0.5 { l.open() }
+}
+
+/// Moves the row after its target. The rates are the share of the way covered in a sixtieth of a second.
+priv fn Lens.glide(mut l: Lens, step: f32) {
+    let frames = step * 60.0
+    if !l.held && !l.settled {
+        l.to += l.speed * step
+        l.speed *= (-0.145 * frames).exp()
+        if l.quiet > LENS_QUIET { l.head_for(l.at.round()) }
+    }
+    let rate: f32 = if l.held && l.touch { 0.248 }
+        else if l.settled && !l.opening { if l.calm { 0.248 } else { 0.0513 } }
+        else if l.calm { 0.329 } else { 0.0943 }
+    let before = l.at
+    l.at = l.to + (l.at - l.to) * (-rate * frames).exp()
+    let gap = (l.at - l.to).abs() * l.slot()
+    if l.settled && gap < 0.05 {
+        l.at = l.to
+        // Winds the count back so it stays exact after hours.
+        let whole = (l.to / l.cards.to_f32()).floor() * l.cards.to_f32()
+        l.at -= whole
+        l.to -= whole
+        before -= whole
+    }
+    let rush = if l.calm { 0.0f32 } else { ((l.at - before).abs() * l.slot() / frames / 60.0).min(1.0) }
+    let ease: f32 = if rush > l.hurry { 0.288 } else { 0.0619 }
+    l.hurry = rush + (l.hurry - rush) * (-ease * frames).exp()
+}
+
+/// The lens's uniforms for a stage of `px_w` by `px_h` pixels.
+pub fn Lens.uniforms(l: Lens, px_w: f32, px_h: f32) -> Vec<f32> {
+    let k = l.glass()
+    let u: Vec<f32> = []
+    push4(mut u, px_w, px_h, px_w / px_h.max(1.0), l.shimmer)
+    push4(mut u, 11.0 * k, k, 0.6 * k, if l.calm { 0.0 } else { 1.0 })
+    push_tint(mut u, l.ring)
+    push_tint(mut u, l.shine)
+    u
+}
+
+/// One frame: the flat pictures into a target, then that target through the lens.
+pub fn Lens.frame(mut l: Lens, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    let scale = dpr * l.pace.scale()
+    l.width = css_w
+    l.height = css_h
+    f.size(css_w, css_h, scale)
+    if !l.uploaded {
+        f.cover_pipeline(1, PIPE_BLEND, "${LENS_CARD_GLSL}${LENS_CARD_MAIN_GLSL}", "${LENS_CARD_WGSL}${LENS_CARD_MAIN_WGSL}")
+        f.cover_pipeline(2, 0, "${LENS_GLSL}${LENS_MAIN_GLSL}", "${LENS_WGSL}${LENS_MAIN_WGSL}")
+    }
+    f.target(SCENE, FORMAT_HDR, 0, 1, 0)
+    let (px_w, px_h) = ((css_w * scale).round(), (css_h * scale).round())
+    f.uniforms(1, l.uniforms(px_w, px_h))
+    let all = l.boxes()
+    for i in 0..all.len() {
+        let b = all[i]
+        f.uniforms(2 + i.to_u32(), [px_w, px_h, 0.0, 0.0, b.x * scale, b.y * scale, b.w * scale * 0.5, b.h * scale * 0.5])
+    }
+    f.pass(SCENE, l.base.r, l.base.g, l.base.b, 1.0)
+    for i in 0..all.len() { f.cover(1, 2 + i.to_u32(), [HOST_IMAGE + l.wrap(all[i].card), 0, 0, 0]) }
+    f.pass(CANVAS, l.base.r, l.base.g, l.base.b, 1.0)
+    f.cover(2, 1, [SCENE, 0, 0, 0])
+    f.to_vec()
+}

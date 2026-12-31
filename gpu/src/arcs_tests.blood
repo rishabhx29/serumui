@@ -1,0 +1,46 @@
+namespace serumui.gpu
+
+priv fn run_arcs(mut a: Arcs, seconds: f32, p: Pointer) {
+    for _ in 0..(seconds * 60.0).to_u32() { a.advance(1.0 / 60.0, p) }
+}
+
+test "the rings flow one place in ten seconds and then repeat" {
+    let a = Arcs.new()
+    let away = Pointer { x: 0.5, y: 0.5, inside: false }
+    run_arcs(mut a, 5.0, away)
+    assert (a.phase - 0.5).abs() < 0.001
+    run_arcs(mut a, 7.0, away)
+    assert (a.phase - 0.2).abs() < 0.001
+    a.speed = 0.0
+    let held = a.phase
+    run_arcs(mut a, 1.0, away)
+    assert a.phase == held
+}
+
+test "the light goes to the pointer and comes back without overshooting" {
+    let a = Arcs.new()
+    let _ = a.frame(1179.0, 1179.0, 1.0)
+    run_arcs(mut a, 6.0, Pointer { x: 1.0, y: 0.5, inside: true })
+    assert (a.shift.x - (590.0 + 589.5 - 537.0) * 0.42).abs() < 0.1
+    assert (a.near.x - 1.0).abs() < 0.001
+    run_arcs(mut a, 6.0, Pointer { x: 1.0, y: 0.5, inside: false })
+    assert a.shift.x.abs() < 0.1 && a.near.x >= -0.001
+}
+
+test "tall canvases fit the width and wide ones show more rings" {
+    assert arcs_scale(1179.0, 2000.0) == 1.0
+    assert arcs_scale(400.0, 100.0) == 1179.0 * 2.0 / 400.0
+    assert std.f32.is_finite(arcs_scale(0.0, 0.0))
+}
+
+test "the shader is sent once and again after a loss" {
+    let h = arcs_open()
+    let room: [u8; 32768] = [0; 32768]
+    let first = arcs_frame(h, 640.0, 360.0, 1.0, mut room)
+    let next = arcs_frame(h, 640.0, 360.0, 1.0, mut room)
+    assert first > 4000 && first <= 32768 && next < 400
+    arcs_reset(h)
+    assert arcs_frame(h, 640.0, 360.0, 1.0, mut room) == first
+    assert arcs_close(h) == 1
+    assert arcs_frame(h, 640.0, 360.0, 1.0, mut room) == 0
+}

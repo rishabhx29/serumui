@@ -1,0 +1,112 @@
+/// WebAssembly exports for the circulation. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("heart_open")
+pub fn heart_open() -> u64 { std.hot.box_new<Circulation>(Circulation.new()) }
+
+@export("heart_close")
+pub fn heart_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Circulation>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("heart_tint")
+pub fn heart_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return }
+    c.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+}
+
+/// Less motion, for people who asked for it.
+@export("heart_calm")
+pub fn heart_calm(h: u64, on: u32) {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return }
+    c.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+}
+
+@export("heart_advance")
+pub fn heart_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return }
+    c.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+}
+
+/// Joins the heart to places on both sides, up to 8 in all.
+@export("heart_join")
+pub fn heart_join(h: u64, left: u32, right: u32) {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return }
+    c.join(left, right)
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+}
+
+/// Cuts a vessel or heals it.
+@export("heart_cut")
+pub fn heart_cut(h: u64, i: u32, on: u32) {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return }
+    c.cut(i, on != 0)
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+}
+
+/// The place the pointer is on. Any number from 8 up is none.
+@export("heart_over")
+pub fn heart_over(h: u64, i: u32) {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return }
+    c.over = if i < BODY_MOST { i.to_i32() } else { -1i32 }
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+}
+
+/// A click, 0..1 across and up the canvas.
+@export("heart_pulse")
+pub fn heart_pulse(h: u64, x: f32, y: f32) {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return }
+    c.tap(x, y)
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("heart_reset")
+pub fn heart_reset(h: u64) {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return }
+    c.stage.uploaded = false
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("heart_busy")
+pub fn heart_busy(h: u64) -> u32 {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return 0u32 }
+    let busy = c.busy()
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// Beats a minute from bit 16 up, and 512 while the pointer is over the heart.
+@export("heart_index")
+pub fn heart_index(h: u64) -> u32 {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return 0u32 }
+    let state = c.state()
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+    state
+}
+
+/// Where a place is, as `Circulation.place` says.
+@export("heart_place")
+pub fn heart_place(h: u64, i: u32) -> u32 {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return 0u32 }
+    let value = c.place(i)
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+    value
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("heart_frame")
+pub fn heart_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(c) = std.hot.try_box_take<Circulation>(h) else { return 0u32 }
+    let bytes = c.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { c.stage.uploaded = true }
+    let _ = std.hot.try_box_put<Circulation>(h, move c)
+    n.to_u32()
+}

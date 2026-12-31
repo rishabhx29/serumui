@@ -1,0 +1,122 @@
+/// WebAssembly exports for the drip plan. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("drip_open")
+pub fn drip_open() -> u64 { std.hot.box_new<DripPlan>(DripPlan.new()) }
+
+@export("drip_close")
+pub fn drip_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<DripPlan>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("drip_tint")
+pub fn drip_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return }
+    d.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+}
+
+/// Less motion, for people who asked for it.
+@export("drip_calm")
+pub fn drip_calm(h: u64, on: u32) {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return }
+    d.set_calm(on != 0)
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+}
+
+@export("drip_advance")
+pub fn drip_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return }
+    d.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+}
+
+/// Sets a task: 0 waiting, 1 being worked on, 2 done, 3 stuck.
+@export("drip_set")
+pub fn drip_set(h: u64, i: u32, progress: u32) {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return }
+    d.set(i, progress)
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+}
+
+/// Says that task `i` can only begin once `first` is done.
+@export("drip_need")
+pub fn drip_need(h: u64, i: u32, first: u32) {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return }
+    d.need(i, first)
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+}
+
+/// Where the vessel of a task goes, in CSS pixels from the top left.
+@export("drip_place")
+pub fn drip_place(h: u64, i: u32, x: f32, y: f32, seen: u32) {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return }
+    d.place(i, x, y, seen != 0)
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("drip_reset")
+pub fn drip_reset(h: u64) {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return }
+    d.stage.uploaded = false
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("drip_busy")
+pub fn drip_busy(h: u64) -> u32 {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return 0u32 }
+    let busy = d.busy()
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// Tasks done in the low byte and all tasks in the next.
+@export("drip_index")
+pub fn drip_index(h: u64) -> u32 {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return 0u32 }
+    let state = d.state()
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+    state
+}
+
+/// Adds a task as a part of `parent`, or on its own from 1000 up. Returns its number.
+@export("drip_add")
+pub fn drip_add(h: u64, parent: u32) -> u32 {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return 0u32 }
+    let value = d.add(if parent < 1000 { parent.to_i32() } else { -1i32 })
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+    value
+}
+
+/// Moves a task on. Returns 0 when it is blocked.
+@export("drip_turn")
+pub fn drip_turn(h: u64, i: u32) -> u32 {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return 0u32 }
+    let value = if d.turn(i) { 1u32 } else { 0u32 }
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+    value
+}
+
+/// How far a task is, and 16 more when it is blocked.
+@export("drip_progress")
+pub fn drip_progress(h: u64, i: u32) -> u32 {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return 0u32 }
+    let value = if i.to_u64() < d.tasks.len() { d.progress(i.to_u64()).number() + (if d.blocked(i.to_u64()) { 16u32 } else { 0 }) } else { 0u32 }
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+    value
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("drip_frame")
+pub fn drip_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(d) = std.hot.try_box_take<DripPlan>(h) else { return 0u32 }
+    let bytes = d.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { d.stage.uploaded = true }
+    let _ = std.hot.try_box_put<DripPlan>(h, move d)
+    n.to_u32()
+}

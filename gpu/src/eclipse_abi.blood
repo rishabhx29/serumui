@@ -1,0 +1,76 @@
+/// WebAssembly exports for the eclipse. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("eclipse_open")
+pub fn eclipse_open() -> u64 { std.hot.box_new<Eclipse>(Eclipse.new()) }
+
+@export("eclipse_close")
+pub fn eclipse_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Eclipse>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a palette slot from `0xRRGGBB`: 0 base, 1 accent, 2 light, 3 the page behind the hole.
+@export("eclipse_tint")
+pub fn eclipse_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(e) = std.hot.try_box_take<Eclipse>(h) else { return }
+    if slot == 0 { e.field.base = tint_from_rgb(rgb) }
+    if slot == 1 { e.field.accent = tint_from_rgb(rgb) }
+    if slot == 2 { e.field.light = tint_from_rgb(rgb) }
+    if slot == 3 { e.door = tint_from_rgb(rgb) }
+    let _ = std.hot.try_box_put<Eclipse>(h, move e)
+}
+
+/// Moves time and the pointer on. `x` and `y` are 0..1 with y up.
+@export("eclipse_advance")
+pub fn eclipse_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(e) = std.hot.try_box_take<Eclipse>(h) else { return }
+    e.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Eclipse>(h, move e)
+}
+
+/// Tells it that the browser dropped its GPU objects, so the next frame sends the shader again.
+@export("eclipse_reset")
+pub fn eclipse_reset(h: u64) {
+    let .Some(e) = std.hot.try_box_take<Eclipse>(h) else { return }
+    e.uploaded = false
+    let _ = std.hot.try_box_put<Eclipse>(h, move e)
+}
+
+/// A held pointer feeds it.
+@export("eclipse_hold")
+pub fn eclipse_hold(h: u64, held: u32) {
+    let .Some(e) = std.hot.try_box_take<Eclipse>(h) else { return }
+    e.held = held != 0
+    let _ = std.hot.try_box_put<Eclipse>(h, move e)
+}
+
+/// How far to fall, 0..1.
+@export("eclipse_scrub")
+pub fn eclipse_scrub(h: u64, to: f32) {
+    let .Some(e) = std.hot.try_box_take<Eclipse>(h) else { return }
+    if std.f32.is_finite(to) { e.goal = to.max(0.0).min(1.0) }
+    let _ = std.hot.try_box_put<Eclipse>(h, move e)
+}
+
+/// Moves the hole off the middle, in canvas heights with y up.
+@export("eclipse_place")
+pub fn eclipse_place(h: u64, x: f32, y: f32) {
+    let .Some(e) = std.hot.try_box_take<Eclipse>(h) else { return }
+    if std.f32.is_finite(x) && std.f32.is_finite(y) {
+        e.at_x = x
+        e.at_y = y
+    }
+    let _ = std.hot.try_box_put<Eclipse>(h, move e)
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("eclipse_frame")
+pub fn eclipse_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(e) = std.hot.try_box_take<Eclipse>(h) else { return 0u32 }
+    let bytes = e.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { e.uploaded = true }
+    let _ = std.hot.try_box_put<Eclipse>(h, move e)
+    n.to_u32()
+}

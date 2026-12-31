@@ -1,0 +1,119 @@
+/// WebAssembly exports for the blood deck. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("deck_open")
+pub fn deck_open() -> u64 { std.hot.box_new<Deck>(Deck.new()) }
+
+@export("deck_close")
+pub fn deck_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Deck>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("deck_tint")
+pub fn deck_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return }
+    d.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+}
+
+/// Says how many there are, 1 to 16.
+@export("deck_cards")
+pub fn deck_cards(h: u64, count: u32) {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return }
+    d.stage.set_cards(count)
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+}
+
+/// Less motion, for people who asked for it.
+@export("deck_calm")
+pub fn deck_calm(h: u64, on: u32) {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return }
+    d.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+}
+
+@export("deck_advance")
+pub fn deck_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return }
+    d.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+}
+
+/// Moves by `count`. Negative goes back.
+@export("deck_step")
+pub fn deck_step(h: u64, count: f32) {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return }
+    d.row.step(count)
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+}
+
+/// A click, 0..1 across and up the canvas.
+@export("deck_pulse")
+pub fn deck_pulse(h: u64, x: f32, y: f32) {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return }
+    d.tap(x, y)
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+}
+
+/// Says whether a hand holds it.
+@export("deck_hold")
+pub fn deck_hold(h: u64, held: u32) {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return }
+    if held != 0 { d.row.grab() } else { d.row.release() }
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+}
+
+/// Follows a hand that moved by CSS pixels in `dt` seconds.
+@export("deck_drag")
+pub fn deck_drag(h: u64, dx: f32, dy: f32, dt: f32) {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return }
+    d.drag(dx, dy, dt)
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+}
+
+/// A turn of the wheel, in CSS pixels.
+@export("deck_nudge")
+pub fn deck_nudge(h: u64, pixels: f32) {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return }
+    d.nudge(pixels)
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("deck_reset")
+pub fn deck_reset(h: u64) {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return }
+    d.stage.uploaded = false
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("deck_busy")
+pub fn deck_busy(h: u64) -> u32 {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return 0u32 }
+    let busy = d.busy()
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// The page in front.
+@export("deck_index")
+pub fn deck_index(h: u64) -> u32 {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return 0u32 }
+    let state = d.index()
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+    state
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("deck_frame")
+pub fn deck_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(d) = std.hot.try_box_take<Deck>(h) else { return 0u32 }
+    let bytes = d.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { d.stage.uploaded = true }
+    let _ = std.hot.try_box_put<Deck>(h, move d)
+    n.to_u32()
+}

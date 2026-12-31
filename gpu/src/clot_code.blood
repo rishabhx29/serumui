@@ -1,0 +1,246 @@
+/// Clot code: blood cells drift loose in a dish until they are called, then clot into a QR code that scans.
+namespace serumui.gpu
+
+/// Light modules round the code, which readers need.
+const CODE_QUIET: f32 = 4.0
+/// Seconds one cell takes to its place, and seconds between the first and the last to leave.
+const CODE_TRIP: f32 = 1.15
+const CODE_SPREAD: f32 = 1.5
+/// Letting go is quicker than clotting.
+const CODE_LOOSEN: f32 = 1.8
+/// Seconds a knock takes to die down.
+const CODE_KNOCK: f32 = 1.4
+const PIPE_CELL: u32 = 34
+const CELL_PANE: u32 = 34
+
+@derive(Copy)
+pub enum Arrival { Clot, Beat, Drip, Vein }
+
+@derive(Copy)
+pub struct Cell {
+    /// Its place in the code, in modules from the middle, y up.
+    pub x: f32,
+    pub y: f32,
+    pub eye: bool,
+    /// Random numbers of its own, 0 to 1.
+    pub a: f32,
+    pub b: f32,
+    pub c: f32,
+}
+
+/// How a cell looks at one moment, in modules from the middle.
+@derive(Copy)
+pub struct CellPose {
+    pub x: f32,
+    pub y: f32,
+    pub size: f32,
+    pub angle: f32,
+    /// 0 seen edge on, 1 seen flat.
+    pub flat: f32,
+    /// 0 loose and round, 1 set.
+    pub set: f32,
+}
+
+pub struct Code {
+    pub stage: Stage,
+    pub cells: Vec<Cell>,
+    /// Modules along one side, or 0 without a code.
+    pub size: u64,
+    pub shown: bool,
+    /// Seconds into the clotting, 0 to `CODE_SPREAD + CODE_TRIP`.
+    pub at: f32,
+    pub arrival: Arrival,
+    priv text: Vec<u8>,
+    priv clock: f32,
+    priv knock_x: f32,
+    priv knock_y: f32,
+    priv knock_age: f32,
+}
+
+pub fn Code.new() -> Code {
+    Code {
+        stage: Stage.new(), cells: [], size: 0, shown: false, at: 0.0, arrival: .Clot, text: [], clock: 0.0,
+        knock_x: 0.0, knock_y: 0.0, knock_age: CODE_KNOCK,
+    }
+}
+
+priv fn cell_chance(seed: u32) -> f32 {
+    let n = (seed ^ (seed >> 15)).wrapping_mul(2246822519)
+    let m = (n ^ (n >> 13)).wrapping_mul(3266489917)
+    ((m ^ (m >> 16)) >> 8).to_f32() / 16777216.0
+}
+
+/// Adds one byte of the text to come.
+pub fn Code.byte(mut c: Code, b: u32) { if c.text.len() <= QR_MOST { c.text.push((b & 255).to_u8()) } }
+
+/// Turns the bytes given since the last call into a code. Returns false, and keeps the old code, when they are too many.
+pub fn Code.make(mut c: Code) -> bool {
+    let made = qr_code(c.text)
+    c.text = []
+    let .Some(q) = made else { return false }
+    c.size = q.size
+    c.cells = []
+    let half = (q.size.to_f32() - 1.0) * 0.5
+    for y in 0..q.size { for x in 0..q.size {
+        if !q.is_dark(x, y) { continue }
+        let seed = (y * q.size + x + 1).to_u32() * 4
+        c.cells.push(Cell {
+            x: x.to_f32() - half, y: half - y.to_f32(), eye: q.is_eye(x, y),
+            a: cell_chance(seed), b: cell_chance(seed + 1), c: cell_chance(seed + 2),
+        })
+    } }
+    c.at = 0.0
+    true
+}
+
+pub fn Code.set_arrival(mut c: Code, n: u32) {
+    c.arrival = match n {
+        1u32 => .Beat
+        2u32 => .Drip
+        3u32 => .Vein
+        _ => .Clot
+    }
+}
+
+pub fn Code.show(mut c: Code, on: bool) {
+    c.shown = on
+    if c.stage.calm { c.at = if on { CODE_SPREAD + CODE_TRIP } else { 0.0 } }
+}
+
+pub fn Code.set_calm(mut c: Code, on: bool) {
+    c.stage.calm = on
+    if on { c.show(c.shown) }
+}
+
+/// Whether every cell sits in its place, so the code can be read.
+pub fn Code.ready(c: Code) -> bool { c.size > 0 && c.at >= CODE_SPREAD + CODE_TRIP && c.knock_age >= CODE_KNOCK }
+
+/// 1 once the code can be read, 2 while it is called for.
+pub fn Code.state(c: Code) -> u32 { (if c.ready() { 1u32 } else { 0 }) + (if c.shown { 2u32 } else { 0 }) }
+
+/// Side of the plate, and of one module, in CSS pixels.
+priv fn Code.plate(c: Code) -> f32 { c.stage.w.min(c.stage.h) * 0.86 }
+priv fn Code.module(c: Code) -> f32 { c.plate() / (c.size.to_f32() + CODE_QUIET * 2.0) }
+
+/// Knocks the cells aside round a place, 0..1 across and up the stage. They find their way back.
+pub fn Code.tap(mut c: Code, x: f32, y: f32) {
+    if c.stage.calm || c.size == 0 { return }
+    let (px, py) = c.stage.spot(x, y)
+    c.knock_x = px / c.module()
+    c.knock_y = py / c.module()
+    c.knock_age = 0.0
+}
+
+/// Still only when it is set, or when no motion is wanted.
+pub fn Code.busy(c: Code) -> bool { !c.stage.calm && !(c.shown && c.ready()) }
+
+pub fn Code.advance(mut c: Code, dt: f32, p: Pointer) {
+    c.stage.pace.tick(dt)
+    c.stage.pointer = p
+    let step = clamp_step(dt)
+    if c.stage.calm || step == 0.0 { return }
+    c.clock += step
+    c.knock_age = (c.knock_age + step).min(CODE_KNOCK)
+    c.at = if c.shown { (c.at + step).min(CODE_SPREAD + CODE_TRIP) } else { (c.at - step * CODE_LOOSEN).max(0.0) }
+}
+
+/// When a cell leaves, 0 to 1 of `CODE_SPREAD`.
+priv fn Code.leaves(c: Code, k: Cell) -> f32 {
+    let half = c.size.to_f32() * 0.5
+    let out = ((k.x * k.x + k.y * k.y).sqrt() / (half * 1.42)).min(1.0)
+    match c.arrival {
+        .Clot => out * 0.7 + k.a * 0.3
+        // Four beats, each setting one ring.
+        .Beat => (out * 3.99).floor() / 4.0 + k.a * 0.06
+        .Drip => (0.5 - k.y / (half * 2.0)).max(0.0).min(1.0) * 0.72 + k.a * 0.28
+        .Vein => (0.5 + k.x / (half * 2.0)).max(0.0).min(1.0) * 0.8 + k.b * 0.2
+    }
+}
+
+/// Where a loose cell drifts: slowly round the dish, faster near the middle, tumbling.
+priv fn Code.loose(c: Code, k: Cell) -> (f32, f32) {
+    let far = k.a.sqrt() * c.size.to_f32() * 0.5
+    let turn = k.b * TURN + c.clock * (0.1 + 0.16 * (1.0 - k.a)) + (c.clock * 0.4 + k.c * TURN).sin() * 0.12
+    let sway = (c.clock * (0.5 + k.c * 0.5) + k.a * 40.0).sin() * 0.8
+    ((far + sway) * turn.cos(), (far + sway) * turn.sin())
+}
+
+pub fn Code.pose(c: Code, k: Cell) -> CellPose {
+    let t = ((c.at - c.leaves(k) * CODE_SPREAD) / CODE_TRIP).max(0.0).min(1.0)
+    let way = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
+    let (lx, ly) = c.loose(k)
+    let half = c.size.to_f32() * 0.5
+    let bow = (t * TURN * 0.5).sin()
+    let (vx, vy) = match c.arrival {
+        // Round the dish on the way in.
+        .Clot => (-(k.y - ly) * 0.32 * bow, (k.x - lx) * 0.32 * bow)
+        .Beat => (k.x * 0.22 * bow, k.y * 0.22 * bow)
+        .Drip => ((k.c - 0.5) * 2.0 * bow, half * 0.55 * bow * (1.0 - t))
+        // Along a vein that winds through the middle.
+        .Vein => (-half * 0.5 * bow, ((k.x * 0.35 + k.b * 2.0).sin() * 2.2 - k.y) * 0.6 * bow)
+    }
+    let x = lx + (k.x - lx) * way + vx
+    let y = ly + (k.y - ly) * way + vy
+    let tilt = (c.clock * (0.9 + k.a) + k.b * 20.0).sin().abs()
+    // A cell that lands gives a little and springs back.
+    let hop = 0.2 * (t * TURN * 0.5).sin() * ramp(0.6, 0.9, t)
+    let knocked = if c.knock_age < CODE_KNOCK { c.knocked(x, y) } else { (0.0f32, 0.0f32) }
+    CellPose {
+        x: x + knocked.0, y: y + knocked.1,
+        size: 1.0 + (0.32 + k.c * 0.5) * (1.0 - way) + hop,
+        angle: (k.c * TURN + c.clock * (k.a - 0.5)) * (1.0 - way), flat: 1.0 - (1.0 - way) * 0.62 * tilt, set: way * way,
+    }
+}
+
+/// The push a knock gives at a place: a ring that runs outward and dies.
+priv fn Code.knocked(c: Code, x: f32, y: f32) -> (f32, f32) {
+    let (dx, dy) = (x - c.knock_x, y - c.knock_y)
+    let r = (dx * dx + dy * dy).sqrt().max(0.2)
+    let left = 1.0 - c.knock_age / CODE_KNOCK
+    let push = hill(r, c.knock_age * c.size.to_f32() * 0.75, 2.6) * 2.4 * left * left
+    (dx / r * push, dy / r * push)
+}
+
+pub fn Code.frame(mut c: Code, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    c.stage.w = css_w
+    c.stage.h = css_h
+    f.size(css_w, css_h, dpr * c.stage.pace.scale())
+    if !c.stage.uploaded {
+        f.cover_pipeline(1, 0, "${DISH_GLSL}${DISH_MAIN_GLSL}", "${DISH_WGSL}${DISH_MAIN_WGSL}")
+        f.pipeline(PIPE_CELL, PIPE_MESH | PIPE_BLEND, Shader {
+            glsl_vert: "#version 300 es\n${CELL_GLSL_BLOCK}${CELL_GLSL_VERT}",
+            glsl_frag: "${GLSL_HEAD}${CELL_GLSL_BLOCK}${CELL_GLSL_FRAG}", wgsl: "${WGSL_HEAD}${CELL_WGSL}",
+        })
+        f.mesh(CELL_PANE, Mesh { vertices: [
+            -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+            1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+            -1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+            1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+        ], indices: [0, 1, 2, 2, 1, 3] })
+    }
+    let plate = c.plate()
+    let g: Vec<f32> = [css_w, css_h, plate, c.clock]
+    push_tint(mut g, c.stage.base)
+    push_tint(mut g, c.stage.accent)
+    push_tint(mut g, c.stage.light)
+    f.uniforms(1, g)
+    f.pass(CANVAS, 0.0, 0.0, 0.0, 1.0)
+    f.cover(1, 1, [0, 0, 0, 0])
+    if c.size > 0 {
+        let m = c.module()
+        let cells: Vec<f32> = []
+        for i in 0..c.cells.len() {
+            let k = c.cells[i]
+            let p = c.pose(k)
+            // The big squares close up. Everything else keeps a hair of air round it.
+            let snug: f32 = if k.eye { 0.14 } else { -0.05 }
+            push4(mut cells, p.x * m, p.y * m, (p.size + snug * p.set) * m * 0.5, p.angle)
+            push4(mut cells, p.flat, p.set, if k.eye { 0.0f32 } else { 1.0 }, k.b)
+            for _ in 0..3u32 { push4(mut cells, 0.0, 0.0, 0.0, 0.0) }
+        }
+        f.instances(1, cells)
+        f.draw(PIPE_CELL, 1, Batch { mesh: CELL_PANE, first: 0, count: c.cells.len().to_u32() }, 1, [0, 0, 0, 0])
+    }
+    f.to_vec()
+}

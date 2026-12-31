@@ -1,0 +1,115 @@
+namespace serumui.gpu
+
+priv fn run_warp(mut w: Warp, seconds: f32) {
+    for _ in 0..(seconds * 60.0).to_u32() { w.advance(1.0 / 60.0) }
+}
+
+test "cards face front in the middle, show their back beside it and leave further out" {
+    let front = warp_pose(0.0)
+    assert front.x == 0.0 && front.away == 0.0 && front.turn == 0.0
+    let right = warp_pose(1.0)
+    let left = warp_pose(-1.0)
+    assert (right.turn.cos() + 1.0).abs() < 0.0001
+    assert right.x == -left.x && right.away == left.away
+    assert warp_pose(2.0).x * WARP_EYE / (WARP_EYE + 355.0) - CARD_HALF > 360.0
+}
+
+test "a card's path has no jumps" {
+    let last = warp_pose(-2.1)
+    for i in 1..421u32 {
+        let p = warp_pose(-2.1 + i.to_f32() * 0.01)
+        assert (p.x - last.x).abs() < 9.0 && (p.away - last.away).abs() < 9.0 && (p.turn - last.turn).abs() < 0.08
+        last = p
+    }
+}
+
+test "a turn starts and ends exactly and never runs backwards" {
+    assert warp_ease(0.0) == 0.0 && warp_ease(1.0) == 1.0 && warp_ease(7.0) == 1.0
+    let last: f32 = 0.0
+    for i in 0..101u32 {
+        let e = warp_ease(i.to_f32() / 100.0)
+        assert e >= last
+        last = e
+    }
+}
+
+test "steps land on whole cards and wrap both ways" {
+    let w = Warp.new()
+    w.autoplay = false
+    w.step(1.0)
+    run_warp(mut w, 4.0)
+    assert w.at == 1.0 && w.index() == 1 && !w.busy()
+    w.step(-3.0)
+    assert w.index() == 3
+    run_warp(mut w, 4.0)
+    assert w.at == 3.0
+}
+
+test "autoplay turns two cards at a time" {
+    let w = Warp.new()
+    run_warp(mut w, 2.0)
+    assert w.index() == 2
+    run_warp(mut w, 3.8)
+    assert w.index() == 4
+    assert w.busy()
+}
+
+test "a drag follows the hand, and a throw settles on a card" {
+    let w = Warp.new()
+    w.autoplay = false
+    let _ = w.frame(720.0, 440.0, 1.0)
+    w.grab()
+    w.drag(-150.0, 0.1)
+    assert (w.at - 0.5).abs() < 0.001
+    w.advance(0.1)
+    w.drag(-60.0, 0.016)
+    w.release()
+    assert w.to >= 1.0
+    run_warp(mut w, 5.0)
+    assert w.at == w.to && !w.busy()
+}
+
+test "a hand that stops first does not throw" {
+    let w = Warp.new()
+    w.autoplay = false
+    w.grab()
+    w.drag(-60.0, 0.01)
+    w.advance(0.1)
+    w.release()
+    assert w.to == 0.0
+}
+
+test "clicks beside the front card turn and clicks on it do not" {
+    let w = Warp.new()
+    w.autoplay = false
+    let _ = w.frame(720.0, 440.0, 1.0)
+    w.tap(0.5)
+    assert w.index() == 0
+    w.tap(0.95)
+    assert w.index() == 1
+    run_warp(mut w, 4.0)
+    w.tap(0.02)
+    assert w.index() == 0
+}
+
+test "calm mode cross-fades in place and does not play by itself" {
+    let w = Warp.new()
+    w.calm = true
+    run_warp(mut w, 10.0)
+    assert w.index() == 0 && !w.busy()
+    w.step(1.0)
+    assert w.at == 1.0 && w.busy()
+    run_warp(mut w, 0.6)
+    assert !w.busy()
+}
+
+test "the front card comes first and unused places stay empty" {
+    let w = Warp.new()
+    w.cards = 12
+    let (u, images) = w.uniforms_at(3.2, 720.0, 440.0, 1.0, 1.0)
+    assert u.len() == 56
+    assert images[0] == HOST_IMAGE + 3 && images[1] == HOST_IMAGE + 4 && images[2] == HOST_IMAGE + 2
+    w.cards = 4
+    let (_, few) = w.uniforms_at(0.0, 720.0, 440.0, 1.0, 1.0)
+    assert few[3] != 0
+}

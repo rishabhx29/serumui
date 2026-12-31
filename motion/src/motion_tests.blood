@@ -1,0 +1,164 @@
+namespace serumui.motion
+
+priv fn near(a: f32, b: f32) -> bool { (a - b).abs() < 0.01 }
+
+priv fn at(t: Timeline, track: u32) -> f32 { t.value(track) ?? -999.0 }
+
+test "tweens follow each other, overlap and share a start" {
+    let t = Timeline.new()
+    assert t.add(0, 0.0, 1.0, 1.0, .Linear, .End { offset: 0.0 }) == 0.0
+    assert near(t.add(1, 0.0, 1.0, 1.0, .Linear, .End { offset: -0.4 }), 0.6)
+    assert near(t.add(2, 0.0, 1.0, 0.2, .Linear, .Previous { offset: 0.1 }), 0.7)
+    assert t.add(3, 0.0, 1.0, 0.1, .Linear, .Time { seconds: -5.0 }) == 0.0
+    assert near(t.length, 1.6)
+}
+
+test "a track holds its first value before it starts and its last after" {
+    let t = Timeline.new()
+    let _ = t.add(7, 40.0, 0.0, 1.0, .Linear, .Time { seconds: 1.0 })
+    assert at(t, 7) == 40.0
+    t.seek(1.5)
+    assert near(at(t, 7), 20.0)
+    t.seek(9.0)
+    assert at(t, 7) == 0.0
+    assert t.value(8).is_none()
+}
+
+test "the tween that started last wins a shared track" {
+    let t = Timeline.new()
+    let _ = t.add(0, 0.0, 10.0, 1.0, .Linear, .Time { seconds: 0.0 })
+    let _ = t.add(0, 10.0, 4.0, 1.0, .Linear, .Time { seconds: 2.0 })
+    t.seek(1.5)
+    assert at(t, 0) == 10.0
+    t.seek(2.5)
+    assert near(at(t, 0), 7.0)
+}
+
+test "a finished run stops on the last frame and plays again from the start" {
+    let t = Timeline.new()
+    let _ = t.add(0, 0.0, 1.0, 0.15, .Linear, .End { offset: 0.0 })
+    t.play()
+    assert t.advance(0.1)
+    assert !t.advance(0.1)
+    assert at(t, 0) == 1.0
+    t.play()
+    assert at(t, 0) == 0.0
+}
+
+test "yoyo returns to the start and reverse turns round" {
+    let t = Timeline.new()
+    let _ = t.add(0, 0.0, 1.0, 1.0, .Linear, .End { offset: 0.0 })
+    t.repeats = 1
+    t.yoyo = true
+    t.seek(1.25)
+    assert near(at(t, 0), 0.75)
+    t.seek(2.0)
+    assert at(t, 0) == 0.0
+    t.seek(0.5)
+    t.reverse()
+    assert t.advance(0.1)
+    assert near(at(t, 0), 0.4)
+}
+
+test "an endless run never finishes and an empty one is safe" {
+    let t = Timeline.new()
+    assert t.time() == 0.0
+    t.play()
+    assert !t.advance(0.1)
+    let _ = t.add(0, 0.0, 1.0, 1.0, .Linear, .End { offset: 0.0 })
+    t.repeats = -1
+    t.play()
+    t.seek(1000.25)
+    assert near(at(t, 0), 0.25)
+    assert t.advance(0.01)
+}
+
+test "scrolling does not depend on the frame rate and stays in range" {
+    let a = Scroll.new(1000.0)
+    let b = Scroll.new(1000.0)
+    a.wheel(400.0)
+    b.wheel(400.0)
+    let _ = a.advance(0.08)
+    for _ in 0..8 { let _ = b.advance(0.01) }
+    assert near(a.offset, b.offset)
+    assert a.velocity > 0.0
+    a.wheel(99999.0)
+    for _ in 0..60 { let _ = a.advance(0.1) }
+    assert a.offset == 1000.0
+    assert a.progress() == 1.0
+    assert !a.advance(0.016)
+}
+
+test "a wheel step cancels a glide and a shorter page pulls back" {
+    let s = Scroll.new(1000.0)
+    s.glide_to(800.0, 1.0, .Linear)
+    for _ in 0..5 { let _ = s.advance(0.1) }
+    assert near(s.offset, 400.0)
+    s.wheel(-300.0)
+    assert near(s.target, 500.0)
+    s.set_limit(120.0)
+    assert s.offset == 120.0 && s.target == 120.0
+    s.glide_to(50.0, 0.0, .Linear)
+    assert s.offset == 50.0
+    assert Scroll.new(0.0).progress() == 0.0
+}
+
+test "the edge resists more the further it is pulled" {
+    assert rubber(0.0, 100.0) == 0.0
+    assert rubber(10.0, 100.0) > 0.0 && rubber(10.0, 100.0) < 10.0
+    assert rubber(100000.0, 100.0) < 100.0
+    assert near(rubber_inverse(rubber(-80.0, 100.0), 100.0), -80.0)
+}
+
+test "a throw lands on the snap it was heading for, a held release does not" {
+    let a = Axis.new(0.0, 300.0)
+    a.snaps = [0.0, 100.0, 200.0, 300.0]
+    a.grab()
+    for _ in 0..10 { a.move_by(6.0, 0.01) }
+    a.release(0.0)
+    assert a.value.to > 100.0
+    let b = Axis.new(0.0, 300.0)
+    b.snaps = [0.0, 100.0, 200.0, 300.0]
+    b.grab()
+    for _ in 0..10 { b.move_by(6.0, 0.01) }
+    b.release(1.0)
+    assert b.value.to == 100.0
+    for _ in 0..40 { let _ = b.advance(0.1) }
+    assert b.value.x == 100.0
+}
+
+test "grabbing past an edge does not jump" {
+    let a = Axis.new(0.0, 100.0)
+    a.grab()
+    a.move_by(160.0, 0.01)
+    let shown = a.value.x
+    assert shown > 100.0 && shown < 160.0
+    a.release(1.0)
+    a.grab()
+    a.move_by(0.0, 0.01)
+    assert near(a.value.x, shown)
+    a.release(1.0)
+    for _ in 0..40 { let _ = a.advance(0.1) }
+    assert a.value.x == 100.0
+}
+
+test "an item is drawn in its old box right after a layout change" {
+    let l = Layout.new()
+    l.place(3, Box { x: 0.0, y: 0.0, w: 100.0, h: 50.0 })
+    l.place(3, Box { x: 200.0, y: 40.0, w: 50.0, h: 50.0 })
+    let s = l.shift(3) ?? Shift { dx: 0.0, dy: 0.0, sx: 0.0, sy: 0.0 }
+    assert s.dx == -200.0 && s.dy == -40.0 && s.sx == 2.0 && s.sy == 1.0
+    assert l.advance(0.016)
+    for _ in 0..60 { let _ = l.advance(0.1) }
+    let e = l.shift(3) ?? s
+    assert e.dx == 0.0 && e.sx == 1.0
+    assert l.shift(9).is_none()
+}
+
+test "settle skips the animation" {
+    let l = Layout.new()
+    l.place(1, Box { x: 0.0, y: 0.0, w: 10.0, h: 10.0 })
+    l.place(1, Box { x: 90.0, y: 0.0, w: 10.0, h: 0.0 })
+    l.settle()
+    assert !l.advance(0.016)
+}

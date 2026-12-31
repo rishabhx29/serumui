@@ -1,0 +1,317 @@
+/// Double helix: two strands of curved pictures wind round each other like DNA, with glowing rungs between them.
+/// Scrolling screws it through the stage. A click unzips the rungs and brings that picture out flat.
+namespace serumui.gpu
+
+/// Pictures in one turn of a strand.
+const HELIX_TURN: f32 = 6.0
+/// How much of its place on the strand a picture fills, and how far it leans along the climb.
+const HELIX_FILL: f32 = 0.9
+const HELIX_LEAN: f32 = 0.42
+const HELIX_SHAPE: f32 = 1.6
+/// Pictures worked out above and below the middle.
+const HELIX_REACH: i32 = 7
+const HELIX_STRIPS: u32 = 14
+const HELIX_IN: f32 = 2.2
+/// How near a picture that is out stands, in radii.
+const HELIX_FRONT: f32 = 0.9
+
+/// Set in `Helix.state` while one picture is out, and while the pointer is over one.
+pub const HELIX_OPEN: u32 = 256
+pub const HELIX_OVER: u32 = 512
+
+/// A picture on the helix: its place along the strand and which of the two strands.
+@derive(Copy)
+pub struct Base { pub place: i32, pub strand: u32 }
+
+/// Something to draw, sorted by how near it is.
+@derive(Copy)
+pub struct HelixPart { pub z: f32, pub base: Base, pub rung: bool }
+
+pub struct Helix {
+    pub stage: Stage,
+    pub row: Glide,
+    /// The picture that is out, and how far, 0 to 1.
+    pub chosen: Base,
+    pub out: f32,
+    pub open: bool,
+    priv spark: f32,
+    priv clock: f32,
+}
+
+pub fn Helix.new() -> Helix {
+    let row = Glide.new()
+    row.free = true
+    Helix {
+        stage: Stage.new(), row, chosen: Base { place: 0, strand: 0 }, out: 0.0, open: false, spark: 0.0, clock: 0.0,
+    }
+}
+
+pub fn Helix.set_calm(mut x: Helix, on: bool) {
+    x.stage.calm = on
+    if on { x.clock = HELIX_IN }
+}
+
+pub fn Helix.radius(x: Helix) -> f32 { (x.stage.w * 0.29).min(x.stage.h * 0.40).max(20.0) }
+
+pub fn Helix.eye(x: Helix) -> Eye { Eye { far: x.radius() * 4.2 } }
+
+/// Climb from one picture to the next.
+priv fn Helix.climb(x: Helix) -> f32 { x.radius() * 0.40 }
+
+/// The picture's height. Its width runs along the circle.
+priv fn Helix.tall(x: Helix) -> f32 { x.radius() * TURN / HELIX_TURN * HELIX_FILL / HELIX_SHAPE }
+
+/// Each strand starts at a different picture, so opposite places differ.
+pub fn Helix.picture(x: Helix, b: Base) -> u32 {
+    wrap_card(b.place + b.strand.to_i32() * (x.stage.cards.to_i32() / 2), x.stage.cards)
+}
+
+/// The angle of a place, where 0 faces the viewer.
+pub fn Helix.angle(x: Helix, place: f32, strand: u32) -> f32 {
+    // It winds itself up as it comes in.
+    let wind = 1.0 - ramp(0.0, 1.0, x.clock / HELIX_IN)
+    (place - x.row.at) * TURN / HELIX_TURN + strand.to_f32() * TURN * 0.5 - wind * wind * 3.2
+}
+
+/// How far the picture out in front pushes the strands apart.
+priv fn Helix.unzip(x: Helix) -> f32 { ramp(0.0, 1.0, x.out) }
+
+/// A point on a strand, `up` above its line.
+pub fn Helix.point(x: Helix, place: f32, strand: u32, lean: f32, up: f32) -> math.Vec3 {
+    let a = x.angle(place, strand)
+    let k = x.unzip()
+    let r = x.radius() * (1.0 + 0.22 * k)
+    let part_ = (if strand == 0 { -1.0f32 } else { 1.0 }) * k * x.radius() * 0.5
+    let y = (place - lean * (1.0 - HELIX_LEAN) - x.row.at) * x.climb()
+    math.Vec3.new(a.sin() * r + part_, y + up, a.cos() * r - k * x.radius() * 0.5)
+}
+
+/// Which picture leads, 0 to `cards - 1`: the one that is out, or the one that faces the viewer.
+pub fn Helix.index(x: Helix) -> u32 {
+    if x.open { x.picture(x.chosen) } else { x.picture(Base { place: x.row.at.round().to_i32(), strand: 0 }) }
+}
+
+pub fn Helix.state(x: Helix) -> u32 {
+    let s = x.index()
+    let p = x.stage.pointer
+    if x.open { s += HELIX_OPEN } else if p.inside && !x.row.held && x.under(p.x, p.y) is .Some(_) { s += HELIX_OVER }
+    s
+}
+
+/// The nearest picture under a point, 0..1 across and up the stage. Pictures on the far side count when nothing hides them.
+pub fn Helix.under(x: Helix, px: f32, py: f32) -> Option<Base> {
+    let (sx, sy) = x.stage.spot(px, py)
+    let e = x.eye()
+    let best: Option<Base> = .None
+    let near: f32 = -1.0e9
+    let mid = x.row.at.round().to_i32()
+    for place in mid - HELIX_REACH..mid + HELIX_REACH + 1 {
+        for strand in 0..2u32 {
+            for i in 0..HELIX_STRIPS {
+                let u = (i.to_f32() + 0.5) / HELIX_STRIPS.to_f32() - 0.5
+                let c = x.point(place.to_f32() + u * HELIX_FILL, strand, u * HELIX_FILL, 0.0)
+                if c.z <= near { continue }
+                let (cx, cy) = e.sees(c)
+                let grow = e.far / (e.far - c.z).max(1.0)
+                let half = x.radius() * TURN / HELIX_TURN * HELIX_FILL / HELIX_STRIPS.to_f32() * 0.5 * grow
+                let a = x.angle(place.to_f32() + u * HELIX_FILL, strand)
+                if (sx - cx).abs() > half * a.cos().abs().max(0.12) + 0.5 { continue }
+                if (sy - cy).abs() > x.tall() * 0.5 * grow { continue }
+                near = c.z
+                best = .Some(Base { place, strand })
+            }
+        }
+    }
+    best
+}
+
+/// A click brings a picture out, or puts it back.
+pub fn Helix.tap(mut x: Helix, px: f32, py: f32) {
+    if x.open {
+        x.close()
+        return
+    }
+    let .Some(b) = x.under(px, py) else { return }
+    x.choose(b)
+}
+
+pub fn Helix.choose(mut x: Helix, b: Base) {
+    x.chosen = b
+    x.open = true
+    if x.stage.calm { x.out = 1.0 }
+    // Turns the helix so that the picture leaves from the front.
+    let turn = b.place.to_f32() + (if b.strand == 0 { 0.0f32 } else { HELIX_TURN * 0.5 })
+    let laps = ((x.row.at - turn) / HELIX_TURN).round() * HELIX_TURN
+    x.row.head_for(if b.strand == 0 { b.place.to_f32() } else { turn + laps })
+}
+
+pub fn Helix.focus(mut x: Helix) {
+    if !x.open { x.choose(Base { place: x.row.at.round().to_i32(), strand: 0 }) }
+}
+
+pub fn Helix.close(mut x: Helix) {
+    x.open = false
+    if x.stage.calm { x.out = 0.0 }
+}
+
+pub fn Helix.step(mut x: Helix, count: f32) {
+    if !std.f32.is_finite(count) { return }
+    if x.open {
+        x.out = x.out.min(0.55)
+        x.choose(Base { place: x.chosen.place + count.round().to_i32(), strand: x.chosen.strand })
+    } else {
+        x.row.step(count)
+    }
+}
+
+pub fn Helix.grab(mut x: Helix) { if !x.open { x.row.grab() } }
+
+pub fn Helix.drag(mut x: Helix, dx: f32, dy: f32, dt: f32) {
+    x.row.drag(-dx / (x.radius() * TURN / HELIX_TURN) - dy / (x.climb() * 2.0), dt)
+}
+
+pub fn Helix.nudge(mut x: Helix, pixels: f32) { if !x.open { x.row.nudge(pixels / 260.0) } }
+
+pub fn Helix.busy(x: Helix) -> bool {
+    !x.stage.calm || x.row.busy() || (x.open && x.out < 1.0) || (!x.open && x.out > 0.0)
+}
+
+pub fn Helix.advance(mut x: Helix, dt: f32, p: Pointer) {
+    x.stage.pace.tick(dt)
+    x.stage.pointer = p
+    let step = clamp_step(dt)
+    if step == 0.0 { return }
+    x.clock = (x.clock + step).min(60.0)
+    x.out = (x.out + step / (if x.open { 1.05 } else { -0.8 })).max(0.0).min(1.0)
+    // It never quite stands still.
+    if !x.stage.calm && !x.open && !x.row.held && x.row.settled {
+        x.row.to += step * 0.16
+        x.row.at += step * 0.16
+    }
+    x.row.advance(step, if x.stage.calm { 16.0 } else { 5.0 })
+    if !x.stage.calm {
+        x.spark += step * 0.55
+        if x.spark > 1.0 { x.spark -= 1.0 }
+    }
+}
+
+/// The point `u` along picture `b`, which is `k` of the way from the helix to lying flat, `flat` wide, in front.
+priv fn Helix.bent(x: Helix, b: Base, u: f32, flat: f32, k: f32) -> math.Vec3 {
+    let along = (u - 0.5) * HELIX_FILL
+    let round = x.point(b.place.to_f32() + along, b.strand, along, 0.0)
+    round.add(math.Vec3.new((u - 0.5) * flat, 0.0, x.radius() * HELIX_FRONT).sub(round).scale(k))
+}
+
+/// The light on it there. It is full on a flat picture.
+priv fn Helix.lit(x: Helix, b: Base, u: f32, k: f32) -> f32 {
+    let on = 0.78 + 0.22 * x.angle(b.place.to_f32() + (u - 0.5) * HELIX_FILL, b.strand).cos()
+    on + (1.0 - on) * k
+}
+
+/// Draws the picture at `b`, bent round the helix, or on its way out to lie flat in front.
+priv fn Helix.ribbon(x: Helix, mut s: Sheets, style: u32, b: Base) {
+    let chosen = x.out > 0.0 && b.place == x.chosen.place && b.strand == x.chosen.strand
+    let k = if chosen { x.unzip() } else { 0.0 }
+    let away = (b.place.to_f32() - x.row.at).abs()
+    let fade = ramp(HELIX_REACH.to_f32() + 0.4, HELIX_REACH.to_f32() - 1.2, away)
+    let wide = (x.stage.w * 0.66).min(x.stage.h * 0.62 * HELIX_SHAPE)
+    let e = x.eye()
+    let front = x.radius() * HELIX_FRONT
+    // The flat picture's width where it stands, so it is seen `wide` pixels wide.
+    let flat = wide * (e.far - front) / e.far
+    let tall = x.tall() + (flat / HELIX_SHAPE - x.tall()) * k
+    let n = HELIX_STRIPS.to_f32()
+    // The back of a picture is seen through the strand, stained.
+    let behind = x.angle(b.place.to_f32(), b.strand).cos()
+    let stain = (ramp(0.35, -0.75, behind) * 0.38 + (if chosen { 0.0f32 } else { x.unzip() * 0.4 })) * (1.0 - k)
+    let look = Paint { tint: x.stage.base.mix(x.stage.accent, 0.42), cover: stain, alpha: fade }
+    let left = x.bent(b, 0.0, flat, k)
+    for i in 0..HELIX_STRIPS {
+        let (u0, u1) = (i.to_f32() / n, (i + 1).to_f32() / n)
+        let right = x.bent(b, u1, flat, k)
+        s.add(HOST_IMAGE + x.picture(b), style, Strip {
+            left: math.Vec3.new(left.x, left.y - tall * 0.5, left.z), right: math.Vec3.new(right.x, right.y - tall * 0.5, right.z),
+            up: math.Vec3.new(0.0, tall, 0.0), u0, u1, shade0: x.lit(b, u0, k), shade1: x.lit(b, u1, k),
+        }, look)
+        left = right
+    }
+}
+
+/// Draws half a rung, from strand `b.strand` to the axis. Light runs along it, and it tears in the middle when unzipped.
+priv fn Helix.rung(x: Helix, mut s: Sheets, line: u32, halo: u32, b: Base) {
+    let place = b.place.to_f32() + 0.5
+    let from = x.point(place, b.strand, 0.0, 0.0)
+    let other = x.point(place, 1 - b.strand, 0.0, 0.0)
+    let k = x.unzip()
+    let middle = from.add(other).scale(0.5)
+    let to = from.add(middle.sub(from).scale(1.0 - k * 0.82))
+    let along = to.sub(from)
+    let flat = (along.x * along.x + along.y * along.y).sqrt().max(1.0)
+    let away = (place - x.row.at).abs()
+    let fade = ramp(HELIX_REACH.to_f32() - 0.2, HELIX_REACH.to_f32() - 1.8, away) * ramp(0.4, 1.0, x.clock / HELIX_IN)
+    let near = 0.5 + 0.5 * from.z / x.radius().max(1.0)
+    let run = x.spark * 2.0 + place * 0.37
+    let phase = run - run.floor()
+    // Four letters, two colours: the strands never carry the same one.
+    let hot = (b.place + b.strand.to_i32()) % 2 == 0
+    let ink = if hot { x.stage.accent } else { x.stage.light.mix(x.stage.accent, 0.35) }
+    let beat = hill(phase, 0.5, 0.2)
+    for pass in 0..2u32 {
+        let thick = x.radius() * (if pass == 0 { 0.13 } else { 0.014 })
+        let side = math.Vec3.new(-along.y / flat * thick, along.x / flat * thick, 0.0)
+        let alpha = fade * (0.35 + 0.65 * near.max(0.0).min(1.0)) * (if pass == 0 { 0.1 + 0.3 * beat } else { 0.55 + 0.45 * beat })
+        s.add(0, if pass == 0 { halo } else { line }, Strip {
+            left: from.sub(side.scale(0.5)), right: to.sub(side.scale(0.5)), up: side,
+        }, Paint { tint: ink, cover: 1.0, alpha })
+    }
+}
+
+/// Everything on the stage, the farthest first.
+pub fn Helix.parts(x: Helix) -> Vec<HelixPart> {
+    let all: Vec<HelixPart> = []
+    let mid = x.row.at.round().to_i32()
+    for place in mid - HELIX_REACH..mid + HELIX_REACH + 1 {
+        for strand in 0..2u32 {
+            let base = Base { place, strand }
+            let half = x.point(place.to_f32() + 0.5, strand, 0.0, 0.0)
+            all.push(HelixPart { z: half.z * 0.5, base, rung: true })
+            let out = x.out > 0.0 && place == x.chosen.place && strand == x.chosen.strand
+            let z = if out { 1.0e6 } else { x.point(place.to_f32(), strand, 0.0, 0.0).z }
+            all.push(HelixPart { z, base, rung: false })
+        }
+    }
+    for i in 1..all.len() {
+        let j = i
+        while j > 0 && all[j - 1].z > all[j].z {
+            let t = all[j]
+            all[j] = all[j - 1]
+            all[j - 1] = t
+            j -= 1
+        }
+    }
+    all
+}
+
+pub fn Helix.frame(mut x: Helix, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    x.stage.w = css_w
+    x.stage.h = css_h
+    f.size(css_w, css_h, dpr * x.stage.pace.scale())
+    if !x.stage.uploaded { f.sheet_shaders() }
+    let s = Sheets.new()
+    let tall = x.tall()
+    let photo = s.style(SheetStyle { w: tall * HELIX_SHAPE, h: tall, radius: tall * 0.055, rim: 0.2 })
+    let line = s.style(SheetStyle {})
+    let halo = s.style(SheetStyle { soft: 1.6 })
+    let all = x.parts()
+    for i in 0..all.len() {
+        if all[i].rung { x.rung(mut s, line, halo, all[i].base) } else { x.ribbon(mut s, photo, all[i].base) }
+    }
+    f.target(SCENE, FORMAT_HDR, TARGET_SMOOTH, 1, 0)
+    f.sheet_styles(s, css_w, css_h, x.eye())
+    f.instances(1, s.floats.clone())
+    f.pass(SCENE, x.stage.base.r, x.stage.base.g, x.stage.base.b, 1.0)
+    f.draw_sheets(s, 1)
+    f.lay(STYLE_UNIFORMS)
+    f.to_vec()
+}

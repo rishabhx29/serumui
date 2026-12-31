@@ -1,0 +1,111 @@
+/// WebAssembly exports for the vein player. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("vein_open")
+pub fn vein_open() -> u64 { std.hot.box_new<Vein>(Vein.new()) }
+
+@export("vein_close")
+pub fn vein_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Vein>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("vein_tint")
+pub fn vein_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return }
+    v.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+}
+
+/// Less motion, for people who asked for it.
+@export("vein_calm")
+pub fn vein_calm(h: u64, on: u32) {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return }
+    v.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+}
+
+@export("vein_advance")
+pub fn vein_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return }
+    v.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+}
+
+/// Size of the film in pixels.
+@export("vein_film")
+pub fn vein_film(h: u64, wide: f32, tall: f32) {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return }
+    v.set_film(wide, tall)
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+}
+
+/// Where the film is and how long it is, in seconds.
+@export("vein_time")
+pub fn vein_time(h: u64, time: f32, length: f32) {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return }
+    v.set_time(time, length)
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+}
+
+/// Says whether the film plays, and how fast.
+@export("vein_play")
+pub fn vein_play(h: u64, on: u32, rate: f32) {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return }
+    v.set_playing(on != 0, rate)
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+}
+
+/// The pointer is over the vein at `x`, 0 to 1, or has left it.
+@export("vein_touch")
+pub fn vein_touch(h: u64, x: f32, over: u32) {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return }
+    v.touch(x, over != 0)
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+}
+
+/// A click, 0..1 across and up the canvas.
+@export("vein_pulse")
+pub fn vein_pulse(h: u64, x: f32, y: f32) {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return }
+    v.tap(x, y)
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("vein_reset")
+pub fn vein_reset(h: u64) {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return }
+    v.stage.uploaded = false
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("vein_busy")
+pub fn vein_busy(h: u64) -> u32 {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return 0u32 }
+    let busy = v.busy()
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// 1 while the film plays.
+@export("vein_index")
+pub fn vein_index(h: u64) -> u32 {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return 0u32 }
+    let state = if v.playing { 1u32 } else { 0 }
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+    state
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("vein_frame")
+pub fn vein_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(v) = std.hot.try_box_take<Vein>(h) else { return 0u32 }
+    let bytes = v.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { v.stage.uploaded = true }
+    let _ = std.hot.try_box_put<Vein>(h, move v)
+    n.to_u32()
+}

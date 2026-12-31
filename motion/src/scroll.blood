@@ -1,0 +1,84 @@
+/// Smooth scrolling: wheel steps move a target, and the page glides after it.
+namespace serumui.motion
+
+const SCROLL_REST: f32 = 0.05
+
+@derive(Copy)
+pub struct Scroll {
+    /// Where the page is drawn now.
+    pub offset: f32,
+    /// Where it is heading.
+    pub target: f32,
+    pub limit: f32,
+    /// Pixels per second, positive when moving down.
+    pub velocity: f32,
+    /// How quickly the gap closes. Higher is tighter.
+    pub rate: f32,
+    priv jump: Option<Jump>,
+}
+
+@derive(Copy)
+priv struct Jump { initial: f32, to: f32, age: f32, duration: f32, ease: motion.Ease }
+
+pub fn Scroll.new(limit: f32) -> Scroll {
+    Scroll { offset: 0.0, target: 0.0, limit: finite_or(limit, 0.0).max(0.0), velocity: 0.0, rate: 6.5, jump: .None }
+}
+
+/// Sets how far the page can scroll, pulling the position back when the page got shorter.
+pub fn Scroll.set_limit(mut s: Scroll, limit: f32) {
+    s.limit = finite_or(limit, 0.0).max(0.0)
+    s.offset = clamp(s.offset, 0.0, s.limit)
+    s.target = clamp(s.target, 0.0, s.limit)
+}
+
+/// Adds a wheel step in pixels. It cancels a running jump, so the reader always wins.
+pub fn Scroll.wheel(mut s: Scroll, delta: f32) {
+    s.jump = .None
+    s.target = clamp(s.target + finite_or(delta, 0.0), 0.0, s.limit)
+}
+
+/// Glides to `to` in `duration` seconds.
+pub fn Scroll.glide_to(mut s: Scroll, to: f32, duration: f32, ease: motion.Ease) {
+    let goal = clamp(finite_or(to, s.offset), 0.0, s.limit)
+    s.target = goal
+    s.jump = if duration > 0.0 {
+        .Some(Jump { initial: s.offset, to: goal, age: 0.0, duration, ease })
+    } else {
+        .None
+    }
+    if !(duration > 0.0) { s.offset = goal }
+}
+
+/// Takes over a position the browser set itself, such as from the keyboard or the scrollbar.
+pub fn Scroll.sync(mut s: Scroll, offset: f32) {
+    s.offset = clamp(finite_or(offset, s.offset), 0.0, s.limit)
+    s.target = s.offset
+    s.velocity = 0.0
+    s.jump = .None
+}
+
+/// Moves the page on. Returns whether it is still moving.
+pub fn Scroll.advance(mut s: Scroll, dt: f32) -> bool {
+    let step = clamp_step(dt)
+    if step == 0.0 { return s.offset != s.target }
+    let before = s.offset
+    if s.jump is .Some(j) {
+        let age = j.age + step
+        if age >= j.duration {
+            s.offset = j.to
+            s.jump = .None
+        } else {
+            s.offset = j.initial + (j.to - j.initial) * motion.ease_at(j.ease, age / j.duration)
+            s.jump = .Some(Jump { initial: j.initial, to: j.to, age, duration: j.duration, ease: j.ease })
+        }
+    } else {
+        s.offset = approach(s.offset, s.target, s.rate, step)
+        if (s.offset - s.target).abs() < SCROLL_REST { s.offset = s.target }
+    }
+    s.offset = clamp(s.offset, 0.0, s.limit)
+    s.velocity = (s.offset - before) / step
+    s.offset != s.target
+}
+
+/// 0 at the top and 1 at the end. A page that fits is at 0.
+pub fn Scroll.progress(s: Scroll) -> f32 { if s.limit > 0.0 { s.offset / s.limit } else { 0.0 } }

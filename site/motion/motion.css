@@ -1,0 +1,40 @@
+/* SerumUI — serumui.motion previews (scoped under .mo-*). */
+.mo-panel { background: var(--bg); color: var(--text); }
+
+.mo-title-card { display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(20px, 5vw, 44px); }
+.mo-rule { height: 1px; background: var(--rule-strong); transform-origin: 0 50%; margin-bottom: 18px; }
+.mo-kicker { margin: 0 0 10px; font-size: 13px; color: var(--accent); }
+.mo-title { margin: 0; font-size: clamp(30px, 6.4vw, 60px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 650; max-width: 11em; text-wrap: balance; }
+.mo-word { display: inline-block; overflow: hidden; padding: 0.06em 0.04em 0.12em 0; margin-bottom: -0.12em; vertical-align: top; }
+.mo-word > span { display: inline-block; transform-origin: 0 100%; }
+.mo-bars { display: flex; gap: 5px; align-items: flex-end; height: 54px; margin-top: 28px; }
+.mo-bars i { flex: 1; height: calc(30% + 70% * var(--h, 0.5)); background: color-mix(in srgb, var(--accent) 80%, var(--bg)); transform-origin: 50% 100%; }
+.mo-bars i:nth-child(3n) { --h: 0.95; } .mo-bars i:nth-child(4n+1) { --h: 0.2; } .mo-bars i:nth-child(5n+2) { --h: 0.7; }
+.mo-seal { position: absolute; top: clamp(20px, 5vw, 44px); right: clamp(20px, 5vw, 44px); width: 62px; height: 62px; background: var(--accent); border-radius: 4px 50% 50% 50%; }
+.mo-scrub { flex: 1; min-width: 120px; accent-color: var(--accent); }
+.mo-clock, .mo-speed { min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; }
+
+.mo-progress { position: absolute; inset: 0 0 auto; height: 3px; z-index: 2; }
+.mo-progress i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.mo-scroll { position: relative; height: 100%; overflow-y: auto; }
+.mo-scroll:focus-visible, .mo-rail:focus-visible, .mo-tile:focus-visible, .gpu-panel canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.mo-part { position: relative; height: 340px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(20px, 5vw, 40px); border-bottom: 1px solid var(--border); }
+.mo-part:nth-child(even) { background: var(--surface); }
+.mo-part h4 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.03em; position: relative; }
+.mo-part p { margin: 0; max-width: 40ch; color: var(--muted); position: relative; }
+.mo-ghost { position: absolute; top: 10px; right: 4%; font-size: clamp(72px, 15vw, 150px); line-height: 1; letter-spacing: -0.06em; color: color-mix(in srgb, var(--accent) 24%, transparent); will-change: transform; }
+
+.mo-rail { display: flex; align-items: center; }
+.mo-track { display: flex; gap: 18px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; }
+.mo-track:active { cursor: grabbing; }
+.mo-card { flex: none; width: min(250px, 62vw); height: 310px; padding: 18px; border-radius: 12px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border); background: color-mix(in srgb, var(--accent) calc(88% - var(--k) * 19%), var(--raised)); color: #fff; }
+.is-light .mo-card { color: var(--text); } .is-light .mo-card:nth-child(-n+3) { color: #fff; }
+.mo-card span { width: 44px; height: 44px; border-radius: 3px 50% 50% 50%; background: currentColor; opacity: 0.9; transform: rotate(45deg); margin: 8px; }
+.mo-card b { font-size: 26px; letter-spacing: -0.035em; }
+
+.mo-panel.mo-grid { height: auto; min-height: 330px; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); grid-auto-rows: 96px; grid-auto-flow: dense; gap: 10px; padding: 14px; align-content: start; }
+.mo-tile { appearance: none; font: inherit; text-align: left; display: flex; align-items: flex-end; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; overflow: hidden; }
+.mo-tile[data-span="2"] { grid-column: span 2; background: var(--accent); color: var(--bg); border-color: transparent; }
+.mo-tile b { font-size: 15px; font-weight: 600; }
+.mo-grid.is-list { grid-template-columns: 1fr; grid-auto-rows: 40px; gap: 6px; }
+.mo-grid.is-list .mo-tile { grid-column: auto; align-items: center; }

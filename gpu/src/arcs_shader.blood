@@ -1,0 +1,242 @@
+/// Shader for the chrome arcs: tubes round a centre far off to the lower right, each with a thin-film streak.
+/// Lengths are in a 1179 by 1967 reference picture, with y down.
+namespace serumui.gpu
+
+/// `size` is the canvas in pixels, `view` the middle, the reference units per pixel and the ring density,
+/// `motion` the flow, the light's shift, the streak strength and the grain seed. `look.x` is 1 for palette colours.
+const ARCS_GLSL: str = """
+layout(std140) uniform Globals { vec4 size; vec4 view; vec4 motion; vec4 look; vec4 accent; vec4 light; } g;
+
+const vec2 C = vec2(3777.39, 2674.21);
+const float R0 = 6657.9;
+const float D1 = 2264.66;
+const float LNQ = 0.0670042;
+
+float sq(float x) { return x * x; }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+// The rings are not quite concentric.
+float nudge(vec2 q) {
+  float x = q.x, y = q.y;
+  return -0.01066 + y * (-0.0588 + y * (0.02479 + y * 0.12054))
+    + x * (0.00943 + y * (0.08212 + y * 0.05649)) + x * x * (0.06149 - 0.00377 * y) - 0.01411 * x * x * x;
+}
+
+// Brightness over the frame: `a` is a constant and two slopes, `b` the curves.
+float envelope(vec2 q, vec3 a, vec3 b, float cap) {
+  return exp(min(a.x + a.y * q.x + a.z * q.y + b.x * q.x * q.x + b.y * q.y * q.y + b.z * q.x * q.y, cap));
+}
+
+// Where a ring crosses the line x = x0 + sx (y - 1000): its angle, and y.
+vec2 meet(float ra, float x0, float sx) {
+  float k = x0 - 1000.0 * sx - C.x;
+  float a = sx * sx + 1.0, b = 2.0 * (k * sx - C.y), c = k * k + C.y * C.y - ra * ra;
+  float y = (-b - sqrt(max(b * b - 4.0 * a * c, 0.0))) / (2.0 * a);
+  return vec2(atan(y - C.y, x0 + sx * (y - 1000.0) - C.x), y);
+}
+
+float radius(float k) { return R0 - D1 * exp(LNQ * (k - 1.0)); }
+
+float lobe(float d, float outer, float inner) {
+  return exp(-sq(d / 0.24)) + 0.31106 * exp(-abs(d) / (d > 0.0 ? outer : inner));
+}
+
+// One lobe per channel, a little apart. Together they burn white; alone they leave coloured fringes.
+vec3 sheen(float phi) {
+  return vec3(
+    16.614 * lobe(phi - 0.11247, 0.40033, 0.33513),
+    16.018 * lobe(phi + 0.040111, 0.38067, 0.32096),
+    16.169 * lobe(phi + 0.17831, 0.35736, 0.32278));
+}
+
+// Moves split light onto the palette: arterial red outside, darker blood inside, white-hot only where all three meet.
+vec3 dye(vec3 s) {
+  vec3 a = to_light(g.accent.rgb);
+  float core = min(s.r, min(s.g, s.b)) / 16.0;
+  vec3 hot = to_light(g.light.rgb) * vec3(1.0, 0.72, 0.6) * core * core * core * 5.0;
+  return mix(s, a * (0.20 * s.r + 0.08 * s.g) + a * a * 0.06 * s.b + hot, g.look.x);
+}
+
+vec3 paint(vec3 chrome, float amount) { return mix(chrome, to_light(g.accent.rgb) * amount, g.look.x); }
+
+// Light of tube `kp` at fraction `t` across it, from its outer edge. `env` is body, back edge, rim, streak.
+vec3 band(float kp, float t, float th, float r, float w, float aa, vec4 env) {
+  float m = g.view.w, flow = g.motion.x;
+  float kc = 4.5 + (kp + 0.5 - flow - 4.5) / m;
+  float crest = 0.46263 + 0.070742 * (kc - 4.0) - 0.0040818 * (degrees(th) + 150.0);
+  float spread = t < crest ? max(0.38553 - 0.071703 * (kc - 4.0), 0.03) : 0.12301;
+  vec3 col = env.x * exp(-sq((t - crest) / spread)) * paint(vec3(1.0), 1.7);
+  col += env.y * exp(-sq((1.0 - t) / 0.16965)) * paint(vec3(0.55, 0.7, 1.0), 1.2);
+
+  // The streak is an arch across the tube. `phi` is the distance from it in tube widths.
+  float t0 = 0.26151 + 0.032207 * (kc - 4.5);
+  float ta = meet(radius(4.5 + (kp + t0 - flow - 4.5) / m), 536.54 + g.motion.y, 0.014062).x;
+  float u = (th - ta) * r / w;
+  float dt = t - t0;
+  float bend = dt < 0.0 ? 8.3036 : 3.5178 - 0.021064 * (kc - 4.5);
+  float phi = (-u + bend * dt * dt - 0.37954) * (1.0471 - 0.14429 * (kc - 4.5));
+  col += dye(sheen(phi)) * env.w;
+  col += 2.2 * env.w * exp(-sq((phi - 0.12) / 0.42) - sq(dt / 0.2)) * paint(vec3(1.0, 0.9, 0.78), 1.4);
+
+  // A hairline on the outer edge, never thinner than a pixel, so it does not shimmer.
+  float rw = sqrt(0.000144 + aa * aa * 0.35);
+  float line = 0.012 / rw * exp(-sq(t / rw));
+  if (line > 1e-4) {
+    float rk = radius(4.5 + (kp - flow - 4.5) / m);
+    vec2 at = meet(rk, 613.43 + g.motion.y, 0.0);
+    float s = (th - at.x) * rk;
+    float hl = max(137.51 + 0.37297 * (at.y - 1000.0), 10.0);
+    float o = -s - hl, i = s - hl;
+    vec3 glint = exp(-max(max(vec3(o - 20.938, o, o + 31.302), vec3(i + 20.938, i, i - 31.302)), 0.0) / 76.225);
+    col += line * (env.z * paint(vec3(1.0), 1.5) + dye(25.0 * env.w * glint));
+  }
+  return col;
+}
+
+void main() {
+  vec2 fc = vec2(gl_FragCoord.x, g.size.y - gl_FragCoord.y);
+  vec2 p = g.view.xy + (fc - 0.5 * g.size.xy) * g.view.z;
+  vec2 d = p - C;
+  float r = length(d);
+  float th = atan(d.y, d.x);
+  float gap = max(R0 - r, 1.0);
+  float m = g.view.w;
+  vec2 q = clamp(p, vec2(0.0), vec2(1179.0, 1967.0)) / 1000.0 - vec2(0.6, 1.0);
+  float k = 4.5 + (1.0 + log(gap / D1) / LNQ + nudge(q) - 4.5) * m + g.motion.x;
+  float w = gap * LNQ / m;
+  float aa = g.view.z / w;
+  float body = envelope(q, vec3(-3.7092, 2.4996, -4.3156), vec3(-4.975, -1.6414, 0.77581), 0.5);
+  vec4 env = vec4(
+    body,
+    min(sqrt(body) * 0.050217, 1.65),
+    envelope(q, vec3(-9.7404, 26.18, -13.223), vec3(-19.901, -6.2186, 16.602), 1.0),
+    envelope(q, vec3(-1.8032, -1.5862, -0.34234), vec3(-12.467, -1.9718, 7.467), 1.0) * g.motion.z);
+
+  float kp = floor(k);
+  float t = k - kp;
+  vec3 col = band(kp, t, th, r, w, aa, env);
+  // Half a pixel from an edge the next tube is mixed in, so edges stay smooth.
+  if (t < aa * 0.5) col = mix(band(kp - 1.0, t + 1.0, th, r, w, aa, env), col, 0.5 + t / aa);
+  else if (t > 1.0 - aa * 0.5) col = mix(band(kp + 1.0, t - 1.0, th, r, w, aa, env), col, 0.5 + (1.0 - t) / aa);
+  col = to_screen(clamp(1.0 - exp(-col * 0.69504), 0.0, 1.0));
+  col += (hash(fc + g.motion.w) - 0.5) * (3.0 / 255.0);
+  o_color = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+"""
+
+const ARCS_WGSL: str = """
+struct Globals { size: vec4f, view: vec4f, motion: vec4f, look: vec4f, accent: vec4f, light: vec4f }
+@group(0) @binding(0) var<uniform> g: Globals;
+
+const C = vec2f(3777.39, 2674.21);
+const R0 = 6657.9;
+const D1 = 2264.66;
+const LNQ = 0.0670042;
+
+fn sq(x: f32) -> f32 { return x * x; }
+fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+
+fn nudge(q: vec2f) -> f32 {
+  let x = q.x;
+  let y = q.y;
+  return -0.01066 + y * (-0.0588 + y * (0.02479 + y * 0.12054))
+    + x * (0.00943 + y * (0.08212 + y * 0.05649)) + x * x * (0.06149 - 0.00377 * y) - 0.01411 * x * x * x;
+}
+
+fn envelope(q: vec2f, a: vec3f, b: vec3f, cap: f32) -> f32 {
+  return exp(min(a.x + a.y * q.x + a.z * q.y + b.x * q.x * q.x + b.y * q.y * q.y + b.z * q.x * q.y, cap));
+}
+
+fn meet(ra: f32, x0: f32, sx: f32) -> vec2f {
+  let k = x0 - 1000.0 * sx - C.x;
+  let a = sx * sx + 1.0;
+  let b = 2.0 * (k * sx - C.y);
+  let c = k * k + C.y * C.y - ra * ra;
+  let y = (-b - sqrt(max(b * b - 4.0 * a * c, 0.0))) / (2.0 * a);
+  return vec2f(atan2(y - C.y, x0 + sx * (y - 1000.0) - C.x), y);
+}
+
+fn radius(k: f32) -> f32 { return R0 - D1 * exp(LNQ * (k - 1.0)); }
+
+fn lobe(d: f32, outer: f32, inner: f32) -> f32 {
+  return exp(-sq(d / 0.24)) + 0.31106 * exp(-abs(d) / select(inner, outer, d > 0.0));
+}
+
+fn sheen(phi: f32) -> vec3f {
+  return vec3f(
+    16.614 * lobe(phi - 0.11247, 0.40033, 0.33513),
+    16.018 * lobe(phi + 0.040111, 0.38067, 0.32096),
+    16.169 * lobe(phi + 0.17831, 0.35736, 0.32278));
+}
+
+fn dye(s: vec3f) -> vec3f {
+  let a = to_light(g.accent.rgb);
+  let core = min(s.r, min(s.g, s.b)) / 16.0;
+  let hot = to_light(g.light.rgb) * vec3f(1.0, 0.72, 0.6) * core * core * core * 5.0;
+  return mix(s, a * (0.20 * s.r + 0.08 * s.g) + a * a * 0.06 * s.b + hot, g.look.x);
+}
+
+fn paint(chrome: vec3f, amount: f32) -> vec3f { return mix(chrome, to_light(g.accent.rgb) * amount, g.look.x); }
+
+fn band(kp: f32, t: f32, th: f32, r: f32, w: f32, aa: f32, env: vec4f) -> vec3f {
+  let m = g.view.w;
+  let flow = g.motion.x;
+  let kc = 4.5 + (kp + 0.5 - flow - 4.5) / m;
+  let crest = 0.46263 + 0.070742 * (kc - 4.0) - 0.0040818 * (degrees(th) + 150.0);
+  let spread = select(0.12301, max(0.38553 - 0.071703 * (kc - 4.0), 0.03), t < crest);
+  var col = env.x * exp(-sq((t - crest) / spread)) * paint(vec3f(1.0), 1.7);
+  col += env.y * exp(-sq((1.0 - t) / 0.16965)) * paint(vec3f(0.55, 0.7, 1.0), 1.2);
+
+  let t0_ = 0.26151 + 0.032207 * (kc - 4.5);
+  let ta = meet(radius(4.5 + (kp + t0_ - flow - 4.5) / m), 536.54 + g.motion.y, 0.014062).x;
+  let u = (th - ta) * r / w;
+  let dt = t - t0_;
+  let bend = select(3.5178 - 0.021064 * (kc - 4.5), 8.3036, dt < 0.0);
+  let phi = (-u + bend * dt * dt - 0.37954) * (1.0471 - 0.14429 * (kc - 4.5));
+  col += dye(sheen(phi)) * env.w;
+  col += 2.2 * env.w * exp(-sq((phi - 0.12) / 0.42) - sq(dt / 0.2)) * paint(vec3f(1.0, 0.9, 0.78), 1.4);
+
+  let rw = sqrt(0.000144 + aa * aa * 0.35);
+  let line = 0.012 / rw * exp(-sq(t / rw));
+  if (line > 1e-4) {
+    let rk = radius(4.5 + (kp - flow - 4.5) / m);
+    let at = meet(rk, 613.43 + g.motion.y, 0.0);
+    let s = (th - at.x) * rk;
+    let hl = max(137.51 + 0.37297 * (at.y - 1000.0), 10.0);
+    let o = -s - hl;
+    let i = s - hl;
+    let glint = exp(-max(max(vec3f(o - 20.938, o, o + 31.302), vec3f(i + 20.938, i, i - 31.302)), vec3f(0.0)) / 76.225);
+    col += line * (env.z * paint(vec3f(1.0), 1.5) + dye(25.0 * env.w * glint));
+  }
+  return col;
+}
+
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  let fc = in.position.xy;
+  let p = g.view.xy + (fc - 0.5 * g.size.xy) * g.view.z;
+  let d = p - C;
+  let r = length(d);
+  let th = atan2(d.y, d.x);
+  let gap = max(R0 - r, 1.0);
+  let m = g.view.w;
+  let q = clamp(p, vec2f(0.0), vec2f(1179.0, 1967.0)) / 1000.0 - vec2f(0.6, 1.0);
+  let k = 4.5 + (1.0 + log(gap / D1) / LNQ + nudge(q) - 4.5) * m + g.motion.x;
+  let w = gap * LNQ / m;
+  let aa = g.view.z / w;
+  let body = envelope(q, vec3f(-3.7092, 2.4996, -4.3156), vec3f(-4.975, -1.6414, 0.77581), 0.5);
+  let env = vec4f(
+    body,
+    min(sqrt(body) * 0.050217, 1.65),
+    envelope(q, vec3f(-9.7404, 26.18, -13.223), vec3f(-19.901, -6.2186, 16.602), 1.0),
+    envelope(q, vec3f(-1.8032, -1.5862, -0.34234), vec3f(-12.467, -1.9718, 7.467), 1.0) * g.motion.z);
+
+  let kp = floor(k);
+  let t = k - kp;
+  var col = band(kp, t, th, r, w, aa, env);
+  if (t < aa * 0.5) { col = mix(band(kp - 1.0, t + 1.0, th, r, w, aa, env), col, 0.5 + t / aa); }
+  else if (t > 1.0 - aa * 0.5) { col = mix(band(kp + 1.0, t - 1.0, th, r, w, aa, env), col, 0.5 + (1.0 - t) / aa); }
+  col = to_screen(clamp(1.0 - exp(-col * 0.69504), vec3f(0.0), vec3f(1.0)));
+  col += (hash(fc + g.motion.w) - 0.5) * (3.0 / 255.0);
+  return vec4f(clamp(col, vec3f(0.0), vec3f(1.0)), 1.0);
+}
+"""

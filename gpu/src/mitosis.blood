@@ -1,0 +1,172 @@
+/// Mitosis: a row of pictures that are born as round cells on the left, pinch off from one another and grow into pictures.
+namespace serumui.gpu
+
+/// Where the picture in front stands, counted in slots from the left edge.
+const MITOSIS_FRONT: f32 = 2.75
+const MITOSIS_MOST: u64 = 8
+/// Seconds a knock keeps the cells trembling.
+const MITOSIS_KNOCK: f32 = 1.2
+
+pub struct Mitosis {
+    pub stage: Stage,
+    pub row: Glide,
+    priv clock: f32,
+    priv knock: f32,
+}
+
+/// One cell in CSS pixels from the middle of the stage: its middle, its half sizes and its corners. `age` is its slot.
+@derive(Copy)
+pub struct Body { pub card: i32, pub age: f32, pub x: f32, pub y: f32, pub w: f32, pub h: f32, pub round: f32 }
+
+pub fn Mitosis.new() -> Mitosis { Mitosis { stage: Stage.new(), row: Glide.new(), clock: 0.0, knock: MITOSIS_KNOCK } }
+
+pub fn Mitosis.set_calm(mut m: Mitosis, on: bool) {
+    m.stage.calm = on
+    if on { m.knock = MITOSIS_KNOCK }
+}
+
+/// Slots that fit across the stage. A very wide one takes more, so the picture in front keeps room for its name.
+priv fn Mitosis.slots(m: Mitosis) -> f32 {
+    if m.stage.w < 640.0 { return 3.7 }
+    4.3 * (m.stage.w / (m.stage.h * 2.2).max(1.0)).max(1.0).min(2.0).sqrt()
+}
+
+/// The left edge of slot `v`. Each slot is wider than the one before it, so what moves along it grows.
+priv fn Mitosis.edge(m: Mitosis, v: f32) -> f32 {
+    let k = v.max(0.0) / m.slots()
+    m.stage.w * (k * k - 0.5)
+}
+
+/// The cell of card `card`, or None while it is not on the stage.
+pub fn Mitosis.body(m: Mitosis, card: i32) -> Option<Body> {
+    let age = MITOSIS_FRONT + m.row.at - card.to_f32()
+    let (a, b) = (m.edge(age), m.edge(age + 1.0))
+    if age <= -0.9 || a > m.stage.w * 0.5 { return .None }
+    let grown = ramp(0.5, 2.3, age)
+    // Cells touch while they are young. Pictures stand apart.
+    let gap = (b - a) * 0.02 + 5.0 * grown
+    let w = ((b - a) * 0.5 - gap).max(1.0)
+    let floor = -m.stage.h * 0.5 + m.stage.h * 0.075
+    let tall = w * (1.0 - 0.06 * grown)
+    // Young ones float a little. Grown ones stand.
+    let left = 1.0 - m.knock / MITOSIS_KNOCK
+    let sway = (1.0 - grown) * (m.clock * 1.4 + card.to_f32() * 2.1).sin() * w * 0.16
+        + left * left * (m.knock * 26.0 + card.to_f32()).sin() * 5.0
+    .Some(Body { card, age, x: (a + b) * 0.5, y: floor + tall + (1.0 - grown) * w * 0.5 + sway, w, h: tall, round: w.min(tall) * (1.0 - grown) + 7.0 * grown })
+}
+
+/// The cells on the stage, youngest first.
+pub fn Mitosis.bodies(m: Mitosis) -> Vec<Body> {
+    let out: Vec<Body> = []
+    let young = (MITOSIS_FRONT + m.row.at + 0.9).floor().to_i32()
+    for i in 0..MITOSIS_MOST.to_i32() { if m.body(young - i) is .Some(b) { out.push(b) } }
+    out
+}
+
+/// The picture in front, 0 to `cards - 1`.
+pub fn Mitosis.index(m: Mitosis) -> u32 { wrap_card(m.row.at.round().to_i32(), m.stage.cards) }
+
+priv fn Mitosis.hit(m: Mitosis, x: f32, y: f32) -> Option<Body> {
+    let (px, py) = m.stage.spot(x, y)
+    let all = m.bodies()
+    for i in 0..all.len() {
+        let b = all[i]
+        if (px - b.x).abs() < b.w && (py - b.y).abs() < b.h { return .Some(b) }
+    }
+    .None
+}
+
+/// The cell under the pointer, or the one in front.
+pub fn Mitosis.named(m: Mitosis) -> Option<Body> {
+    let p = m.stage.pointer
+    if p.inside && m.hit(p.x, p.y) is .Some(b) { if b.age > 1.4 { return .Some(b) } }
+    m.body(m.row.at.round().to_i32())
+}
+
+/// The named picture in the low byte, 512 while the pointer is over one.
+pub fn Mitosis.state(m: Mitosis) -> u32 {
+    let p = m.stage.pointer
+    let named = if m.named() is .Some(b) { wrap_card(b.card, m.stage.cards) } else { m.index() }
+    named + (if p.inside && m.hit(p.x, p.y).is_some() { 512u32 } else { 0 })
+}
+
+/// A click brings a cell to the front and sends a tremor through the row.
+pub fn Mitosis.tap(mut m: Mitosis, x: f32, y: f32) {
+    let .Some(b) = m.hit(x, y) else { return }
+    m.row.head_for(b.card.to_f32())
+    if !m.stage.calm { m.knock = 0.0 }
+}
+
+/// Pulling right makes them grow.
+pub fn Mitosis.drag(mut m: Mitosis, dx: f32, dt: f32) { m.row.drag(dx / (m.stage.w * 0.28).max(1.0), dt) }
+
+pub fn Mitosis.nudge(mut m: Mitosis, pixels: f32) { m.row.nudge(pixels / 260.0) }
+
+pub fn Mitosis.busy(m: Mitosis) -> bool { !m.stage.calm || m.row.busy() }
+
+pub fn Mitosis.advance(mut m: Mitosis, dt: f32, p: Pointer) {
+    m.stage.pace.tick(dt)
+    m.stage.pointer = p
+    let step = clamp_step(dt)
+    if step == 0.0 { return }
+    if !m.stage.calm { m.clock += step }
+    m.knock = (m.knock + step).min(MITOSIS_KNOCK)
+    m.row.advance(step, if m.stage.calm { 40.0 } else { 5.0 })
+}
+
+pub fn Mitosis.frame(mut m: Mitosis, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    m.stage.w = css_w
+    m.stage.h = css_h
+    f.size(css_w, css_h, dpr * m.stage.pace.scale())
+    if !m.stage.uploaded {
+        f.sheet_shaders()
+        f.cover_pipeline(1, 0, "${PLASMA_GLSL}${PLASMA_MAIN_GLSL}", "${PLASMA_WGSL}${PLASMA_MAIN_WGSL}")
+    }
+    let all = m.bodies()
+    let s = Sheets.new()
+    let g: Vec<f32> = [css_w, css_h, m.clock, all.len().to_f32()]
+    push_tint(mut g, m.stage.base)
+    push_tint(mut g, m.stage.accent)
+    push_tint(mut g, m.stage.light)
+    let corners: Vec<f32> = []
+    for i in 0..MITOSIS_MOST {
+        if i >= all.len() {
+            push4(mut g, 0.0, 0.0, 0.0, 0.0)
+            push4(mut corners, 0.0, 0.0, 0.0, 0.0)
+            continue
+        }
+        let b = all[i]
+        let grown = ramp(0.5, 2.3, b.age)
+        push4(mut g, b.x, b.y, b.w, b.h)
+        push4(mut corners, b.round, 1.0 - grown, 0.0, 0.0)
+        // The picture is cut from the middle, so it does not stretch as its shape changes.
+        let style = s.style(SheetStyle { w: b.w * 2.0, h: b.h * 2.0, radius: b.round, rim: 0.2 * grown, zoom: 1.0 })
+        s.add(HOST_IMAGE + wrap_card(b.card, m.stage.cards), style, Strip {
+            left: math.Vec3.new(b.x - b.w, b.y - b.h, 0.0), right: math.Vec3.new(b.x + b.w, b.y - b.h, 0.0),
+            up: math.Vec3.new(0.0, b.h * 2.0, 0.0), u0: 0.5 - 0.5 * cell_cut(b), u1: 0.5 + 0.5 * cell_cut(b),
+        }, Paint { tint: m.stage.accent, cover: (1.0 - grown) * 0.55, alpha: ramp(0.0, 0.7, b.age + 0.4) })
+    }
+    for i in 0..corners.len() { g.push(corners[i]) }
+    f.target(SCENE, FORMAT_HDR, TARGET_SMOOTH, 1, 0)
+    f.sheet_styles(s, css_w, css_h, Eye { far: 4000.0 })
+    f.uniforms(1, g)
+    f.instances(1, s.floats.clone())
+    f.pass(SCENE, m.stage.base.r, m.stage.base.g, m.stage.base.b, 1.0)
+    f.cover(1, 1, [0, 0, 0, 0])
+    f.draw_sheets(s, 1)
+    f.lay(1)
+    f.to_vec()
+}
+
+/// How much of a picture's width a cell of this shape shows. Pictures are 50 by 47.
+priv fn cell_cut(b: Body) -> f32 { (b.w / b.h * 0.94).min(1.0) }
+
+/// Where the name goes: the top left corner of the named picture in CSS pixels from the bottom left of the stage,
+/// across in the high half and up in the low one, both 1000 more than they are. 0 when there is none.
+pub fn Mitosis.corner(m: Mitosis) -> u32 {
+    let .Some(b) = m.named() else { return 0 }
+    let x = (b.x - b.w + m.stage.w * 0.5 + 1000.0).max(0.0).min(60000.0).round().to_u32()
+    let y = (b.y + b.h + m.stage.h * 0.5 + 1000.0).max(0.0).min(60000.0).round().to_u32()
+    x * 65536 + y
+}

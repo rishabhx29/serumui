@@ -1,0 +1,7 @@
+/// Motion for interfaces: timelines, smooth scrolling, dragging and layout changes. Pure Blood, no clock and no DOM.
+Package {
+    name: "serumui.motion"
+    caps: []
+    deps: [Dep { name: "motion", source: .Blood }]
+    ffi: Ffi { symbols: ["tl_*", "scroll_*", "drag_*", "layout_*"] }
+}

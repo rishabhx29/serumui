@@ -1,0 +1,274 @@
+/// Pulse reel: a row of pictures that rides a heartbeat. Every beat runs along a glowing trace below and lifts
+/// each picture as it passes. Moving the row faster makes the heart beat faster.
+namespace serumui.gpu
+
+/// Height of a panel over its width: the name, the picture and two lines of text. The host paints the text to match.
+pub const REEL_TALL: f32 = 0.99
+/// The picture's place in the panel, from the bottom, as shares of the panel's width.
+const REEL_FOOT: f32 = 0.205
+const REEL_PICTURE: f32 = 0.675
+/// Beats a minute at rest, and what a fast throw adds.
+pub const REEL_REST: f32 = 58.0
+const REEL_RACE: f32 = 112.0
+const REEL_BEATS: u64 = 6
+const REEL_STRIPS: u32 = 22
+const REEL_TRACE: u32 = 220
+/// CSS pixels left free at the right end of the trace.
+const REEL_RATE_ROOM: f32 = 132.0
+/// Seconds a beat takes to cross the stage at rest.
+const REEL_CROSS: f32 = 1.9
+/// Seconds for the pictures to come in.
+const REEL_IN: f32 = 1.9
+
+/// Set in `Reel.state` while the pointer is over a picture.
+pub const REEL_OVER: u32 = 512
+
+/// A beat on its way across. `x` is 0 at the left edge of the stage and 1 at the right one.
+@derive(Copy)
+pub struct Beat { pub x: f32, pub force: f32 }
+
+pub struct Reel {
+    pub stage: Stage,
+    pub row: Glide,
+    pub beats: [Beat; 6],
+    /// Beats a minute.
+    pub rate: f32,
+    priv due: f32,
+    /// How hard the row is moving, 0 to 1, and how far it swells for it.
+    priv rush: f32,
+    /// Signed speed in cards a second, smoothed for the colour split.
+    priv drift: f32,
+    priv clock: f32,
+}
+
+pub fn Reel.new() -> Reel {
+    Reel {
+        stage: Stage.new(), row: Glide.new(), beats: [Beat { x: 9.0, force: 0.0 }; 6], rate: REEL_REST,
+        due: 0.9, rush: 0.0, drift: 0.0, clock: 0.0,
+    }
+}
+
+/// Width of a panel.
+pub fn Reel.wide(r: Reel) -> f32 {
+    let room = r.stage.h * 0.6 / REEL_TALL
+    (if r.stage.w < 640.0 { r.stage.w * 0.8 } else { r.stage.w * 0.4 }).min(room).min(640.0).max(80.0)
+}
+
+pub fn Reel.slot(r: Reel) -> f32 { r.wide() * 1.045 + 6.0 }
+
+pub fn Reel.set_calm(mut r: Reel, on: bool) {
+    r.stage.calm = on
+    if on {
+        r.clock = REEL_IN + 1.0
+        r.beats = [Beat { x: 9.0, force: 0.0 }; 6]
+        r.rate = REEL_REST
+    }
+}
+
+/// Sends a beat from the left edge.
+pub fn Reel.beat(mut r: Reel, force: f32) {
+    if r.stage.calm { return }
+    let slot: u64 = 0
+    for i in 1..REEL_BEATS { if r.beats[i].x > r.beats[slot].x { slot = i } }
+    r.beats[slot] = Beat { x: -0.12, force }
+}
+
+/// The line on a heart monitor at `s` beats' widths from the spike. What comes after the spike is below zero.
+pub fn heart(s: f32) -> f32 {
+    hill(s, 1.05, 0.26) * 0.13 - hill(s, 0.23, 0.09) * 0.14 + hill(s, 0.0, 0.11) - hill(s, -0.24, 0.1) * 0.3
+        + hill(s, -1.25, 0.38) * 0.26
+}
+
+/// Height of the trace at `x`, in shares of its size.
+pub fn Reel.trace(r: Reel, x: f32) -> f32 {
+    let y: f32 = 0.0
+    for i in 0..REEL_BEATS { y += heart((x - r.beats[i].x) / 0.055) * r.beats[i].force }
+    y
+}
+
+/// How much light is left at `x`, 0 to 1. It fades behind each beat.
+priv fn Reel.glow(r: Reel, x: f32) -> f32 {
+    let best: f32 = 0.0
+    for i in 0..REEL_BEATS {
+        let behind = r.beats[i].x - x
+        best = best.max(ramp(-0.12, -0.03, behind) * (-behind.max(0.0) * 3.4).exp() * r.beats[i].force.min(1.0))
+    }
+    best
+}
+
+/// Lift and nearness of the row at `x` CSS pixels from the middle, as the beats and the speed push it.
+priv fn Reel.push_at(r: Reel, x: f32) -> (f32, f32) {
+    let (w, wide) = (r.stage.w.max(1.0), r.wide())
+    let (y, z) = (0.0f32, 0.0f32)
+    for i in 0..REEL_BEATS {
+        let d = x - (r.beats[i].x - 0.5) * w
+        y += hill(d, 0.0, wide * 0.3) * r.beats[i].force * wide * 0.075
+        z += hill(d, 0.0, wide * 0.42) * r.beats[i].force * wide * 0.3
+    }
+    let u = (x / (w * 0.5)).max(-1.6).min(1.6)
+    (y, z + r.rush * wide * 0.55 * (1.0 - u * u * 0.8))
+}
+
+/// Which picture is in front, 0 to `cards - 1`.
+pub fn Reel.index(r: Reel) -> u32 { wrap_card(r.row.at.round().to_i32(), r.stage.cards) }
+
+/// The panels' middles are this far above the middle of the stage.
+priv fn Reel.middle(r: Reel) -> f32 { r.stage.h * 0.095 }
+
+/// The picture under a point, 0..1 across and up the stage.
+pub fn Reel.under(r: Reel, x: f32, y: f32) -> Option<i32> {
+    let (px, py) = r.stage.spot(x, y)
+    let wide = r.wide()
+    let card = (px / r.slot() + r.row.at).round()
+    let low = r.middle() - wide * REEL_TALL * 0.5 + wide * REEL_FOOT
+    if (px - (card - r.row.at) * r.slot()).abs() > wide * 0.5 { return .None }
+    if py < low || py > low + wide * REEL_PICTURE { return .None }
+    .Some(card.to_i32())
+}
+
+/// The picture in front, 512 when the pointer is over one, and the beats a minute from bit 16 up.
+pub fn Reel.state(r: Reel) -> u32 {
+    let s = r.index() + r.rate.round().to_u32() * 65536
+    let p = r.stage.pointer
+    if p.inside && !r.row.held && r.under(p.x, p.y) is .Some(_) { s += REEL_OVER }
+    s
+}
+
+/// A click: the picture under it comes to the front, and the heart jumps.
+pub fn Reel.tap(mut r: Reel, x: f32, y: f32) {
+    if r.under(x, y) is .Some(card) { r.row.head_for(card.to_f32()) }
+    r.beat(1.7)
+}
+
+pub fn Reel.drag(mut r: Reel, dx: f32, dt: f32) { r.row.drag(-dx / r.slot(), dt) }
+
+pub fn Reel.nudge(mut r: Reel, pixels: f32) { r.row.nudge(pixels * 0.9 / r.slot()) }
+
+pub fn Reel.busy(r: Reel) -> bool { !r.stage.calm || r.row.busy() }
+
+pub fn Reel.advance(mut r: Reel, dt: f32, p: Pointer) {
+    r.stage.pace.tick(dt)
+    r.stage.pointer = p
+    let step = clamp_step(dt)
+    if step == 0.0 { return }
+    r.clock += step
+    let before = r.row.at
+    r.row.advance(step, if r.stage.calm { 14.0 } else { 6.5 })
+    if r.stage.calm { return }
+    let v = (r.row.at - before) / step
+    r.drift += (v - r.drift) * (1.0 - (-9.0 * step).exp())
+    let hard = (v.abs() * 0.4).min(1.0)
+    r.rush += (hard - r.rush) * (1.0 - (-(if hard > r.rush { 7.0f32 } else { 2.2 }) * step).exp())
+    // The heart speeds up at once and calms down slowly.
+    let want = REEL_REST + REEL_RACE * hard
+    r.rate += (want - r.rate) * (1.0 - (-(if want > r.rate { 3.0f32 } else { 0.55 }) * step).exp())
+    let pace = 0.75 + r.rate / REEL_REST * 0.25
+    for i in 0..REEL_BEATS {
+        if r.beats[i].x < 2.0 { r.beats[i].x += step / REEL_CROSS * pace }
+    }
+    r.due -= step * r.rate / 60.0
+    if r.due <= 0.0 {
+        r.due += 1.0
+        r.beat(1.0)
+    }
+}
+
+/// Slopes that turn from the light darken a little.
+priv fn Reel.slope_shade(r: Reel, x: f32) -> f32 {
+    let (_, a) = r.push_at(x - 4.0)
+    let (_, b) = r.push_at(x + 4.0)
+    1.0 - ((b - a) / 8.0).max(-1.0).min(1.0) * 0.22
+}
+
+/// Draws one flat rectangle of a panel, bent where the row is pushed.
+priv fn Reel.bend(r: Reel, mut s: Sheets, image: u32, style: u32, x: f32, y: f32, h: f32, look: Paint) {
+    let wide = r.wide()
+    let n = REEL_STRIPS.to_f32()
+    let (y0, z0) = r.push_at(x)
+    let left = math.Vec3.new(x, y + y0, z0)
+    for i in 0..REEL_STRIPS {
+        let u1 = (i + 1).to_f32() / n
+        let (lift, near) = r.push_at(x + wide * u1)
+        let right = math.Vec3.new(x + wide * u1, y + lift, near)
+        s.add(image, style, Strip {
+            left, right, up: math.Vec3.new(0.0, h, 0.0), u0: i.to_f32() / n, u1,
+            shade0: r.slope_shade(x + wide * i.to_f32() / n), shade1: r.slope_shade(x + wide * u1),
+        }, look)
+        left = right
+    }
+}
+
+/// Draws the monitor: a soft glow, then the line. Both end where the host writes the beats a minute.
+priv fn Reel.draw_trace(r: Reel, mut s: Sheets, line: u32, halo: u32) {
+    let (w, h) = (r.stage.w.max(1.0), r.stage.h)
+    let size = (h * 0.13).min(90.0)
+    let level = -h * 0.5 + h * 0.115
+    let n = REEL_TRACE.to_f32()
+    let end = 1.0 - (REEL_RATE_ROOM / w).min(0.4)
+    let ink = r.stage.accent.mix(r.stage.light, 0.25)
+    // The glow follows a smoother line, so it has no kinks at the spike.
+    let last = math.Vec3.new(-w * 0.5, level, 0.0)
+    for i in 0..REEL_TRACE {
+        let x = (i + 1).to_f32() / n * end
+        let mean = (r.trace(x - 0.014) + r.trace(x - 0.007) + r.trace(x) + r.trace(x + 0.007) + r.trace(x + 0.014)) * 0.2
+        let next = math.Vec3.new((x - 0.5) * w, level + mean * size, 0.0)
+        let tall = 40.0 + mean.abs() * size * 1.5
+        let alpha = r.glow(x) * 0.42 * ramp(end, end - 0.05, x)
+        if alpha > 0.01 {
+            s.add(0, halo, Strip {
+                left: math.Vec3.new(last.x, last.y - tall * 0.5, 0.0), right: math.Vec3.new(next.x, next.y - tall * 0.5, 0.0),
+                up: math.Vec3.new(0.0, tall, 0.0),
+            }, Paint { tint: r.stage.accent, cover: 1.0, alpha })
+        }
+        last = next
+    }
+    last = math.Vec3.new(-w * 0.5, level + r.trace(0.0) * size, 0.0)
+    for i in 0..REEL_TRACE {
+        let x = (i + 1).to_f32() / n * end
+        let next = math.Vec3.new((x - 0.5) * w, level + r.trace(x) * size, 0.0)
+        let along = next.sub(last)
+        let k = 1.2 / along.length().max(0.001)
+        let side = math.Vec3.new(-along.y * k, along.x * k, 0.0)
+        s.add(0, line, Strip { left: last.sub(side), right: next.sub(side), up: side.scale(2.0) },
+            Paint { tint: ink, cover: 1.0, alpha: (0.22 + r.glow(x) * 0.78) * ramp(end, end - 0.05, x) })
+        last = next
+    }
+}
+
+pub fn Reel.frame(mut r: Reel, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    r.stage.w = css_w
+    r.stage.h = css_h
+    f.size(css_w, css_h, dpr * r.stage.pace.scale())
+    if !r.stage.uploaded { f.sheet_shaders() }
+    let wide = r.wide()
+    let split = if r.stage.calm { 0.0f32 } else { (r.drift * 0.004).max(-0.009).min(0.009) }
+    let s = Sheets.new()
+    let words = s.style(SheetStyle { split: split * 0.5 })
+    let photo = s.style(SheetStyle { split, zoom: 1.14, w: wide, h: wide * REEL_PICTURE, radius: 12.0, rim: 0.14 })
+    let line = s.style(SheetStyle {})
+    let halo = s.style(SheetStyle { soft: 1.6 })
+    r.draw_trace(mut s, line, halo)
+    let half = ((css_w * 0.5 + wide) / r.slot()).ceil().min(12.0).to_i32()
+    let mid = r.row.at.round().to_i32()
+    for card in mid - half..mid + half + 1 {
+        let x = (card.to_f32() - r.row.at) * r.slot()
+        // They come in from the left, one after another.
+        let late = 0.15 + ((x + css_w * 0.5) / css_w.max(1.0)).max(0.0).min(1.4) * 0.6
+        let shown = ramp(0.0, 1.0, (r.clock - late) / 1.0)
+        if shown <= 0.0 || x.abs() > css_w * 0.5 + wide { continue }
+        let low = r.middle() - wide * REEL_TALL * 0.5 - (1.0 - shown) * css_h * 0.3
+        let n = wrap_card(card, r.stage.cards)
+        r.bend(mut s, HOST_IMAGE + r.stage.cards + n, words, x - wide * 0.5, low, wide * REEL_TALL, Paint { alpha: shown })
+        let slide = (x / (css_w * 0.5).max(1.0)).max(-1.4).min(1.4) * (if r.stage.calm { 0.0f32 } else { 0.045 })
+        r.bend(mut s, HOST_IMAGE + n, photo, x - wide * 0.5, low + wide * REEL_FOOT, wide * REEL_PICTURE,
+            Paint { alpha: shown, shift: slide })
+    }
+    f.target(SCENE, FORMAT_HDR, TARGET_SMOOTH, 1, 0)
+    f.sheet_styles(s, css_w, css_h, Eye { far: (css_w * 1.1).max(900.0) })
+    f.instances(1, s.floats.clone())
+    f.pass(SCENE, r.stage.base.r, r.stage.base.g, r.stage.base.b, 1.0)
+    f.draw_sheets(s, 1)
+    f.lay(STYLE_UNIFORMS)
+    f.to_vec()
+}

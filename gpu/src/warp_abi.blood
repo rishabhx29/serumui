@@ -1,0 +1,127 @@
+/// WebAssembly exports for the warp carousel. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("warp_open")
+pub fn warp_open() -> u64 { std.hot.box_new<Warp>(Warp.new()) }
+
+@export("warp_close")
+pub fn warp_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Warp>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets the page colour, slot 0, from `0xRRGGBB`. The cards bring the other colours.
+@export("warp_tint")
+pub fn warp_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    if slot == 0 { w.base = tint_from_rgb(rgb) }
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+/// Says how many cards the host painted, 4 to 12. Fewer cannot fill the ring: repeat them.
+@export("warp_cards")
+pub fn warp_cards(h: u64, count: u32) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    if count >= 4 && count <= WARP_CARDS_MAX { w.cards = count }
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+/// Sets the colour card `index` glows in.
+@export("warp_glow")
+pub fn warp_glow(h: u64, index: u32, rgb: u32) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    if index < WARP_CARDS_MAX { w.glow[index.to_u64()] = tint_from_rgb(rgb) }
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+/// Turns autoplay on or off.
+@export("warp_auto")
+pub fn warp_auto(h: u64, on: u32) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    w.autoplay = on != 0
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+/// Swaps turning for cross-fading, for people who asked for less motion.
+@export("warp_calm")
+pub fn warp_calm(h: u64, on: u32) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    w.calm = on != 0
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+@export("warp_advance")
+pub fn warp_advance(h: u64, dt: f32, _x: f32, _y: f32, _inside: u32) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    w.advance(dt)
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("warp_busy")
+pub fn warp_busy(h: u64) -> u32 {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return 0u32 }
+    let busy = w.busy()
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// The card in front, or the one a turn is heading for.
+@export("warp_index")
+pub fn warp_index(h: u64) -> u32 {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return 0u32 }
+    let i = w.index()
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+    i
+}
+
+/// Turns by `count` cards. Negative goes back.
+@export("warp_step")
+pub fn warp_step(h: u64, count: f32) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    w.step(count)
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+/// A click at `x`, 0..1 across the canvas. Beside the front card it turns that way.
+@export("warp_pulse")
+pub fn warp_pulse(h: u64, x: f32, _y: f32) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    w.tap(x)
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+/// Says whether a hand holds the cards.
+@export("warp_hold")
+pub fn warp_hold(h: u64, held: u32) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    if held != 0 { w.grab() } else { w.release() }
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+/// Follows a hand that moved by CSS pixels in `dt` seconds.
+@export("warp_drag")
+pub fn warp_drag(h: u64, dx: f32, _dy: f32, dt: f32) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    w.drag(dx, dt)
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+/// Tells the carousel that the browser dropped its GPU objects, so the next frame sends the shader again.
+@export("warp_reset")
+pub fn warp_reset(h: u64) {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return }
+    w.uploaded = false
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("warp_frame")
+pub fn warp_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(w) = std.hot.try_box_take<Warp>(h) else { return 0u32 }
+    let bytes = w.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { w.uploaded = true }
+    let _ = std.hot.try_box_put<Warp>(h, move w)
+    n.to_u32()
+}

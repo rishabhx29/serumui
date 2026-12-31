@@ -1,0 +1,171 @@
+/// Blood glass: a glass pill with blood sloshing in it. A press makes it run over and drip.
+namespace serumui.gpu
+
+/// Drips alive at once.
+pub const DRIPS: u64 = 12
+/// Drips one press sets off.
+const DRIPS_A_PRESS: u32 = 6
+/// CSS pixels a second squared. Slower than water, because blood is thick.
+const PULL: f32 = 900.0
+/// Seconds a drop hangs before it lets go.
+const HANG: f32 = 0.55
+
+@derive(Copy)
+pub struct Drip {
+    pub x: f32,
+    /// Lowest point and the top of the thread behind it, in CSS pixels below the middle of the pill.
+    pub tip: f32,
+    pub tail: f32,
+    pub speed: f32,
+    pub size: f32,
+    /// Seconds since it began. Negative while it waits its turn.
+    pub age: f32,
+    /// How far it hangs down before it falls.
+    pub reach: f32,
+    pub live: bool,
+}
+
+pub struct Glass {
+    pub field: Field,
+    /// Pill in CSS pixels: middle from the top left, and half of its size.
+    pub x: f32,
+    pub y: f32,
+    pub half_w: f32,
+    pub half_h: f32,
+    /// Share of the pill that is full, and the share it goes back to.
+    pub fill: f32,
+    pub rest: f32,
+    /// Slope of the surface and how high it chops.
+    pub tilt: Follow,
+    pub lean: f32,
+    pub chop: f32,
+    /// Swell of the wet lower edge.
+    pub seam: f32,
+    pub drips: [Drip; 12],
+    pub spilled: u32,
+    pub calm: bool,
+    pub uploaded: bool,
+    /// Height of the canvas in the last frame. Drips below it are gone.
+    priv floor: f32,
+    priv pace: Pace,
+}
+
+pub fn Glass.new() -> Glass {
+    let none = Drip { x: 0.0, tip: 0.0, tail: 0.0, speed: 0.0, size: 0.0, age: 0.0, reach: 0.0, live: false }
+    Glass {
+        field: Field.new(2.0), x: 160.0, y: 60.0, half_w: 110.0, half_h: 32.0, fill: 0.64, rest: 0.64,
+        tilt: Follow { x: 0.0, v: 0.0 }, lean: 0.0, chop: 0.0, seam: 0.0, drips: [none; 12], spilled: 0,
+        calm: false, uploaded: false, floor: 400.0, pace: Pace {},
+    }
+}
+
+/// An uneven but repeatable number in 0..1.
+priv fn chance(n: u32, salt: f32) -> f32 {
+    let v = n.to_f32() * 0.754877 + salt
+    v - v.floor()
+}
+
+/// The lower edge of the pill at `x` from its middle.
+priv fn Glass.brim(g: Glass, x: f32) -> f32 {
+    let r = g.half_h.min(g.half_w)
+    let over = (x.abs() - (g.half_w - r)).max(0.0).min(r)
+    g.half_h - r + (r * r - over * over).max(0.0).sqrt()
+}
+
+pub fn Glass.advance(mut g: Glass, dt: f32, p: Pointer) {
+    g.pace.tick(dt)
+    let step = clamp_step(dt)
+    g.field.advance(step, p)
+    // An underdamped spring, taken in small steps so a slow frame cannot blow it up.
+    for _ in 0..4 {
+        let h = step / 4.0
+        g.tilt.v += ((g.lean - g.tilt.x) * 90.0 - g.tilt.v * 3.2) * h
+        g.tilt.x += g.tilt.v * h
+    }
+    g.lean = ease_to(g.lean, 0.0, 5.0, step)
+    g.chop = ease_to(g.chop, 0.0, 1.1, step)
+    g.fill = ease_to(g.fill, g.rest, 0.7, step)
+    let hanging = false
+    for i in 0..DRIPS {
+        let d = g.drips[i]
+        if !d.live { continue }
+        d.age += step
+        if d.age > 0.0 {
+            let brim = g.brim(d.x)
+            if d.age < HANG {
+                // Swells out of the edge, fast at first.
+                let k = d.age / HANG
+                d.tip = brim + d.reach * (1.0 - (1.0 - k) * (1.0 - k)) - d.size * 0.6 * (1.0 - k)
+                // A big drop starts so far inside the edge that its thread would begin below it.
+                d.tail = (brim - 2.0).min(d.tip)
+                hanging = true
+            } else {
+                d.speed += PULL * step
+                d.tip += d.speed * step
+                // The thread holds on to the glass for a moment, then snaps after the drop.
+                let loose = ((d.age - HANG - 0.28) / 0.5).max(0.0).min(1.0)
+                let behind = d.tip - (18.0 + d.size * 3.0)
+                d.tail = d.tail + (behind - d.tail).max(0.0) * loose
+            }
+            if d.tail > g.floor { d.live = false }
+        }
+        g.drips[i] = d
+    }
+    g.seam = ease_to(g.seam, if hanging { 1.0f32 } else { 0.0f32 }, if hanging { 9.0f32 } else { 1.6f32 }, step)
+}
+
+/// Spills over at `x`, in CSS pixels from the middle of the pill.
+pub fn Glass.spill(mut g: Glass, x: f32) {
+    g.chop = 1.0
+    g.lean = (x / g.half_w.max(1.0)).max(-1.0).min(1.0) * 0.5
+    if g.calm { return }
+    g.fill = (g.fill - 0.12).max(0.3)
+    let span = (g.half_w - g.half_h * 0.35).max(1.0)
+    for n in 0..DRIPS_A_PRESS {
+        let id = g.spilled
+        g.spilled += 1
+        let slot: u64 = 0
+        let best: f32 = -1.0
+        for i in 0..DRIPS {
+            let score = if g.drips[i].live { g.drips[i].tip } else { 100000.0f32 }
+            if score > best {
+                best = score
+                slot = i
+            }
+        }
+        // The first leaves from under the finger, the others along the edge.
+        let at = if n == 0 { x } else { (chance(id, 0.21) * 2.0 - 1.0) * span }
+        let big = if n == 0 { 1.0f32 } else { 0.45 + 0.5 * chance(id, 0.67) }
+        let size = (g.half_h * 0.2).max(4.0).min(11.0) * big
+        g.drips[slot] = Drip {
+            x: at.max(-span).min(span), tip: 0.0, tail: 0.0, speed: 20.0 + 50.0 * chance(id, 0.4), size,
+            age: -(n.to_f32() * 0.1 + 0.35 * chance(id, 0.9) * n.to_f32().min(1.0)), reach: size * (1.8 + 2.4 * chance(id, 0.13)), live: true,
+        }
+    }
+}
+
+pub fn Glass.frame(mut g: Glass, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    g.floor = css_h - g.y + 20.0
+    let f = Frame.new()
+    let scale = dpr * g.pace.scale()
+    f.size(css_w, css_h, scale)
+    if !g.uploaded {
+        f.cover_pipeline(1, 0, "${GLASS_GLSL}${NOISE_GLSL}${GLASS_MAIN_GLSL}", "${GLASS_WGSL}${NOISE_WGSL}${GLASS_MAIN_WGSL}")
+    }
+    let u: Vec<f32> = []
+    push4(mut u, css_w, css_h, scale, wrap_time(g.field.time))
+    push4(mut u, g.x, g.y, g.half_w, g.half_h)
+    push4(mut u, g.fill, g.tilt.x, g.chop, 1.2 * g.seam)
+    push4(mut u, g.field.x * css_w - g.x, (1.0 - g.field.y) * css_h - g.y, g.field.hover, 0.0)
+    push_tint(mut u, g.field.accent)
+    push_tint(mut u, g.field.light)
+    for i in 0..DRIPS {
+        let d = g.drips[i]
+        let shown = d.live && d.age > 0.0
+        push4(mut u, d.x, d.tip, if shown { d.size * (d.age * 6.0).min(1.0) } else { 0.0 }, d.tail)
+    }
+    f.uniforms(1, u)
+    f.pass(CANVAS, 0.0, 0.0, 0.0, 0.0)
+    f.cover(1, 1, NO_TEXTURES)
+    f.to_vec()
+}

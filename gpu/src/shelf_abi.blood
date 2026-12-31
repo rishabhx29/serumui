@@ -1,0 +1,143 @@
+/// WebAssembly exports for the blood library. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("shelf_open")
+pub fn shelf_open() -> u64 { std.hot.box_new<Shelf>(Shelf.new()) }
+
+@export("shelf_close")
+pub fn shelf_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Shelf>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("shelf_tint")
+pub fn shelf_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// Says how many there are, 1 to 16.
+@export("shelf_cards")
+pub fn shelf_cards(h: u64, count: u32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.stage.set_cards(count)
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// Less motion, for people who asked for it.
+@export("shelf_calm")
+pub fn shelf_calm(h: u64, on: u32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+@export("shelf_advance")
+pub fn shelf_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// Sets a book's cloth from `0xRRGGBB` and its thickness over its height.
+@export("shelf_book")
+pub fn shelf_book(h: u64, i: u32, rgb: u32, thick: f32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.bind(i, rgb, thick)
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// Moves by `count`. Negative goes back.
+@export("shelf_step")
+pub fn shelf_step(h: u64, count: f32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.step(count)
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// Takes a book out.
+@export("shelf_select")
+pub fn shelf_select(h: u64, i: u32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.take(i)
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// A click, 0..1 across and up the canvas.
+@export("shelf_pulse")
+pub fn shelf_pulse(h: u64, px: f32, py: f32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.tap(px, py)
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// Takes out the book that was last out, or puts it back.
+@export("shelf_focus")
+pub fn shelf_focus(h: u64, on: u32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    if on != 0 { s.take(s.at) } else { s.put_back() }
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// Says whether a hand holds it.
+@export("shelf_hold")
+pub fn shelf_hold(h: u64, held: u32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    if held != 0 { s.grab() } else { s.release() }
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// Follows a hand that moved by CSS pixels in `dt` seconds.
+@export("shelf_drag")
+pub fn shelf_drag(h: u64, dx: f32, _dy: f32, dt: f32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.drag(dx, dt)
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// A turn of the wheel, in CSS pixels.
+@export("shelf_nudge")
+pub fn shelf_nudge(h: u64, pixels: f32) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.nudge(pixels)
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("shelf_reset")
+pub fn shelf_reset(h: u64) {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return }
+    s.stage.uploaded = false
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("shelf_busy")
+pub fn shelf_busy(h: u64) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return 0u32 }
+    let busy = s.busy()
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// The book in the low byte, 256 while it is out, 512 while the pointer is over one, 1024 once its page is written.
+@export("shelf_index")
+pub fn shelf_index(h: u64) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return 0u32 }
+    let state = s.state()
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+    state
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("shelf_frame")
+pub fn shelf_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Shelf>(h) else { return 0u32 }
+    let bytes = s.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { s.stage.uploaded = true }
+    let _ = std.hot.try_box_put<Shelf>(h, move s)
+    n.to_u32()
+}

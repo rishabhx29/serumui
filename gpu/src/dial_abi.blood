@@ -1,0 +1,119 @@
+/// WebAssembly exports for the moon dial. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("dial_open")
+pub fn dial_open() -> u64 { std.hot.box_new<Dial>(Dial.new()) }
+
+@export("dial_close")
+pub fn dial_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Dial>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("dial_tint")
+pub fn dial_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return }
+    d.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+}
+
+/// Says how many there are, 1 to 16.
+@export("dial_cards")
+pub fn dial_cards(h: u64, count: u32) {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return }
+    d.stage.set_cards(count)
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+}
+
+/// Less motion, for people who asked for it.
+@export("dial_calm")
+pub fn dial_calm(h: u64, on: u32) {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return }
+    d.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+}
+
+@export("dial_advance")
+pub fn dial_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return }
+    d.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+}
+
+/// Moves by `count`. Negative goes back.
+@export("dial_step")
+pub fn dial_step(h: u64, count: f32) {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return }
+    d.row.step(count)
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+}
+
+/// A click, 0..1 across and up the canvas.
+@export("dial_pulse")
+pub fn dial_pulse(h: u64, x: f32, y: f32) {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return }
+    d.tap(x, y)
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+}
+
+/// Says whether a hand holds it.
+@export("dial_hold")
+pub fn dial_hold(h: u64, held: u32) {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return }
+    if held != 0 { d.row.grab() } else { d.row.release() }
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+}
+
+/// Follows a hand that moved by CSS pixels in `dt` seconds.
+@export("dial_drag")
+pub fn dial_drag(h: u64, dx: f32, dy: f32, dt: f32) {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return }
+    d.drag(dx, dy, dt)
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+}
+
+/// A turn of the wheel, in CSS pixels.
+@export("dial_nudge")
+pub fn dial_nudge(h: u64, pixels: f32) {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return }
+    d.nudge(pixels)
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("dial_reset")
+pub fn dial_reset(h: u64) {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return }
+    d.stage.uploaded = false
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("dial_busy")
+pub fn dial_busy(h: u64) -> u32 {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return 0u32 }
+    let busy = d.busy()
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// The picture in front in the low byte, 512 while the pointer is over a picture or the moon.
+@export("dial_index")
+pub fn dial_index(h: u64) -> u32 {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return 0u32 }
+    let state = d.state()
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+    state
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("dial_frame")
+pub fn dial_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(d) = std.hot.try_box_take<Dial>(h) else { return 0u32 }
+    let bytes = d.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { d.stage.uploaded = true }
+    let _ = std.hot.try_box_put<Dial>(h, move d)
+    n.to_u32()
+}

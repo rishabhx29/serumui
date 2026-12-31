@@ -1,0 +1,286 @@
+/// Sheets: pictures and plain colour as flat strips in space. A bent page is a few strips side by side.
+/// Positions are CSS pixels from the middle of the stage, y up, z towards the viewer.
+namespace serumui.gpu
+
+pub const PIPE_SHEET: u32 = 30
+const PIPE_LAY: u32 = 31
+const MESH_PANE: u32 = 30
+/// Uniform blocks for styles start here.
+const STYLE_UNIFORMS: u32 = 40
+
+/// Where the stage is seen from. Things at `z` 0 keep their size, whatever the distance.
+@derive(Copy)
+pub struct Eye { pub x: f32 = 0.0, pub y: f32 = 0.0, pub far: f32 }
+
+/// What all strips of one kind share.
+@derive(Copy)
+pub struct SheetStyle {
+    /// How far red and blue drift apart, as a share of the picture.
+    pub split: f32 = 0.0,
+    /// Above 1 shows less than the whole picture, so it has room to slide.
+    pub zoom: f32 = 1.0,
+    /// Above 0 fades the long edges, for a glow.
+    pub soft: f32 = 0.0,
+    /// Above 0 the sheet appears line by line, as if written.
+    pub lines: f32 = 0.0,
+    /// Size of the whole sheet and its corner radius. Without a radius the size does not matter.
+    pub w: f32 = 1.0,
+    pub h: f32 = 1.0,
+    pub radius: f32 = 0.0,
+    /// Strips of this kind run up the sheet and `up` runs across it, for sheets that bend over their height.
+    pub turned: bool = false,
+    /// A hairline of light along the edge, 0 to 1, so a dark picture stands off a dark page. Needs a radius.
+    pub rim: f32 = 0.0,
+}
+
+/// How one strip looks.
+@derive(Copy)
+pub struct Paint {
+    pub tint: Tint = Tint { r: 0.0, g: 0.0, b: 0.0 },
+    /// 0 is the picture, 1 is the plain tint.
+    pub cover: f32 = 0.0,
+    pub alpha: f32 = 1.0,
+    /// Slides the picture sideways, as a share of its width.
+    pub shift: f32 = 0.0,
+    /// How much is written, 0 to 1, when the style has lines.
+    pub written: f32 = 1.0,
+}
+
+/// A strip from `left` to `right` along the bottom edge, rising by `up`. It shows `u0` to `u1` of the picture.
+@derive(Copy)
+pub struct Strip {
+    pub left: math.Vec3,
+    pub right: math.Vec3,
+    pub up: math.Vec3,
+    pub u0: f32 = 0.0,
+    pub u1: f32 = 1.0,
+    pub shade0: f32 = 1.0,
+    pub shade1: f32 = 1.0,
+}
+
+@derive(Copy)
+priv struct Run { image: u32, style: u32, first: u32, count: u32 }
+
+pub struct Sheets { priv floats: Vec<f32>, priv runs: Vec<Run>, priv styles: Vec<SheetStyle> }
+
+pub fn Sheets.new() -> Sheets { Sheets { floats: [], runs: [], styles: [] } }
+
+/// Adds a style and returns its number.
+pub fn Sheets.style(mut s: Sheets, style: SheetStyle) -> u32 {
+    s.styles.push(style)
+    s.styles.len().to_u32() - 1
+}
+
+pub fn Sheets.len(s: Sheets) -> u32 { (s.floats.len() / 20).to_u32() }
+
+/// Draws after everything added before. `image` is a texture, or 0 for plain colour.
+pub fn Sheets.add(mut s: Sheets, image: u32, style: u32, strip: Strip, paint: Paint) {
+    let n = s.len()
+    let last = s.runs.len()
+    if last > 0 && s.runs[last - 1].image == image && s.runs[last - 1].style == style {
+        s.runs[last - 1].count += 1
+    } else {
+        s.runs.push(Run { image, style, first: n, count: 1 })
+    }
+    let along = strip.right.sub(strip.left)
+    push4(mut s.floats, along.x, strip.up.x, strip.shade0, strip.left.x)
+    push4(mut s.floats, along.y, strip.up.y, strip.shade1, strip.left.y)
+    push4(mut s.floats, along.z, strip.up.z, paint.alpha, strip.left.z)
+    push4(mut s.floats, paint.tint.r, paint.tint.g, paint.tint.b, paint.cover)
+    push4(mut s.floats, strip.u0, strip.u1, paint.shift, paint.written)
+}
+
+/// The same sheets upside down under the level `y`, as a mirror lying there shows them.
+pub fn Sheets.mirrored(s: Sheets, y: f32) -> Vec<f32> {
+    let out: Vec<f32> = []
+    for i in 0..s.floats.len() {
+        let v = s.floats[i]
+        out.push(match i % 20 {
+            4u64 | 5u64 => -v
+            7u64 => y * 2.0 - v
+            _ => v
+        })
+    }
+    out
+}
+
+/// Sends the sheet shaders and the pane they are drawn with. Once.
+pub fn Frame.sheet_shaders(mut f: Frame) {
+    f.pipeline(PIPE_SHEET, PIPE_MESH | PIPE_BLEND, Shader {
+        glsl_vert: "#version 300 es\n${SHEET_GLSL_BLOCK}${SHEET_GLSL_VERT}",
+        glsl_frag: "${GLSL_HEAD}${SHEET_GLSL_BLOCK}${SHEET_GLSL_FRAG}", wgsl: "${WGSL_HEAD}${SHEET_WGSL}",
+    })
+    f.cover_pipeline(PIPE_LAY, 0, LAY_GLSL, LAY_WGSL)
+    // Two triangles over the unit square, facing the viewer.
+    let pane = Mesh { vertices: [
+        0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+        1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+        0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+        1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+    ], indices: [0, 1, 2, 2, 1, 3] }
+    f.mesh(MESH_PANE, pane)
+}
+
+/// Sends the styles for a stage of `w` by `h` CSS pixels.
+pub fn Frame.sheet_styles(mut f: Frame, s: Sheets, w: f32, h: f32, eye: Eye) {
+    for i in 0..s.styles.len() {
+        let k = s.styles[i]
+        f.uniforms(STYLE_UNIFORMS + i.to_u32(), [w, h, k.rim, 0.0, eye.x, eye.y, eye.far, 0.0,
+            k.split, k.zoom, k.soft, k.lines, k.w, k.h, k.radius, if k.turned { 1.0 } else { 0.0 }])
+    }
+}
+
+/// Draws the sheets from instance buffer `buffer` into the current pass.
+pub fn Frame.draw_sheets(mut f: Frame, s: Sheets, buffer: u32) {
+    for i in 0..s.runs.len() {
+        let r = s.runs[i]
+        f.draw(PIPE_SHEET, STYLE_UNIFORMS + r.style, Batch { mesh: MESH_PANE, first: r.first, count: r.count },
+            buffer, [r.image, 0, 0, 0])
+    }
+}
+
+/// Lays target `SCENE` on the canvas. Any uniform block will do.
+pub fn Frame.lay(mut f: Frame, uniforms: u32) {
+    f.pass(CANVAS, 0.0, 0.0, 0.0, 1.0)
+    f.cover(PIPE_LAY, uniforms, [SCENE, 0, 0, 0])
+}
+
+/// A soft step from 0 to 1 as `x` goes from `a` to `b`.
+pub fn ramp(a: f32, b: f32, x: f32) -> f32 {
+    let t = ((x - a) / (b - a)).max(0.0).min(1.0)
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// A bump of width `w` round `at`.
+pub fn hill(x: f32, at: f32, w: f32) -> f32 {
+    let d = (x - at) / w
+    (-(d * d)).exp()
+}
+
+/// Wraps card `i` into 0 to `n - 1`.
+pub fn wrap_card(i: i32, n: u32) -> u32 {
+    let m = n.to_i32()
+    (((i % m) + m) % m).to_u32()
+}
+
+/// What every stage of sheets has: its size, colours, pictures and pointer.
+pub struct Stage {
+    pub w: f32,
+    pub h: f32,
+    pub base: Tint,
+    pub accent: Tint,
+    pub light: Tint,
+    pub cards: u32,
+    pub calm: bool,
+    pub uploaded: bool,
+    pub pace: Pace,
+    pub pointer: Pointer,
+}
+
+pub const STAGE_CARDS_MAX: u32 = 16
+
+pub fn Stage.new() -> Stage {
+    Stage {
+        w: 0.0, h: 0.0, base: tint_from_rgb(0x060607), accent: tint_from_rgb(0xe02424), light: tint_from_rgb(0xf3f1ed),
+        cards: 8, calm: false, uploaded: false, pace: Pace {}, pointer: Pointer { x: 0.5, y: 0.5, inside: false },
+    }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+pub fn Stage.tint(mut s: Stage, slot: u32, rgb: u32) {
+    let t = tint_from_rgb(rgb)
+    match slot {
+        0u32 => { s.base = t }
+        1u32 => { s.accent = t }
+        2u32 => { s.light = t }
+        _ => {}
+    }
+}
+
+pub fn Stage.set_cards(mut s: Stage, count: u32) {
+    if count >= 1 && count <= STAGE_CARDS_MAX { s.cards = count }
+}
+
+/// A point given as 0..1 across and up the stage, in CSS pixels from its middle.
+pub fn Stage.spot(s: Stage, x: f32, y: f32) -> (f32, f32) { ((x - 0.5) * s.w, (y - 0.5) * s.h) }
+
+/// Where a point in space is seen, in CSS pixels from the middle of the stage.
+pub fn Eye.sees(e: Eye, p: math.Vec3) -> (f32, f32) {
+    let w = ((e.far - p.z) / e.far).max(0.02)
+    (e.x + (p.x - e.x) / w, e.y + (p.y - e.y) / w)
+}
+
+/// A place in a row of cards that a hand, a wheel or a key moves. It coasts, then settles on a whole card.
+@derive(Copy)
+pub struct Glide {
+    /// Where it is and where it is heading, counted in cards without wrapping.
+    pub at: f32,
+    pub to: f32,
+    pub held: bool,
+    pub settled: bool,
+    /// Stays wherever it comes to rest.
+    pub free: bool,
+    /// Cards a second.
+    pub speed: f32,
+    priv quiet: f32,
+}
+
+pub fn Glide.new() -> Glide {
+    Glide { at: 0.0, to: 0.0, held: false, settled: true, free: false, speed: 0.0, quiet: 0.0 }
+}
+
+pub fn Glide.head_for(mut g: Glide, place: f32) {
+    g.to = place
+    g.speed = 0.0
+    g.settled = true
+}
+
+/// Moves by whole cards. Negative goes back.
+pub fn Glide.step(mut g: Glide, count: f32) {
+    if std.f32.is_finite(count) { g.head_for(g.to.round() + count.round()) }
+}
+
+pub fn Glide.grab(mut g: Glide) {
+    g.held = true
+    g.settled = false
+    g.speed = 0.0
+    g.quiet = 0.0
+}
+
+/// Follows a hand that moved by `moved` cards in `dt` seconds.
+pub fn Glide.drag(mut g: Glide, moved: f32, dt: f32) {
+    if !g.held || !std.f32.is_finite(moved) { return }
+    g.to += moved
+    g.speed += (moved / dt.max(0.004) - g.speed) * 0.4
+    g.quiet = 0.0
+}
+
+/// Lets go. A hand that had already stopped does not throw.
+pub fn Glide.release(mut g: Glide) {
+    if !g.held { return }
+    g.held = false
+    g.speed = if g.quiet > 0.09 { 0.0 } else { g.speed.max(-6.0).min(6.0) }
+    g.quiet = 0.0
+}
+
+/// A turn of the wheel, in cards.
+pub fn Glide.nudge(mut g: Glide, moved: f32) {
+    if !std.f32.is_finite(moved) { return }
+    g.to += moved
+    g.settled = false
+    g.quiet = 0.0
+}
+
+/// Moves on by `step` seconds. A higher `rate` follows the target more closely.
+pub fn Glide.advance(mut g: Glide, step: f32, rate: f32) {
+    g.quiet += step
+    if !g.held && !g.settled {
+        g.to += g.speed * step
+        g.speed *= (-3.0 * step).exp()
+        if g.quiet > 0.14 && g.speed.abs() < 0.9 { g.head_for(if g.free { g.to + g.speed * 0.3 } else { (g.to + g.speed * 0.3).round() }) }
+    }
+    g.at = g.to + (g.at - g.to) * (-rate * step).exp()
+    if g.settled && (g.at - g.to).abs() < 0.0006 { g.at = g.to }
+}
+
+pub fn Glide.busy(g: Glide) -> bool { g.held || !g.settled || g.at != g.to }

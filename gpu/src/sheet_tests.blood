@@ -1,0 +1,241 @@
+/// Tests for the sheets and for what is built from them: the reel, the deck, the helix and the library.
+namespace serumui.gpu
+
+const FRAME_STEP: f32 = 1.0 / 60.0
+
+test "neighbouring strips of one picture and style draw together" {
+    let s = Sheets.new()
+    let a = s.style(SheetStyle {})
+    let b = s.style(SheetStyle { soft: 1.0 })
+    let strip = upright(0.0, 0.0, 1.0, 0.0, 0.0, 1.0)
+    s.add(1, a, strip, Paint {})
+    s.add(1, a, strip, Paint {})
+    s.add(1, b, strip, Paint {})
+    s.add(2, b, strip, Paint {})
+    assert s.len() == 4 && s.runs.len() == 3 && s.runs[0].count == 2 && s.runs[2].first == 3
+}
+
+test "a mirror turns sheets over at its level" {
+    let s = Sheets.new()
+    let a = s.style(SheetStyle {})
+    s.add(1, a, upright(0.0, 0.0, 1.0, 0.0, 5.0, 2.0), Paint {})
+    let m = s.mirrored(3.0)
+    assert m[7] == 1.0 && m[5] == -2.0 && m[3] == s.floats[3]
+}
+
+test "a point on the stage itself is seen where it is" {
+    let e = Eye { x: 10.0, y: -20.0, far: 500.0 }
+    let (x, y) = e.sees(math.Vec3.new(33.0, 44.0, 0.0))
+    assert (x - 33.0).abs() < 0.001 && (y - 44.0).abs() < 0.001
+    let (near, _) = e.sees(math.Vec3.new(33.0, 44.0, 250.0))
+    assert (near - 56.0).abs() < 0.001
+}
+
+test "a thrown row settles on a whole card, a free one where it stops" {
+    for free in [false, true] {
+        let g = Glide.new()
+        g.free = free
+        g.grab()
+        for _ in 0..10u32 {
+            g.drag(0.07, FRAME_STEP)
+            g.advance(FRAME_STEP, 6.0)
+        }
+        g.release()
+        for _ in 0..600u32 { g.advance(FRAME_STEP, 6.0) }
+        assert !g.busy() && g.at > 0.9
+        assert (g.at == g.at.round()) == !free
+    }
+}
+
+test "numbers that are not numbers move nothing" {
+    let g = Glide.new()
+    let nan: f32 = 0.0 / 0.0
+    g.step(nan)
+    g.nudge(nan)
+    g.grab()
+    g.drag(nan, 0.1)
+    assert g.to == 0.0
+}
+
+priv fn ready_reel() -> Reel {
+    let r = Reel.new()
+    let _ = r.frame(1200.0, 700.0, 1.0)
+    for _ in 0..180u32 { r.advance(FRAME_STEP, AWAY) }
+    r
+}
+
+test "the heart beats by itself and races when the row is thrown" {
+    let r = ready_reel()
+    let alive = false
+    for i in 0..6u64 { if r.beats[i].x < 1.2 { alive = true } }
+    assert alive && (r.rate - REEL_REST).abs() < 1.0
+    r.row.step(6.0)
+    let top: f32 = 0.0
+    for _ in 0..60u32 {
+        r.advance(FRAME_STEP, AWAY)
+        top = top.max(r.rate)
+    }
+    assert top > REEL_REST + 30.0 && r.state() / 65536 == r.rate.round().to_u32()
+    for _ in 0..900u32 { r.advance(FRAME_STEP, AWAY) }
+    assert r.index() == 6 && (r.rate - REEL_REST).abs() < 2.0
+}
+
+test "a click on a side picture brings it to the front of the reel" {
+    let r = ready_reel()
+    let x = 0.5 + r.slot() / 1200.0
+    assert r.under(x, 0.6) is .Some(_) && r.under(x, 0.02) is .None
+    r.tap(x, 0.6)
+    for _ in 0..400u32 { r.advance(FRAME_STEP, AWAY) }
+    assert r.index() == 1
+}
+
+test "a calm reel has no heartbeat and stops drawing" {
+    let r = Reel.new()
+    r.set_calm(true)
+    let _ = r.frame(1200.0, 700.0, 1.0)
+    for _ in 0..120u32 { r.advance(FRAME_STEP, AWAY) }
+    r.beat(1.0)
+    assert !r.busy() && r.trace(0.5).abs() < 0.0001
+}
+
+test "the monitor line is tallest at the beat" {
+    assert heart(0.0) > 0.9 && heart(4.0).abs() < 0.001 && heart(-0.25) < 0.0
+}
+
+test "a falling page keeps its length, stays above the pool and ends flat" {
+    let tall: f32 = 300.0
+    for step in 0..21u32 {
+        let c = deck_curve(step.to_f32() / 20.0, tall)
+        let long: f32 = 0.0
+        for i in 1..c.len() {
+            let (y0, z0, _) = c[i - 1]
+            let (y1, z1, _) = c[i]
+            assert y1 >= 0.0
+            long += ((y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)).sqrt()
+        }
+        assert (long - tall).abs() < 2.0
+    }
+    let (up, _, _) = deck_curve(0.0, tall)[14]
+    let (flat, out, _) = deck_curve(1.0, tall)[14]
+    assert (up - tall).abs() < 0.1 && flat < 0.5 && (out - tall).abs() < 0.5
+}
+
+test "a page that lands rings the pool, and the pool comes to rest" {
+    let d = Deck.new()
+    let _ = d.frame(1200.0, 700.0, 1.0)
+    assert !d.busy()
+    d.tap(0.5, 0.6)
+    for _ in 0..100u32 { d.advance(FRAME_STEP, AWAY) }
+    assert d.index() == 1 && d.rings[0].force > 0.4 && d.busy()
+    for _ in 0..300u32 { d.advance(FRAME_STEP, AWAY) }
+    assert !d.busy()
+    d.row.step(-2.0)
+    for _ in 0..300u32 { d.advance(FRAME_STEP, AWAY) }
+    assert d.index() == 7
+}
+
+test "a click on the pool touches the blood and keeps the page" {
+    let d = Deck.new()
+    let _ = d.frame(1200.0, 700.0, 1.0)
+    d.tap(0.5, 0.08)
+    assert d.row.to == 0.0 && d.rings[0].force > 0.0 && d.rings[0].x.abs() < 0.01
+}
+
+priv fn ready_helix() -> Helix {
+    let x = Helix.new()
+    let _ = x.frame(1200.0, 800.0, 1.0)
+    for _ in 0..150u32 { x.advance(FRAME_STEP, AWAY) }
+    x
+}
+
+test "a click brings a helix picture out and another puts it back" {
+    let x = ready_helix()
+    let .Some(b) = x.under(0.5, 0.5) else { assert false; return }
+    x.tap(0.5, 0.5)
+    assert x.open && x.state() == x.picture(b) + HELIX_OPEN
+    for _ in 0..120u32 { x.advance(FRAME_STEP, AWAY) }
+    assert x.out == 1.0
+    x.tap(0.5, 0.5)
+    for _ in 0..120u32 { x.advance(FRAME_STEP, AWAY) }
+    assert !x.open && x.out == 0.0
+}
+
+test "the strands face each other and carry different pictures" {
+    let x = ready_helix()
+    let (a, b) = (x.point(1.0, 0, 0.0, 0.0), x.point(1.0, 1, 0.0, 0.0))
+    assert (a.x + b.x).abs() < 0.1 && (a.z + b.z).abs() < 0.1 && a.y == b.y
+    assert x.picture(Base { place: 2, strand: 0 }) != x.picture(Base { place: 2, strand: 1 })
+}
+
+test "a picture from the far strand comes out facing the viewer" {
+    let x = ready_helix()
+    x.choose(Base { place: 3, strand: 1 })
+    for _ in 0..200u32 { x.advance(FRAME_STEP, AWAY) }
+    assert x.angle(3.0, 1).cos() > 0.99
+}
+
+test "helix parts are drawn from far to near" {
+    let all = ready_helix().parts()
+    for i in 1..all.len() { assert all[i - 1].z <= all[i].z }
+}
+
+priv fn ready_shelf() -> Shelf {
+    let s = Shelf.new()
+    let _ = s.frame(1200.0, 700.0, 1.0)
+    s
+}
+
+test "a book comes out, opens and gets written, then goes back" {
+    let s = ready_shelf()
+    assert !s.busy()
+    s.take(3)
+    for _ in 0..30u32 { s.advance(FRAME_STEP, AWAY) }
+    assert s.books[3].pull > 0.3 && s.books[3].leaf == 0.0
+    for _ in 0..400u32 { s.advance(FRAME_STEP, AWAY) }
+    assert s.state() == 3 + SHELF_OPEN + SHELF_WRITTEN && !s.busy()
+    s.step(1.0)
+    for _ in 0..200u32 { s.advance(FRAME_STEP, AWAY) }
+    assert s.at == 4 && s.books[3].pull == 0.0 && s.books[4].leaf == 1.0
+    s.put_back()
+    for _ in 0..200u32 { s.advance(FRAME_STEP, AWAY) }
+    assert s.state() == 4 && !s.busy()
+}
+
+test "the fold of an open book stands in the middle of the stage" {
+    let s = ready_shelf()
+    s.take(0)
+    for _ in 0..400u32 { s.advance(FRAME_STEP, AWAY) }
+    let slots = s.slots()
+    assert (s.origin(slots) + slots[0]).abs() < 0.01
+    assert s.under(0.4, 0.5) == .Some(0u32) && s.under(0.6, 0.5) == .Some(0u32)
+}
+
+test "a click finds the book under it and one beside the shelf puts the book back" {
+    let s = ready_shelf()
+    let slots = s.slots()
+    let x = (s.origin(slots) + slots[5] + 4.0) / 1200.0 + 0.5
+    s.tap(x, 0.5)
+    assert s.open && s.at == 5
+    s.tap(0.5, 0.99)
+    assert !s.open
+}
+
+test "calm mode shows the end at once" {
+    let s = ready_shelf()
+    s.set_calm(true)
+    s.take(2)
+    assert s.books[2].ink == 1.0 && !s.busy()
+    let x = Helix.new()
+    x.set_calm(true)
+    x.focus()
+    assert x.out == 1.0
+}
+
+test "sheet handles that are gone are harmless" {
+    let out: [u8; 4] = [0; 4]
+    let (r, d, x, s) = (reel_open(), deck_open(), helix_open(), shelf_open())
+    assert reel_close(r) == 1 && deck_close(d) == 1 && helix_close(x) == 1 && shelf_close(s) == 1
+    assert reel_close(r) == 0 && deck_close(d) == 0 && helix_close(x) == 0 && shelf_close(s) == 0
+    assert reel_frame(r, 9.0, 9.0, 1.0, mut out) == 0 && deck_frame(d, 9.0, 9.0, 1.0, mut out) == 0
+    assert helix_frame(x, 9.0, 9.0, 1.0, mut out) == 0 && shelf_frame(s, 9.0, 9.0, 1.0, mut out) == 0
+}

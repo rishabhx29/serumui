@@ -1,0 +1,244 @@
+/// Drip plan: a list of tasks fed by a drip. Blood runs down a tube beside it as tasks get done,
+/// and every task has a small vessel that fills, sloshes while it is worked on, and clots when it is stuck.
+namespace serumui.gpu
+
+pub const DRIP_MOST: u64 = 32
+
+@derive(Copy)
+pub enum Progress { Waiting, Working, Done, Stuck }
+
+pub fn Progress.number(p: Progress) -> u32 {
+    match p {
+        .Waiting => 0
+        .Working => 1
+        .Done => 2
+        .Stuck => 3
+    }
+}
+
+priv fn progress_from(n: u32) -> Progress {
+    match n {
+        1u32 => .Working
+        2u32 => .Done
+        3u32 => .Stuck
+        _ => .Waiting
+    }
+}
+
+@derive(Copy)
+pub struct Task {
+    /// The task this one is part of, or -1.
+    pub parent: i32,
+    /// Its own progress. A task with parts takes its progress from them.
+    priv own: Progress,
+    /// Tasks that must be done first, as bits.
+    pub needs: u32,
+    /// Middle of its vessel in CSS pixels from the top left corner, and whether it can be seen.
+    pub x: f32,
+    pub y: f32,
+    pub seen: bool,
+    /// How full the vessel looks.
+    pub fill: f32,
+}
+
+pub struct DripPlan {
+    pub stage: Stage,
+    pub tasks: Vec<Task>,
+    /// How far down the tube the blood stands, in CSS pixels from the top.
+    pub level: f32,
+    priv clock: f32,
+    /// How far the falling drop is on its way, 0 to 1.
+    priv fall: f32,
+}
+
+pub fn DripPlan.new() -> DripPlan { DripPlan { stage: Stage.new(), tasks: [], level: 0.0, clock: 0.0, fall: 0.0 } }
+
+pub fn DripPlan.set_calm(mut d: DripPlan, on: bool) { d.stage.calm = on }
+
+/// Adds a task, as a part of `parent` or on its own with -1. Returns its number.
+pub fn DripPlan.add(mut d: DripPlan, parent: i32) -> u32 {
+    let n = d.tasks.len()
+    // Parts have no parts of their own.
+    let good = parent >= 0 && parent.to_u64() < n && d.tasks[parent.to_u64()].parent < 0
+    if n < DRIP_MOST {
+        d.tasks.push(Task { parent: if good { parent } else { -1i32 }, own: .Waiting, needs: 0, x: 0.0, y: 0.0, seen: false, fill: 0.0 })
+    }
+    d.tasks.len().to_u32() - 1
+}
+
+/// Says that `i` can only begin once `first` is done.
+pub fn DripPlan.need(mut d: DripPlan, i: u32, first: u32) {
+    if i.to_u64() < d.tasks.len() && first < i { d.tasks[i.to_u64()].needs = d.tasks[i.to_u64()].needs | (1u32 << first) }
+}
+
+pub fn DripPlan.set(mut d: DripPlan, i: u32, progress: u32) { if i.to_u64() < d.tasks.len() { d.tasks[i.to_u64()].own = progress_from(progress) } }
+
+pub fn DripPlan.place(mut d: DripPlan, i: u32, x: f32, y: f32, seen: bool) {
+    if i.to_u64() >= d.tasks.len() || !std.f32.is_finite(x) || !std.f32.is_finite(y) { return }
+    let k = i.to_u64()
+    d.tasks[k].x = x
+    d.tasks[k].y = y
+    d.tasks[k].seen = seen
+}
+
+/// How much of a task is done, 0 to 1.
+pub fn DripPlan.share(d: DripPlan, i: u64) -> f32 {
+    let (parts, done) = (0.0f32, 0.0f32)
+    for k in 0..d.tasks.len() {
+        if d.tasks[k].parent != i.to_i32() { continue }
+        parts += 1.0
+        done += match d.tasks[k].own {
+            .Done => 1.0
+            .Working => 0.5
+            _ => 0.0
+        }
+    }
+    if parts > 0.0 { return done / parts }
+    match d.tasks[i].own {
+        .Done => 1.0
+        .Working => 0.5
+        _ => 0.0
+    }
+}
+
+pub fn DripPlan.progress(d: DripPlan, i: u64) -> Progress {
+    let (parts, done, begun, stuck) = (0u32, 0u32, 0u32, 0u32)
+    for k in 0..d.tasks.len() {
+        if d.tasks[k].parent != i.to_i32() { continue }
+        parts += 1
+        match d.tasks[k].own {
+            .Done => { done += 1 }
+            .Working => { begun += 1 }
+            .Stuck => { stuck += 1 }
+            .Waiting => {}
+        }
+    }
+    if parts == 0 { return d.tasks[i].own }
+    if done == parts { .Done } else if stuck > 0 && begun == 0 { .Stuck } else if done + begun > 0 { .Working } else { .Waiting }
+}
+
+/// Whether something else must be done first. A part waits for what its task waits for.
+pub fn DripPlan.blocked(d: DripPlan, i: u64) -> bool {
+    let t = d.tasks[i]
+    for k in 0..d.tasks.len() {
+        if ((t.needs >> k.to_u32()) & 1) == 1 { match d.progress(k) {
+            .Done => {}
+            _ => return true
+        } }
+    }
+    t.parent >= 0 && d.blocked(t.parent.to_u64())
+}
+
+/// Moves a task on: waiting, working, done, and waiting again. One with parts finishes or empties all of them.
+/// Returns false when it is blocked.
+pub fn DripPlan.turn(mut d: DripPlan, i: u32) -> bool {
+    let k = i.to_u64()
+    if k >= d.tasks.len() || d.blocked(k) { return false }
+    let whole = d.progress(k).number() == 2
+    let parts = false
+    for j in 0..d.tasks.len() {
+        if d.tasks[j].parent == i.to_i32() {
+            parts = true
+            d.tasks[j].own = if whole { .Waiting } else { .Done }
+        }
+    }
+    if !parts {
+        d.tasks[k].own = match d.tasks[k].own {
+            .Waiting => .Working
+            .Working => .Done
+            .Done => .Waiting
+            .Stuck => .Working
+        }
+    }
+    true
+}
+
+/// Where the blood should stand: past every task that is done, and part of the way to the next.
+pub fn DripPlan.goal(d: DripPlan) -> f32 {
+    let last: f32 = 0.0
+    for i in 0..d.tasks.len() {
+        let t = d.tasks[i]
+        if t.parent >= 0 { continue }
+        let share = d.share(i)
+        last += (t.y - last) * (if share >= 1.0 { 1.0 } else { 0.25 + share * 0.75 })
+        if share < 1.0 { return last }
+    }
+    last
+}
+
+/// Tasks done in the low byte and all tasks in the next, without their parts.
+pub fn DripPlan.state(d: DripPlan) -> u32 {
+    let (all, done) = (0u32, 0u32)
+    for i in 0..d.tasks.len() {
+        if d.tasks[i].parent >= 0 { continue }
+        all += 1
+        if d.progress(i).number() == 2 { done += 1 }
+    }
+    done + all * 256
+}
+
+priv fn DripPlan.full(d: DripPlan, i: u64) -> f32 {
+    match d.progress(i) {
+        .Waiting => 0.0
+        .Working => 0.25 + d.share(i) * 0.5
+        .Done => 1.0
+        .Stuck => 0.62
+    }
+}
+
+/// Still once everything is done or nothing is being worked on.
+pub fn DripPlan.busy(d: DripPlan) -> bool {
+    if (d.level - d.goal()).abs() > 0.3 { return true }
+    for i in 0..d.tasks.len() {
+        if (d.tasks[i].fill - d.full(i)).abs() > 0.004 { return true }
+        let n = d.progress(i).number()
+        if !d.stage.calm && (n == 1 || n == 3) { return true }
+    }
+    false
+}
+
+pub fn DripPlan.advance(mut d: DripPlan, dt: f32, p: Pointer) {
+    d.stage.pace.tick(dt)
+    d.stage.pointer = p
+    let step = clamp_step(dt)
+    if step == 0.0 { return }
+    let ease = if d.stage.calm { 1.0f32 } else { 1.0 - (-4.0 * step).exp() }
+    if !d.stage.calm {
+        d.clock += step
+        d.fall = (d.fall + step * 0.55) % 1.0
+    }
+    d.level += (d.goal() - d.level) * ease
+    for i in 0..d.tasks.len() { d.tasks[i].fill += (d.full(i) - d.tasks[i].fill) * ease }
+}
+
+pub fn DripPlan.frame(mut d: DripPlan, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    d.stage.w = css_w
+    d.stage.h = css_h
+    f.size(css_w, css_h, dpr * d.stage.pace.scale())
+    if !d.stage.uploaded { f.cover_pipeline(1, 0, "${DRIP_GLSL}${DRIP_MAIN_GLSL}", "${DRIP_WGSL}${DRIP_MAIN_WGSL}") }
+    let (tube, foot, working) = (24.0f32, 0.0f32, 0.0f32)
+    for i in 0..d.tasks.len() {
+        let t = d.tasks[i]
+        if d.progress(i).number() == 1 { working = 1.0 }
+        if t.parent >= 0 { continue }
+        tube = t.x
+        foot = foot.max(t.y)
+    }
+    let g: Vec<f32> = [css_w, css_h, d.clock, d.fall, tube, foot, d.level, if d.stage.calm { 0.0f32 } else { working }]
+    push_tint(mut g, d.stage.base)
+    push_tint(mut g, d.stage.accent)
+    push_tint(mut g, d.stage.light)
+    for i in 0..DRIP_MOST {
+        if i >= d.tasks.len() || !d.tasks[i].seen {
+            push4(mut g, 0.0, 0.0, 0.0, -1.0)
+            continue
+        }
+        let t = d.tasks[i]
+        push4(mut g, t.x, t.y, t.fill, d.progress(i).number().to_f32() + (if t.parent >= 0 { 8.0f32 } else { 0.0 }))
+    }
+    f.uniforms(1, g)
+    f.pass(CANVAS, 0.0, 0.0, 0.0, 1.0)
+    f.cover(1, 1, [0, 0, 0, 0])
+    f.to_vec()
+}

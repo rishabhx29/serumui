@@ -1,0 +1,236 @@
+/// WebAssembly exports. The host is `site/motion/serum-motion.js`.
+/// Numbers come back through `out`, and every call on a closed handle does nothing.
+namespace serumui.motion
+
+priv fn ease_from(code: u32) -> motion.Ease {
+    match code {
+        1u32 => .QuadOut
+        2u32 => .CubicOut
+        3u32 => .QuartOut
+        4u32 => .QuintOut
+        5u32 => .ExpoOut
+        6u32 => .CircOut
+        7u32 => .BackOut
+        8u32 => .CubicInOut
+        9u32 => .QuintInOut
+        10u32 => .CubicIn
+        11u32 => .Smoothstep
+        _ => .Linear
+    }
+}
+
+priv fn write(mut out: [f32], i: u64, v: f32) { if i < out.len() { out[i] = v } }
+
+priv fn flag(b: bool) -> u32 { if b { 1u32 } else { 0u32 } }
+
+// Timeline
+
+@export("tl_open")
+pub fn tl_open() -> u64 { std.hot.box_new<Timeline>(Timeline.new()) }
+
+@export("tl_close")
+pub fn tl_close(h: u64) -> u32 { flag(std.hot.try_box_drop<Timeline>(h)) }
+
+/// `at_kind` is 0 after the end, 1 with the previous tween, 2 at a fixed time. Returns the start time.
+@export("tl_add")
+pub fn tl_add(h: u64, track: u32, initial: f32, to: f32, duration: f32, ease: u32, at_kind: u32, at: f32) -> f32 {
+    let .Some(t) = std.hot.try_box_take<Timeline>(h) else { return 0.0 }
+    let place: At = match at_kind {
+        1u32 => .Previous { offset: at }
+        2u32 => .Time { seconds: at }
+        _ => .End { offset: at }
+    }
+    let start = t.add(track, initial, to, duration, ease_from(ease), place)
+    let _ = std.hot.try_box_put<Timeline>(h, move t)
+    start
+}
+
+/// Sets how a run repeats. A negative `repeats` never ends.
+@export("tl_setup")
+pub fn tl_setup(h: u64, repeats: i32, yoyo: u32, rate: f32) {
+    let .Some(t) = std.hot.try_box_take<Timeline>(h) else { return }
+    t.repeats = repeats
+    t.yoyo = yoyo != 0u32
+    t.rate = rate
+    let _ = std.hot.try_box_put<Timeline>(h, move t)
+}
+
+/// `action` is 0 pause, 1 play, 2 reverse.
+@export("tl_control")
+pub fn tl_control(h: u64, action: u32) {
+    let .Some(t) = std.hot.try_box_take<Timeline>(h) else { return }
+    match action {
+        0u32 => { t.playing = false }
+        1u32 => { t.play() }
+        2u32 => { t.reverse() }
+        _ => {}
+    }
+    let _ = std.hot.try_box_put<Timeline>(h, move t)
+}
+
+@export("tl_seek")
+pub fn tl_seek(h: u64, seconds: f64) {
+    let .Some(t) = std.hot.try_box_take<Timeline>(h) else { return }
+    t.seek(seconds)
+    let _ = std.hot.try_box_put<Timeline>(h, move t)
+}
+
+/// Moves on and writes `[time, length, track 0, track 1, ...]`. A track nothing animates is NaN.
+/// Returns 1 while it plays.
+@export("tl_frame")
+pub fn tl_frame(h: u64, dt: f32, mut out: [f32]) -> u32 {
+    let .Some(t) = std.hot.try_box_take<Timeline>(h) else { return 0u32 }
+    let playing = t.advance(dt)
+    write(mut out, 0, t.time())
+    write(mut out, 1, t.length)
+    for i in 2..out.len() { out[i] = t.value((i - 2).to_u32()) ?? std.f32.NAN }
+    let _ = std.hot.try_box_put<Timeline>(h, move t)
+    flag(playing)
+}
+
+// Scroll
+
+@export("scroll_open")
+pub fn scroll_open(limit: f32) -> u64 { std.hot.box_new<Scroll>(Scroll.new(limit)) }
+
+@export("scroll_close")
+pub fn scroll_close(h: u64) -> u32 { flag(std.hot.try_box_drop<Scroll>(h)) }
+
+/// `action` is 0 set the limit, 1 wheel by `a`, 2 glide to `a` in `b` seconds, 3 take over position `a`, 4 set the rate.
+@export("scroll_control")
+pub fn scroll_control(h: u64, action: u32, a: f32, b: f32) {
+    let .Some(s) = std.hot.try_box_take<Scroll>(h) else { return }
+    match action {
+        0u32 => { s.set_limit(a) }
+        1u32 => { s.wheel(a) }
+        2u32 => { s.glide_to(a, b, .QuintInOut) }
+        3u32 => { s.sync(a) }
+        4u32 => { if a > 0.0 { s.rate = a } }
+        _ => {}
+    }
+    let _ = std.hot.try_box_put<Scroll>(h, move s)
+}
+
+/// Moves on and writes `[offset, velocity, progress]`. Returns 1 while it moves.
+@export("scroll_frame")
+pub fn scroll_frame(h: u64, dt: f32, mut out: [f32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Scroll>(h) else { return 0u32 }
+    let moving = s.advance(dt)
+    write(mut out, 0, s.offset)
+    write(mut out, 1, s.velocity)
+    write(mut out, 2, s.progress())
+    let _ = std.hot.try_box_put<Scroll>(h, move s)
+    flag(moving)
+}
+
+// Drag
+
+pub struct Drag { pub x: Axis, pub y: Axis }
+
+@export("drag_open")
+pub fn drag_open() -> u64 { std.hot.box_new<Drag>(Drag { x: Axis.new(0.0, 0.0), y: Axis.new(0.0, 0.0) }) }
+
+@export("drag_close")
+pub fn drag_close(h: u64) -> u32 { flag(std.hot.try_box_drop<Drag>(h)) }
+
+/// Bounds and snap points for `axis` 0 (x) or 1 (y).
+@export("drag_axis")
+pub fn drag_axis(h: u64, axis: u32, lo: f32, hi: f32, snaps: [f32]) {
+    let .Some(d) = std.hot.try_box_take<Drag>(h) else { return }
+    let list: Vec<f32> = []
+    for i in 0..snaps.len() { list.push(snaps[i]) }
+    if axis == 0u32 {
+        d.x.lo = lo
+        d.x.hi = hi
+        d.x.snaps = move list
+    } else {
+        d.y.lo = lo
+        d.y.hi = hi
+        d.y.snaps = move list
+    }
+    let _ = std.hot.try_box_put<Drag>(h, move d)
+}
+
+@export("drag_grab")
+pub fn drag_grab(h: u64) {
+    let .Some(d) = std.hot.try_box_take<Drag>(h) else { return }
+    d.x.grab()
+    d.y.grab()
+    let _ = std.hot.try_box_put<Drag>(h, move d)
+}
+
+@export("drag_move")
+pub fn drag_move(h: u64, dx: f32, dy: f32, dt: f32) {
+    let .Some(d) = std.hot.try_box_take<Drag>(h) else { return }
+    d.x.move_by(dx, dt)
+    d.y.move_by(dy, dt)
+    let _ = std.hot.try_box_put<Drag>(h, move d)
+}
+
+@export("drag_release")
+pub fn drag_release(h: u64, idle: f32) {
+    let .Some(d) = std.hot.try_box_take<Drag>(h) else { return }
+    d.x.release(idle)
+    d.y.release(idle)
+    let _ = std.hot.try_box_put<Drag>(h, move d)
+}
+
+@export("drag_go")
+pub fn drag_go(h: u64, x: f32, y: f32) {
+    let .Some(d) = std.hot.try_box_take<Drag>(h) else { return }
+    d.x.go(x)
+    d.y.go(y)
+    let _ = std.hot.try_box_put<Drag>(h, move d)
+}
+
+/// Moves on and writes `[x, y, goal x, goal y]`. Returns 1 while it moves or is held.
+@export("drag_frame")
+pub fn drag_frame(h: u64, dt: f32, mut out: [f32]) -> u32 {
+    let .Some(d) = std.hot.try_box_take<Drag>(h) else { return 0u32 }
+    let a = d.x.advance(dt)
+    let b = d.y.advance(dt)
+    write(mut out, 0, d.x.value.x)
+    write(mut out, 1, d.y.value.x)
+    write(mut out, 2, d.x.value.to)
+    write(mut out, 3, d.y.value.to)
+    let _ = std.hot.try_box_put<Drag>(h, move d)
+    flag(a || b)
+}
+
+// Layout
+
+@export("layout_open")
+pub fn layout_open() -> u64 { std.hot.box_new<Layout>(Layout.new()) }
+
+@export("layout_close")
+pub fn layout_close(h: u64) -> u32 { flag(std.hot.try_box_drop<Layout>(h)) }
+
+@export("layout_place")
+pub fn layout_place(h: u64, id: u32, x: f32, y: f32, w: f32, height: f32) {
+    let .Some(l) = std.hot.try_box_take<Layout>(h) else { return }
+    l.place(id, Box { x, y, w, h: height })
+    let _ = std.hot.try_box_put<Layout>(h, move l)
+}
+
+@export("layout_settle")
+pub fn layout_settle(h: u64) {
+    let .Some(l) = std.hot.try_box_take<Layout>(h) else { return }
+    l.settle()
+    let _ = std.hot.try_box_put<Layout>(h, move l)
+}
+
+/// Moves on and writes `[dx, dy, sx, sy]` for items 0, 1, 2 and so on. Returns 1 while any moves.
+@export("layout_frame")
+pub fn layout_frame(h: u64, dt: f32, mut out: [f32]) -> u32 {
+    let .Some(l) = std.hot.try_box_take<Layout>(h) else { return 0u32 }
+    let moving = l.advance(dt)
+    for i in 0..out.len() / 4 {
+        let s = l.shift(i.to_u32()) ?? Shift { dx: 0.0, dy: 0.0, sx: 1.0, sy: 1.0 }
+        out[i * 4] = s.dx
+        out[i * 4 + 1] = s.dy
+        out[i * 4 + 2] = s.sx
+        out[i * 4 + 3] = s.sy
+    }
+    let _ = std.hot.try_box_put<Layout>(h, move l)
+    flag(moving)
+}

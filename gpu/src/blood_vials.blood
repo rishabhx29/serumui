@@ -1,0 +1,143 @@
+/// Blood vials: a bar chart in glass. Each tube fills with blood to its value and sloshes when it changes.
+namespace serumui.gpu
+
+/// Most tubes in one chart.
+pub const VIALS: u64 = 12
+
+@derive(Copy)
+pub struct Vial {
+    /// How full it is and where it is going, 0..1.
+    pub level: f32,
+    pub goal: f32,
+    /// The mark it should not fall below, 0..1. 0 draws none.
+    pub mark: f32,
+    pub tilt: Follow,
+    pub chop: f32,
+    /// How bright it is while chosen, 0..1.
+    pub glow: f32,
+    /// Strength of the stream while it fills.
+    pub stream: f32,
+}
+
+pub struct Vials {
+    pub field: Field,
+    pub tubes: [Vial; 12],
+    pub count: u32,
+    /// The chosen tube, or `count` and above for none.
+    pub hot: u32,
+    /// Tubes in CSS pixels: top, foot, half of the width, and the free space left and right of the row.
+    pub top: f32,
+    pub foot: f32,
+    pub half_w: f32,
+    pub left: f32,
+    pub right: f32,
+    /// Set once the page has placed the row itself. Until then it fills the canvas.
+    pub placed: bool,
+    pub calm: bool,
+    pub uploaded: bool,
+    /// Width of the canvas in the last frame.
+    pub width: f32,
+    priv pace: Pace,
+}
+
+pub fn Vials.new() -> Vials {
+    let empty = Vial { level: 0.0, goal: 0.0, mark: 0.0, tilt: Follow { x: 0.0, v: 0.0 }, chop: 0.0, glow: 0.0, stream: 0.0 }
+    Vials {
+        field: Field.new(2.0), tubes: [empty; 12], count: 8, hot: 99, top: 24.0, foot: 300.0, half_w: 26.0,
+        left: 0.0, right: 0.0, placed: false, calm: false, uploaded: false, width: 640.0, pace: Pace {},
+    }
+}
+
+/// Sends tube `i` to a level and sets its mark, both 0..1. The blood takes a moment to get there.
+pub fn Vials.set(mut v: Vials, i: u32, level: f32, mark: f32) {
+    if i.to_u64() >= VIALS { return }
+    let k = v.tubes[i.to_u64()]
+    let to = level.max(0.0).min(1.0)
+    let change = to - k.goal
+    if change.abs() > 0.0001 {
+        k.chop = (k.chop + 0.35 + change.abs() * 2.0).min(1.0)
+        k.tilt.v += if i % 2 == 0 { 2.4f32 } else { -2.4f32 }
+    }
+    k.goal = to
+    k.mark = mark.max(0.0).min(1.0)
+    v.tubes[i.to_u64()] = k
+}
+
+/// Knocks the tube at `x`, 0..1 across the canvas `css_w` wide.
+pub fn Vials.knock(mut v: Vials, x: f32, css_w: f32) {
+    let room = (css_w - v.left - v.right).max(1.0)
+    let at = (x * css_w - v.left) / room * v.count.to_f32()
+    for i in 0..v.count.to_u64() {
+        let near = i.to_f32()
+        if at < near || at >= near + 1.0 { continue }
+        let k = v.tubes[i]
+        k.chop = 1.0
+        k.tilt.v += if at - near < 0.5 { 5.0f32 } else { -5.0f32 }
+        v.tubes[i] = k
+    }
+}
+
+pub fn Vials.advance(mut v: Vials, dt: f32, p: Pointer) {
+    v.pace.tick(dt)
+    let step = clamp_step(dt)
+    v.field.advance(step, p)
+    for i in 0..VIALS {
+        let k = v.tubes[i]
+        let lit = if i == v.hot.to_u64() { 1.0f32 } else { 0.0f32 }
+        if v.calm {
+            k.level = k.goal
+            k.tilt = Follow { x: 0.0, v: 0.0 }
+            k.chop = 0.0
+            k.stream = 0.0
+            k.glow = lit
+            v.tubes[i] = k
+            continue
+        }
+        let filling = k.goal - k.level > 0.012
+        k.level = ease_to(k.level, k.goal, 2.6, step)
+        k.stream = ease_to(k.stream, if filling { 1.0f32 } else { 0.0f32 }, 12.0, step)
+        k.chop = ease_to(k.chop, 0.0, 1.5, step)
+        k.glow = ease_to(k.glow, lit, 10.0, step)
+        for _ in 0..4 {
+            let h = step / 4.0
+            k.tilt.v += (0.0 - k.tilt.x * 110.0 - k.tilt.v * 3.0) * h
+            k.tilt.x += k.tilt.v * h
+        }
+        v.tubes[i] = k
+    }
+}
+
+/// Spreads the row over the whole canvas.
+pub fn Vials.fit(mut v: Vials, css_w: f32, css_h: f32) {
+    v.left = css_w * 0.05
+    v.right = v.left
+    v.half_w = (css_w * 0.9 / v.count.to_f32() * 0.3).min(css_h * 0.1).max(5.0)
+    v.top = css_h * 0.14
+    v.foot = (css_h * 0.9).max(v.top + v.half_w * 3.0)
+}
+
+pub fn Vials.frame(mut v: Vials, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    v.width = css_w
+    if !v.placed { v.fit(css_w, css_h) }
+    let f = Frame.new()
+    let scale = dpr * v.pace.scale()
+    f.size(css_w, css_h, scale)
+    if !v.uploaded {
+        f.cover_pipeline(1, 0, "${VIALS_GLSL}${NOISE_GLSL}${VIALS_MAIN_GLSL}", "${VIALS_WGSL}${NOISE_WGSL}${VIALS_MAIN_WGSL}")
+    }
+    let base = v.field.base
+    let pale = base.r * 0.3 + base.g * 0.6 + base.b * 0.1 > 0.5
+    let u: Vec<f32> = []
+    push4(mut u, css_w, css_h, scale, wrap_time(v.field.time))
+    push4(mut u, v.top, v.foot, v.half_w, v.count.to_f32())
+    push4(mut u, v.left, v.right, if pale { 1.0 } else { 0.0 }, 0.0)
+    push4(mut u, v.field.x * css_w, (1.0 - v.field.y) * css_h, v.field.hover, 0.0)
+    push_tint(mut u, v.field.accent)
+    push_tint(mut u, v.field.light)
+    for i in 0..VIALS { push4(mut u, 0.0, v.tubes[i].level, v.tubes[i].tilt.x, v.tubes[i].chop) }
+    for i in 0..VIALS { push4(mut u, v.tubes[i].mark, v.tubes[i].glow, v.tubes[i].stream, 0.0) }
+    f.uniforms(1, u)
+    f.pass(CANVAS, 0.0, 0.0, 0.0, 0.0)
+    f.cover(1, 1, NO_TEXTURES)
+    f.to_vec()
+}

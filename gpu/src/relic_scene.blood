@@ -1,0 +1,247 @@
+/// Relic scene: a glass, lacquer or metal object on a polished floor, ringed by beads. Drag to turn it, click to scatter them.
+namespace serumui.gpu
+
+/// Objects to choose from, in the order `Relic.select` counts them: drop, knot, cube, ring.
+pub const RELICS: u32 = 4
+
+const MESH_BEAD: u32 = 5
+const MESH_FLOOR: u32 = 6
+const PIPE_SOLID: u32 = 1
+const PIPE_FLOOR: u32 = 2
+const PIPE_SUN: u32 = 3
+/// Shadow map, then the floor's mirror image at three sharpnesses.
+const SUN: u32 = 2
+const IMAGE: u32 = 3
+const IMAGE_SOFT: u32 = 4
+const IMAGE_SOFTER: u32 = 5
+const SUN_PIXELS: u32 = 768
+/// Added to a mesh number for its light copy, which shadows and the blurred mirror image use.
+const LIGHT_COPY: u32 = 10
+const BEADS: u32 = 54
+const CENTER_Y: f32 = 1.3
+const GROW: motion.Spring = motion.Spring { duration: 0.7, bounce: 0.28 }
+const SCATTER: motion.Spring = motion.Spring { duration: 1.1, bounce: 0.45 }
+
+pub struct Relic {
+    pub field: Field,
+    pub orbit: Orbit,
+    pub held: bool,
+    pub chosen: u32,
+    pub uploaded: bool,
+    pub pace: Pace,
+    /// Size of each object. The chosen one springs to 1 and the others to 0.
+    priv sizes: [motion.Value; 4],
+    /// How far out the beads fly.
+    priv reach: motion.Value,
+}
+
+pub fn Relic.new() -> Relic {
+    let gone = motion.rest(0.0)
+    Relic {
+        field: Field.new(4.0),
+        orbit: Orbit.new(6.6, math.Vec3.new(0.0, 1.12, 0.0)),
+        held: false, chosen: 0, uploaded: false, pace: Pace {},
+        sizes: [motion.rest(1.0), gone, gone, gone], reach: motion.rest(1.0),
+    }
+}
+
+/// Shows object `index` and shrinks the others away. An index out of range is ignored.
+pub fn Relic.select(mut r: Relic, index: u32) {
+    if index >= RELICS { return }
+    r.chosen = index
+    for i in 0..RELICS {
+        let v = r.sizes[i.to_u64()]
+        motion.retarget(mut v, if i == index { 1.0 } else { 0.0 })
+        r.sizes[i.to_u64()] = v
+    }
+}
+
+/// Throws the beads outwards.
+pub fn Relic.scatter(mut r: Relic) {
+    r.reach.v = (r.reach.v + 5.0).min(10.0)
+}
+
+pub fn Relic.advance(mut r: Relic, dt: f32, p: Pointer) {
+    let step = clamp_step(dt)
+    r.pace.tick(dt)
+    r.field.advance(step, p)
+    r.orbit.advance(step, r.held)
+    for i in 0..r.sizes.len() {
+        let v = r.sizes[i]
+        let _ = motion.advance(mut v, GROW, step, 0.001)
+        r.sizes[i] = v
+    }
+    let reach = r.reach
+    let _ = motion.advance(mut reach, SCATTER, step, 0.001)
+    r.reach = reach
+}
+
+/// A steady pseudo-random number in 0..1 for bead `i`.
+priv fn scatter_of(i: u32, salt: u32) -> f32 {
+    let v = (i.to_f32() * 12.9898 + salt.to_f32() * 78.233).sin() * 43758.547
+    v - v.floor()
+}
+
+priv fn Relic.objects(r: Relic) -> Scene {
+    let s = Scene.new()
+    let t = r.field.time.to_f32()
+    let lift = CENTER_Y + (t * 0.8).sin() * 0.05
+    for i in 0..RELICS {
+        let size = r.sizes[i.to_u64()].x
+        if size < 0.004 { continue }
+        // A new object unwinds as it grows.
+        let turn = math.Quat.from_rotation_y(t * 0.25 + (1.0 - size) * 2.5)
+        let lean = math.Quat.from_rotation_z(if i == 0 { 0.0 } else { 0.38 })
+        let place = math.Mat4.from_scale_rotation_translation(
+            math.Vec3.splat(size), turn.mul(lean), math.Vec3.new(0.0, lift, 0.0))
+        let look = match i {
+            0u32 | 2u32 => Material { color: r.field.accent, rough: 0.2, finish: .Glass }
+            1u32 => Material { color: r.field.accent, rough: 0.46, metal: 0.45, finish: .Coat }
+            _ => Material { color: r.field.accent.mix(tint_from_rgb(0xffffff), 0.45), rough: 0.2, metal: 1.0 }
+        }
+        s.add(i + 1, place, look)
+    }
+    for i in 0..BEADS {
+        let ring = i % 3
+        let speed = [0.42f32, -0.31f32, 0.23f32][ring.to_u64()]
+        let radius = ([1.62f32, 1.86f32, 2.10f32][ring.to_u64()] + scatter_of(i, 1) * 0.12) * r.reach.x.max(0.5)
+        let a = i.to_f32() / BEADS.to_f32() * TURN + t * speed + scatter_of(i, 2) * 0.2
+        let big = scatter_of(i, 3)
+        let size = 0.022 + big * big * big * 0.085
+        let tip = [0.30f32, -0.22f32, 0.12f32][ring.to_u64()]
+        let y = (CENTER_Y + (a + ring.to_f32() * 2.1).sin() * tip * radius).max(size)
+        let place = math.Mat4.from_scale_rotation_translation(
+            math.Vec3.splat(size), math.Quat.IDENTITY, math.Vec3.new(a.cos() * radius, y, a.sin() * radius))
+        let look = match i % 5 {
+            0u32 => Material { color: r.field.accent, rough: 0.3, glow: 2.4 }
+            1u32 | 2u32 => Material { color: r.field.accent, rough: 0.35, metal: 0.4, finish: .Coat }
+            _ => Material { color: tint_from_rgb(0xe8e6e2), rough: 0.2, metal: 1.0 }
+        }
+        s.add(MESH_BEAD, place, look)
+    }
+    s
+}
+
+priv fn push_axis(mut out: Vec<f32>, v: math.Vec4) { push4(mut out, v.x, v.y, v.z, v.w) }
+
+/// `amount` of the way from this colour to `to`.
+pub fn Tint.mix(t: Tint, to: Tint, amount: f32) -> Tint {
+    Tint { r: t.r + (to.r - t.r) * amount, g: t.g + (to.g - t.g) * amount, b: t.b + (to.b - t.b) * amount }
+}
+
+/// Brightness as the eye weighs it, 0..1. Tells a light palette from a dark one.
+pub fn Tint.brightness(t: Tint) -> f32 { t.r * 0.299 + t.g * 0.587 + t.b * 0.114 }
+
+priv fn Relic.globals(r: Relic, aspect: f32) -> Vec<f32> {
+    let f = r.field
+    let u: Vec<f32> = []
+    let vp = r.orbit.view_projection(aspect)
+    push_axis(mut u, vp.x_axis)
+    push_axis(mut u, vp.y_axis)
+    push_axis(mut u, vp.z_axis)
+    push_axis(mut u, vp.w_axis)
+    let key = math.Vec3.new(0.36, 0.84, 0.40).normalize_or_zero()
+    let middle = math.Vec3.new(0.0, CENTER_Y, 0.0)
+    let sun = math.Mat4.orthographic_rh_zo(-3.4, 3.4, -3.4, 3.4, 0.5, 10.5)
+        .mul(math.Mat4.look_at_rh(middle.add(key.scale(5.0)), middle, math.Vec3.new(0.0, 0.0, 1.0)))
+    push_axis(mut u, sun.x_axis)
+    push_axis(mut u, sun.y_axis)
+    push_axis(mut u, sun.z_axis)
+    push_axis(mut u, sun.w_axis)
+    let eye = r.orbit.eye()
+    push4(mut u, eye.x, eye.y, eye.z, f.time.to_f32())
+    push4(mut u, key.x, key.y, key.z, 1.15)
+    push4(mut u, f.base.r, f.base.g, f.base.b, f.base.brightness())
+    push_tint(mut u, f.accent)
+    push_tint(mut u, f.light)
+    push4(mut u, middle.x, middle.y, middle.z, 0.98)
+    u
+}
+
+priv fn send_shaders(mut f: Frame) {
+    let vert = "${SOLID_VERT_HEAD}${ROOM_GLSL_BLOCK}${SOLID_VERT_BODY}"
+    let room = "${GLSL_HEAD}${ROOM_GLSL_BLOCK}${ROOM_GLSL}"
+    let wgsl = "${WGSL_HEAD}${ROOM_WGSL_BLOCK}${ROOM_WGSL_VERT}${ROOM_WGSL}"
+    f.pipeline(PIPE_SOLID, PIPE_MESH, Shader {
+        glsl_vert: vert.clone(), glsl_frag: "${room}${SOLID_GLSL}", wgsl: "${wgsl}${SOLID_WGSL}",
+    })
+    f.pipeline(PIPE_FLOOR, PIPE_MESH | PIPE_BLEND, Shader {
+        glsl_vert: vert, glsl_frag: "${room}${FLOOR_GLSL}", wgsl: "${wgsl}${FLOOR_WGSL}",
+    })
+    f.pipeline(PIPE_SUN, PIPE_MESH, Shader {
+        glsl_vert: "${SOLID_VERT_HEAD}${ROOM_GLSL_BLOCK}${SUN_VERT_BODY}", glsl_frag: SUN_FRAG,
+        wgsl: "${ROOM_WGSL_BLOCK}${SUN_WGSL}",
+    })
+    f.post_shaders()
+}
+
+priv fn send_meshes(mut f: Frame, base: Tint) {
+    f.mesh(1, drop(0.82, 60, 80))
+    f.mesh(2, torus_knot(0.98, 0.235, 2, 3, 240, 28))
+    f.mesh(3, rounded_box(0.72, 0.16, 20))
+    f.mesh(4, torus(0.76, 0.27, 112, 40))
+    f.mesh(MESH_BEAD, sphere(1.0, 14, 20))
+    f.mesh(LIGHT_COPY + 1, drop(0.82, 28, 28))
+    f.mesh(LIGHT_COPY + 2, torus_knot(0.98, 0.235, 2, 3, 112, 14))
+    f.mesh(LIGHT_COPY + 3, rounded_box(0.72, 0.16, 8))
+    f.mesh(LIGHT_COPY + 4, torus(0.76, 0.27, 56, 20))
+    f.mesh(LIGHT_COPY + MESH_BEAD, sphere(1.0, 6, 9))
+    f.mesh(MESH_FLOOR, ground(12.0))
+    let still = Scene.new()
+    still.add(MESH_FLOOR, math.Mat4.IDENTITY, Material { color: base })
+    let (floor, _) = still.pack([MESH_FLOOR], false)
+    f.instances(3, floor)
+}
+
+priv fn draw_all(mut f: Frame, pipeline: u32, draws: Vec<Batch>, copy: u32, instances: u32, textures: [u32; 4]) {
+    for i in 0..draws.len() {
+        let b = draws[i]
+        f.draw(pipeline, 1, Batch { mesh: b.mesh + copy, first: b.first, count: b.count }, instances, textures)
+    }
+}
+
+/// One frame. The first also carries the shaders and meshes.
+///
+/// Passes: shadows from the key light, the mirror image under the floor at half size and its two blurs,
+/// the scene itself, then the finishing passes.
+pub fn Relic.frame(r: Relic, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    f.size(css_w, css_h, dpr * r.pace.scale())
+    if !r.uploaded {
+        send_shaders(mut f)
+        send_meshes(mut f, r.field.base)
+    }
+    f.target(SUN, FORMAT_ONE, TARGET_DEPTH, 1, SUN_PIXELS)
+    f.target(IMAGE, FORMAT_HDR, TARGET_DEPTH, 2, 0)
+    f.target(IMAGE_SOFT, FORMAT_HDR, 0, 4, 0)
+    f.target(IMAGE_SOFTER, FORMAT_HDR, 0, 8, 0)
+    f.target(SCENE, FORMAT_HDR, TARGET_DEPTH | TARGET_SMOOTH, 1, 0)
+    let globals = r.globals(if css_h > 0.0 { css_w / css_h } else { 1.0 })
+    f.uniforms(1, globals)
+    let scene = r.objects()
+    let order: [u32; 5] = [1, 2, 3, 4, MESH_BEAD]
+    let (below, below_draws) = scene.pack(order, true)
+    let (above, above_draws) = scene.pack(order, false)
+    f.instances(1, below)
+    f.instances(2, above)
+
+    f.pass(SUN, 1.0, 0.0, 0.0, 1.0)
+    // Beads are too small to throw a clean shadow, so only the object does.
+    for i in 0..above_draws.len() {
+        let b = above_draws[i]
+        if b.mesh == MESH_BEAD { continue }
+        f.draw(PIPE_SUN, 1, Batch { mesh: b.mesh + LIGHT_COPY, first: b.first, count: b.count }, 2, NO_TEXTURES)
+    }
+    f.pass(IMAGE, 0.0, 0.0, 0.0, 0.0)
+    draw_all(mut f, PIPE_SOLID, below_draws, LIGHT_COPY, 1, [0, 0, 0, SUN])
+    f.pass(IMAGE_SOFT, 0.0, 0.0, 0.0, 0.0)
+    f.cover(PIPE_DOWN, 1, [IMAGE, 0, 0, 0])
+    f.pass(IMAGE_SOFTER, 0.0, 0.0, 0.0, 0.0)
+    f.cover(PIPE_DOWN, 1, [IMAGE_SOFT, 0, 0, 0])
+    f.pass(SCENE, 0.0, 0.0, 0.0, 0.0)
+    // Nearest first: the floor then skips every pixel an object already covers.
+    draw_all(mut f, PIPE_SOLID, above_draws, 0, 2, [0, 0, 0, SUN])
+    f.draw(PIPE_FLOOR, 1, Batch { mesh: MESH_FLOOR, first: 0, count: 1 }, 3, [IMAGE, IMAGE_SOFT, IMAGE_SOFTER, SUN])
+    f.finish(r.field.base, 0.055)
+    f.to_vec()
+}

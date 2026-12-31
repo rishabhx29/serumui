@@ -1,0 +1,112 @@
+namespace serumui.gpu
+
+const STILL: Pointer = Pointer { x: 0.5, y: 0.5, inside: false }
+
+test "the fall eases to its goal and feeding fades" {
+    let e = Eclipse.new()
+    e.goal = 1.0
+    e.held = true
+    for _ in 0..120 { e.advance(1.0 / 60.0, STILL) }
+    assert e.dive > 0.99 && e.dive <= 1.0
+    assert e.feed > 0.9
+    e.held = false
+    for _ in 0..600 { e.advance(1.0 / 60.0, STILL) }
+    assert e.feed < 0.01
+}
+
+test "a flood runs off the last word, rests, and comes back over printed words" {
+    let b = Flood.new()
+    assert !b.printed
+    while b.run < 1.0 { b.advance(1.0 / 60.0, STILL) }
+    // Its end is past the last face.
+    assert b.front() - FLOOD_LENGTH > b.faces.to_f32() * 0.5 * STEP_WAY
+    b.advance(1.0 / 60.0, STILL)
+    assert b.printed
+    for _ in 0..320 { b.advance(1.0 / 60.0, STILL) }
+    assert b.run > 0.0 && b.run < 0.1
+    assert b.printed
+}
+
+test "a page that scrolls the flood owns it, both ways" {
+    let b = Flood.new()
+    b.scrub(0.0)
+    assert b.run == 0.0 && b.front() < -2.5
+    b.scrub(0.8)
+    for _ in 0..120 { b.advance(1.0 / 60.0, STILL) }
+    assert (b.run - 0.8).abs() < 0.01
+    b.start()
+    b.scrub(0.1)
+    for _ in 0..180 { b.advance(1.0 / 60.0, STILL) }
+    assert (b.run - 0.1).abs() < 0.01
+    assert !b.printed
+}
+
+test "a press drips from the rim, and every drip falls out of sight" {
+    let g = Glass.new()
+    g.spill(30.0)
+    assert g.spilled == 6
+    let deepest: f32 = 0.0
+    let alive = 0
+    for n in 0..600 {
+        g.advance(1.0 / 60.0, STILL)
+        if n == 20 { alive = live_drips(g) }
+        for i in 0..DRIPS {
+            let d = g.drips[i]
+            assert d.x.abs() <= g.half_w
+            if d.live && d.age > 0.0 {
+                assert d.tail <= d.tip
+                deepest = deepest.max(d.tip)
+            }
+        }
+    }
+    assert alive == 6
+    assert deepest > g.floor
+    assert live_drips(g) == 0
+    assert g.fill > 0.6
+}
+
+priv fn live_drips(g: Glass) -> i64 {
+    let n = 0
+    for i in 0..DRIPS { if g.drips[i].live { n += 1 } }
+    n
+}
+
+test "many presses reuse the lowest drips and calm glass never drips" {
+    let g = Glass.new()
+    for _ in 0..40 {
+        g.spill(500.0)
+        g.advance(1.0 / 60.0, STILL)
+    }
+    assert g.spilled == 240
+    assert g.fill >= 0.3
+    let quiet = Glass.new()
+    quiet.calm = true
+    quiet.spill(0.0)
+    assert live_drips(quiet) == 0
+}
+
+test "the sloshing settles after a slow frame" {
+    let g = Glass.new()
+    g.spill(110.0)
+    g.advance(5.0, STILL)
+    for _ in 0..600 { g.advance(1.0 / 60.0, STILL) }
+    assert g.tilt.x.abs() < 0.01 && g.chop < 0.01
+}
+
+test "each blood scene sends its shader once" {
+    let room: [u8; 65536] = [0; 65536]
+    let e = eclipse_open()
+    let b = flood_open()
+    let g = glass_open()
+    assert eclipse_frame(e, 640.0, 360.0, 1.0, mut room) > 8000
+    assert eclipse_frame(e, 640.0, 360.0, 1.0, mut room) < 500
+    assert flood_frame(b, 640.0, 360.0, 1.0, mut room) > 8000
+    assert flood_frame(b, 640.0, 360.0, 1.0, mut room) < 500
+    assert glass_frame(g, 640.0, 360.0, 1.0, mut room) > 8000
+    assert glass_frame(g, 640.0, 360.0, 1.0, mut room) < 600
+    glass_reset(g)
+    glass_shape(g, 1.0, std.f32.sqrt(-1.0), 5.0, 5.0)
+    assert glass_frame(g, 640.0, 360.0, 1.0, mut room) > 8000
+    assert eclipse_close(e) == 1 && flood_close(b) == 1 && glass_close(g) == 1
+    assert glass_busy(g) == 0
+}

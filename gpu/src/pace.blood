@@ -1,0 +1,68 @@
+/// Picks how many pixels to draw so slow machines keep up. It watches the time between frames.
+namespace serumui.gpu
+
+/// Pixel scales to choose from, finest first.
+const SCALES: [f32; 4] = [1.0, 0.8, 0.64, 0.5]
+/// Frames in one measurement.
+const WINDOW: u32 = 45
+/// Longer than this on average is too slow for 60 frames a second.
+const SLOW: f32 = 0.0205
+/// Shorter than this on average is keeping up.
+const SMOOTH: f32 = 0.0178
+/// A single gap this long is a stall or a sleeping tab, which says nothing about the GPU.
+const STALL: f32 = 0.12
+
+@derive(Copy)
+pub struct Pace {
+    priv level: u64 = 0,
+    priv frames: u32 = 0,
+    priv total: f32 = 0.0,
+    /// Average before the last step down, or 0. Tells whether fewer pixels helped.
+    priv before: f32 = 0.0,
+    /// Good windows in a row, and how many to wait for before trying finer again.
+    priv good: u32 = 0,
+    priv patience: u32 = 6,
+    /// Fewer pixels did not help, so something else is slow and the picture stays sharp.
+    priv locked: bool = false,
+}
+
+pub fn Pace.scale(p: Pace) -> f32 { SCALES[p.level] }
+
+/// Takes in the time since the last frame, in seconds.
+pub fn Pace.tick(mut p: Pace, dt: f32) {
+    if !(dt > 0.0) || dt > STALL { return }
+    p.frames += 1
+    p.total += dt
+    if p.frames < WINDOW { return }
+    let mean = p.total / p.frames.to_f32()
+    p.frames = 0
+    p.total = 0.0
+    p.judge(mean)
+}
+
+priv fn Pace.judge(mut p: Pace, mean: f32) {
+    if p.locked { return }
+    if p.before > 0.0 {
+        let helped = mean < p.before * 0.93
+        p.before = 0.0
+        if !helped {
+            p.level -= 1
+            p.locked = true
+            return
+        }
+    }
+    if mean > SLOW {
+        p.good = 0
+        if p.level + 1 < SCALES.len() {
+            p.before = mean
+            p.level += 1
+            if p.patience < 96 { p.patience *= 2 }
+        }
+    } else if mean < SMOOTH && p.level > 0 {
+        p.good += 1
+        if p.good >= p.patience {
+            p.good = 0
+            p.level -= 1
+        }
+    }
+}

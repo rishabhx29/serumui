@@ -1,0 +1,70 @@
+/// Tests for the blood vials.
+namespace serumui.gpu
+
+const AWAY: Pointer = Pointer { x: 0.5, y: 0.5, inside: false }
+
+test "a vial fills to its level, settles, and drains again" {
+    let v = Vials.new()
+    v.set(2, 0.8, 0.3)
+    v.advance(1.0 / 60.0, AWAY)
+    assert v.tubes[2].level > 0.0 && v.tubes[2].level < 0.2
+    for _ in 0..30 { v.advance(1.0 / 60.0, AWAY) }
+    assert v.tubes[2].stream > 0.5
+    for _ in 0..600 { v.advance(1.0 / 60.0, AWAY) }
+    assert (v.tubes[2].level - 0.8).abs() < 0.001
+    assert v.tubes[2].stream < 0.01 && v.tubes[2].chop < 0.01 && v.tubes[2].tilt.x.abs() < 0.01
+    v.set(2, 0.1, 0.3)
+    for _ in 0..600 { v.advance(1.0 / 60.0, AWAY) }
+    assert (v.tubes[2].level - 0.1).abs() < 0.001
+    assert v.tubes[1].level == 0.0
+}
+
+test "levels stay in the glass and a wrong tube changes nothing" {
+    let v = Vials.new()
+    v.set(0, 7.0, -2.0)
+    v.set(12, 1.0, 1.0)
+    assert v.tubes[0].goal == 1.0 && v.tubes[0].mark == 0.0
+    for i in 1..12 { assert v.tubes[i].goal == 0.0 }
+}
+
+test "a knock reaches only the tube under the pointer" {
+    let v = Vials.new()
+    v.count = 4
+    v.left = 100.0
+    v.knock(0.5, 500.0)
+    // 250 px is 150 into a row of 400, so the second tube.
+    assert v.tubes[1].chop == 1.0
+    assert v.tubes[0].chop == 0.0 && v.tubes[2].chop == 0.0
+    v.knock(0.0, 500.0)
+    assert v.tubes[0].chop == 0.0
+}
+
+test "calm vials jump to their level and stand still" {
+    let v = Vials.new()
+    v.calm = true
+    v.set(5, 0.6, 0.0)
+    v.advance(1.0 / 60.0, AWAY)
+    assert v.tubes[5].level == 0.6 && v.tubes[5].chop == 0.0 && v.tubes[5].stream == 0.0
+}
+
+test "the vials send their shader once and refuse bad numbers" {
+    let room: [u8; 65536] = [0; 65536]
+    let h = vials_open()
+    vials_count(h, 0)
+    vials_level(h, 1, std.f32.sqrt(-1.0), 0.0)
+    assert vials_frame(h, 640.0, 360.0, 1.0, mut room) > 6000
+    assert vials_frame(h, 640.0, 360.0, 1.0, mut room) < 800
+    vials_reset(h)
+    assert vials_frame(h, 640.0, 360.0, 1.0, mut room) > 6000
+    assert vials_close(h) == 1
+    assert vials_frame(h, 640.0, 360.0, 1.0, mut room) == 0
+}
+
+test "the row fills any canvas until the page places it" {
+    let v = Vials.new()
+    v.fit(900.0, 400.0)
+    assert v.half_w * 2.0 * 8.0 < 900.0 - v.left - v.right
+    assert v.top > 0.0 && v.foot < 400.0
+    v.fit(10.0, 10.0)
+    assert v.half_w == 5.0 && v.foot >= v.top + 15.0
+}

@@ -1,0 +1,139 @@
+/// Tests for the mitosis row, the circulation and the drip plan.
+namespace serumui.gpu
+
+const LIVING_TICK: f32 = 1.0 / 60.0
+const NOBODY: Pointer = Pointer { x: 0.5, y: 0.5, inside: false }
+
+priv fn row_on_stage(w: f32) -> Mitosis {
+    let m = Mitosis.new()
+    let _ = m.frame(w, 560.0, 1.0)
+    m
+}
+
+test "cells grow along the row and never overlap once they are pictures" {
+    let sizes: Vec<f32> = [360.0, 1180.0, 2400.0]
+    for k in 0..sizes.len() {
+        let m = row_on_stage(sizes[k])
+        let all = m.bodies()
+        assert all.len() >= 4 && all.len() <= 8
+        for i in 1..all.len() {
+            assert all[i].w > all[i - 1].w && all[i].x > all[i - 1].x
+            if all[i - 1].age > 2.3 { assert all[i].x - all[i].w >= all[i - 1].x + all[i - 1].w }
+        }
+    }
+}
+
+test "the newest cell is round and the one in front is a picture that fits" {
+    let m = row_on_stage(1180.0)
+    let all = m.bodies()
+    assert (all[0].round - all[0].w.min(all[0].h)).abs() < 0.01
+    let .Some(front) = m.body(0) else { assert false; return }
+    assert front.round < 8.0 && front.h * 2.0 < 560.0 * 0.8
+    assert m.index() == 0 && m.corner() > 0
+}
+
+test "a click on a young cell brings it to the front" {
+    let m = row_on_stage(1180.0)
+    let .Some(young) = m.body(2) else { assert false; return }
+    m.tap(young.x / 1180.0 + 0.5, young.y / 560.0 + 0.5)
+    for _ in 0..240u32 { m.advance(LIVING_TICK, NOBODY) }
+    assert m.index() == 2
+}
+
+test "a calm row stands still" {
+    let m = row_on_stage(1180.0)
+    m.set_calm(true)
+    assert !m.busy()
+    m.row.step(1.0)
+    assert m.busy()
+    for _ in 0..120u32 { m.advance(LIVING_TICK, NOBODY) }
+    assert !m.busy() && m.index() == 1
+}
+
+test "a cut vessel runs dry and heals" {
+    let c = Circulation.new()
+    c.cut(1, true)
+    for _ in 0..240u32 { c.advance(LIVING_TICK, NOBODY) }
+    assert c.organs[1].flow < 0.01 && c.organs[0].flow > 0.99
+    let stopped = c.organs[1].run
+    c.advance(LIVING_TICK, NOBODY)
+    assert c.organs[1].run - stopped < 0.01
+    c.cut(1, false)
+    for _ in 0..240u32 { c.advance(LIVING_TICK, NOBODY) }
+    assert c.organs[1].flow > 0.99
+}
+
+test "a click makes the heart race and it calms down again" {
+    let c = Circulation.new()
+    let _ = c.frame(1180.0, 560.0, 1.0)
+    let rest = c.rate
+    c.tap(0.02, 0.02)
+    assert c.rate == rest
+    c.tap(0.5, 0.5)
+    assert c.rate > rest * 2.0
+    for _ in 0..1200u32 { c.advance(LIVING_TICK, NOBODY) }
+    assert c.rate < rest * 1.05
+}
+
+test "places stay on the stage, on their own side" {
+    let c = Circulation.new()
+    c.join(3, 5)
+    c.join(6, 6)
+    assert c.organs.len() == 8 && c.inward == 3
+    let _ = c.frame(360.0, 560.0, 1.0)
+    for i in 0..8u32 {
+        let (x, y) = c.spot_of(i)
+        assert (x < 0.0) == (i < 3) && x.abs() < 180.0 && y.abs() < 280.0
+    }
+}
+
+/// A plan of two tasks: the first has two parts, and the second needs the first.
+priv fn short_plan() -> DripPlan {
+    let d = DripPlan.new()
+    let _ = d.add(-1i32)
+    let _ = d.add(0)
+    let _ = d.add(0)
+    let _ = d.add(-1i32)
+    d.need(3, 0)
+    for i in 0..4u32 { d.place(i, 30.0, 40.0 + i.to_f32() * 50.0, true) }
+    d
+}
+
+test "a task takes its progress from its parts" {
+    let d = short_plan()
+    assert d.progress(0).number() == 0
+    d.set(1, 2)
+    assert d.progress(0).number() == 1 && d.share(0) == 0.5
+    d.set(2, 3)
+    assert d.progress(0).number() == 3
+    d.set(1, 1)
+    assert d.progress(0).number() == 1
+    d.set(1, 0)
+    assert d.progress(0).number() == 3
+    d.set(1, 2)
+    d.set(2, 2)
+    assert d.progress(0).number() == 2 && d.state() == 1 + 2 * 256
+}
+
+test "a task that waits for another cannot be moved on" {
+    let d = short_plan()
+    assert d.blocked(3) && !d.turn(3) && d.progress(3).number() == 0
+    assert d.turn(0)
+    assert d.progress(1).number() == 2 && d.progress(2).number() == 2
+    assert !d.blocked(3) && d.turn(3) && d.progress(3).number() == 1
+    assert !d.turn(9)
+}
+
+test "the blood runs down past what is done and then rests" {
+    let d = short_plan()
+    let before = d.goal()
+    assert before < 40.0
+    let _ = d.turn(0)
+    let _ = d.turn(3)
+    let _ = d.turn(3)
+    assert d.goal() == 190.0
+    for _ in 0..400u32 { d.advance(LIVING_TICK, NOBODY) }
+    assert (d.level - 190.0).abs() < 0.5 && !d.busy()
+    // Part of nothing, and a part of a part, both stand alone.
+    assert d.tasks[d.add(77).to_u64()].parent == -1 && d.tasks[d.add(1).to_u64()].parent == -1
+}

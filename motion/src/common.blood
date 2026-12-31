@@ -1,0 +1,23 @@
+/// Small numeric helpers the motion types share.
+namespace serumui.motion
+
+/// Limits a frame step to `0..0.1` seconds. NaN and negative steps count as no time.
+pub fn clamp_step(dt: f32) -> f32 {
+    if !(dt > 0.0) { return 0.0 }
+    if dt > 0.1 { 0.1 } else { dt }
+}
+
+/// `v`, or `fallback` when `v` is NaN or infinite.
+pub fn finite_or(v: f32, fallback: f32) -> f32 { if std.f32.is_finite(v) { v } else { fallback } }
+
+/// Limits `v` to `lo..hi`. When the range is empty `lo` wins.
+pub fn clamp(v: f32, lo: f32, hi: f32) -> f32 {
+    if v > hi && hi > lo { return hi }
+    if v < lo || hi <= lo { return lo }
+    v
+}
+
+/// Moves `start` towards `to` at `rate` per second. Two half steps land where one full step does.
+pub fn approach(start: f32, to: f32, rate: f32, dt: f32) -> f32 {
+    to + (start - to) * (-(rate * dt)).exp()
+}

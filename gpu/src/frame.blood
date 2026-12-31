@@ -1,0 +1,162 @@
+/// The `SGF1` frame: GPU resources and draws in one buffer that a small player runs on WebGPU or WebGL2.
+///
+/// Layout, all little-endian `u32` or `f32` words:
+///   magic, version, flags, byte length of the commands, byte length of the data, then both parts.
+/// Drawing happens in passes. Each pass fills a target, and later passes can read it as a texture.
+/// Every command is its code followed by its arguments. Shaders, meshes and uniforms are
+/// (offset, byte length) pairs into the data. Players: `site/gpu/webgpu.js` and `site/gpu/webgl2.js`.
+namespace serumui.gpu
+
+pub const FRAME_MAGIC: u32 = 0x31464753
+pub const FRAME_VERSION: u32 = 2
+
+pub const OP_SIZE: u32 = 1
+pub const OP_PIPELINE: u32 = 2
+pub const OP_MESH: u32 = 3
+pub const OP_INSTANCES: u32 = 4
+pub const OP_UNIFORMS: u32 = 5
+pub const OP_PASS: u32 = 6
+pub const OP_DRAW: u32 = 7
+pub const OP_TARGET: u32 = 8
+
+/// The target that is the canvas itself.
+pub const CANVAS: u32 = 0
+/// Texture numbers from here on are images the host paints, in the order it gives them.
+pub const HOST_IMAGE: u32 = 100
+
+/// Four half floats a pixel. Holds alpha.
+pub const FORMAT_HDR: u32 = 0
+/// Packed colour in half the memory, without alpha.
+pub const FORMAT_GLOW: u32 = 1
+/// One half float, for depth or height.
+pub const FORMAT_ONE: u32 = 2
+
+/// Target flag: has a depth buffer.
+pub const TARGET_DEPTH: u32 = 1
+/// Target flag: smooths edges with four samples a pixel.
+pub const TARGET_SMOOTH: u32 = 2
+
+/// Pipeline flag: draws instanced meshes. Without it the pipeline covers the canvas with one triangle.
+pub const PIPE_MESH: u32 = 1
+/// Pipeline flag: blends over what is there, with premultiplied alpha.
+pub const PIPE_BLEND: u32 = 2
+/// Pipeline flag: adds to what is there.
+pub const PIPE_ADD: u32 = 4
+
+/// Bytes of one mesh vertex: position, normal and how open it is to the light around it.
+pub const VERTEX_BYTES: u64 = 28
+/// Bytes of one instance: a 3x4 transform by rows, then colour with roughness, then four material values.
+pub const INSTANCE_BYTES: u64 = 80
+
+/// One shader in both languages. The uniform block is binding 0 of group 0 in WGSL and `Globals` in GLSL.
+/// Textures are `t0` to `t3` in both.
+pub struct Shader { pub glsl_vert: str, pub glsl_frag: str, pub wgsl: str }
+
+pub struct Frame { priv ops: std.bytes.Bytes, priv data: std.bytes.Bytes }
+
+pub fn Frame.new() -> Frame {
+    Frame { ops: std.bytes.Bytes.new(), data: std.bytes.Bytes.new() }
+}
+
+priv fn Frame.text(mut f: Frame, s: str) {
+    f.ops.push_u32_le(f.data.len().to_u32())
+    f.ops.push_u32_le(s.len().to_u32())
+    f.data.push_str(s)
+    while f.data.len() % 4 != 0 { f.data.push_byte(0u8) }
+}
+
+priv fn Frame.floats(mut f: Frame, values: [f32]) {
+    f.ops.push_u32_le(f.data.len().to_u32())
+    f.ops.push_u32_le((values.len() * 4).to_u32())
+    for i in 0..values.len() { f.data.push_u32_le(std.f32.to_bits(values[i])) }
+}
+
+priv fn Frame.float(mut f: Frame, v: f32) { f.ops.push_u32_le(std.f32.to_bits(v)) }
+
+/// Sets the canvas size. The player multiplies by `dpr` and rounds.
+pub fn Frame.size(mut f: Frame, css_w: f32, css_h: f32, dpr: f32) {
+    f.ops.push_u32_le(OP_SIZE)
+    f.float(css_w)
+    f.float(css_h)
+    f.float(dpr)
+}
+
+pub fn Frame.pipeline(mut f: Frame, id: u32, flags: u32, shader: Shader) {
+    f.ops.push_u32_le(OP_PIPELINE)
+    f.ops.push_u32_le(id)
+    f.ops.push_u32_le(flags)
+    f.text(shader.glsl_vert)
+    f.text(shader.glsl_frag)
+    f.text(shader.wgsl)
+}
+
+pub fn Frame.mesh(mut f: Frame, id: u32, m: Mesh) {
+    f.ops.push_u32_le(OP_MESH)
+    f.ops.push_u32_le(id)
+    f.floats(m.vertices)
+    f.ops.push_u32_le(f.data.len().to_u32())
+    f.ops.push_u32_le(m.indices.len().to_u32())
+    for i in 0..m.indices.len() { f.data.push_u32_le(m.indices[i]) }
+}
+
+/// Uploads instance data. Give each buffer one upload in a frame: WebGPU keeps only the last.
+pub fn Frame.instances(mut f: Frame, id: u32, values: [f32]) {
+    f.ops.push_u32_le(OP_INSTANCES)
+    f.ops.push_u32_le(id)
+    f.floats(values)
+}
+
+/// Uploads the uniform block `id`. Lay it out in whole `vec4`s, which both languages read alike.
+pub fn Frame.uniforms(mut f: Frame, id: u32, values: [f32]) {
+    f.ops.push_u32_le(OP_UNIFORMS)
+    f.ops.push_u32_le(id)
+    f.floats(values)
+}
+
+/// Declares target `id`: the canvas size divided by `divide`, or `fixed` pixels square when that is not 0.
+/// Players keep it until its size changes.
+pub fn Frame.target(mut f: Frame, id: u32, format: u32, flags: u32, divide: u32, fixed: u32) {
+    for v in [OP_TARGET, id, format, flags, divide, fixed] { f.ops.push_u32_le(v) }
+}
+
+/// Clears `target` and starts drawing into it.
+pub fn Frame.pass(mut f: Frame, target: u32, r: f32, g: f32, b: f32, a: f32) {
+    for v in [OP_PASS, target, 0u32] { f.ops.push_u32_le(v) }
+    for v in [r, g, b, a] { f.float(v) }
+}
+
+/// Goes on drawing into `target` over what it holds.
+pub fn Frame.resume(mut f: Frame, target: u32) {
+    for v in [OP_PASS, target, 1u32, 0u32, 0u32, 0u32, 0u32] { f.ops.push_u32_le(v) }
+}
+
+/// Covers the target with `pipeline`, which reads `textures`. 0 is no texture.
+pub fn Frame.cover(mut f: Frame, pipeline: u32, uniforms: u32, textures: [u32; 4]) {
+    f.draw(pipeline, uniforms, Batch { mesh: 0, first: 0, count: 1 }, 0, textures)
+}
+
+/// Draws a batch of the instances in buffer `instances`.
+pub fn Frame.draw(mut f: Frame, pipeline: u32, uniforms: u32, batch: Batch, instances: u32, textures: [u32; 4]) {
+    if batch.count == 0 { return }
+    for v in [OP_DRAW, pipeline, uniforms, batch.mesh, instances, batch.first, batch.count] { f.ops.push_u32_le(v) }
+    for v in textures { f.ops.push_u32_le(v) }
+}
+
+pub fn Frame.to_vec(f: Frame) -> Vec<u8> {
+    let out = std.bytes.Bytes.with_capacity(20 + f.ops.len() + f.data.len())
+    out.push_u32_le(FRAME_MAGIC)
+    out.push_u32_le(FRAME_VERSION)
+    out.push_u32_le(0)
+    out.push_u32_le(f.ops.len().to_u32())
+    out.push_u32_le(f.data.len().to_u32())
+    out.push_bytes(f.ops.view_of())
+    out.push_bytes(f.data.view_of())
+    std.bytes.Bytes.into_vec(move out)
+}
+
+/// Copies a finished frame into the host's buffer. Returns false, and writes nothing, when it does not fit.
+pub fn copy_frame(bytes: [u8], mut out: [u8]) -> bool {
+    if bytes.len() > out.len() { return false }
+    for i in 0..bytes.len() { out[i] = bytes[i] }
+    true
+}

@@ -1,0 +1,112 @@
+/// WebAssembly exports for the clot code. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("code_open")
+pub fn code_open() -> u64 { std.hot.box_new<Code>(Code.new()) }
+
+@export("code_close")
+pub fn code_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Code>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("code_tint")
+pub fn code_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return }
+    c.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<Code>(h, move c)
+}
+
+/// Less motion, for people who asked for it.
+@export("code_calm")
+pub fn code_calm(h: u64, on: u32) {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return }
+    c.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Code>(h, move c)
+}
+
+@export("code_advance")
+pub fn code_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return }
+    c.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Code>(h, move c)
+}
+
+/// Adds one byte of the text to come.
+@export("code_byte")
+pub fn code_byte(h: u64, b: u32) {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return }
+    c.byte(b)
+    let _ = std.hot.try_box_put<Code>(h, move c)
+}
+
+/// How the cells come: 0 clot, 1 beat, 2 drip, 3 vein.
+@export("code_arrival")
+pub fn code_arrival(h: u64, n: u32) {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return }
+    c.set_arrival(n)
+    let _ = std.hot.try_box_put<Code>(h, move c)
+}
+
+/// Calls the cells together, or lets them go.
+@export("code_show")
+pub fn code_show(h: u64, on: u32) {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return }
+    c.show(on != 0)
+    let _ = std.hot.try_box_put<Code>(h, move c)
+}
+
+/// A click, 0..1 across and up the canvas.
+@export("code_pulse")
+pub fn code_pulse(h: u64, x: f32, y: f32) {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return }
+    c.tap(x, y)
+    let _ = std.hot.try_box_put<Code>(h, move c)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("code_reset")
+pub fn code_reset(h: u64) {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return }
+    c.stage.uploaded = false
+    let _ = std.hot.try_box_put<Code>(h, move c)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("code_busy")
+pub fn code_busy(h: u64) -> u32 {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return 0u32 }
+    let busy = c.busy()
+    let _ = std.hot.try_box_put<Code>(h, move c)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// 1 once the code can be read, 2 while it is called for.
+@export("code_index")
+pub fn code_index(h: u64) -> u32 {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return 0u32 }
+    let state = c.state()
+    let _ = std.hot.try_box_put<Code>(h, move c)
+    state
+}
+
+/// Turns the bytes given so far into a code. Returns modules along one side, or 0 when the text is too long.
+@export("code_make")
+pub fn code_make(h: u64) -> u32 {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return 0u32 }
+    let value = if c.make() { c.size.to_u32() } else { 0u32 }
+    let _ = std.hot.try_box_put<Code>(h, move c)
+    value
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("code_frame")
+pub fn code_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(c) = std.hot.try_box_take<Code>(h) else { return 0u32 }
+    let bytes = c.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { c.stage.uploaded = true }
+    let _ = std.hot.try_box_put<Code>(h, move c)
+    n.to_u32()
+}

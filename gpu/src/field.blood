@@ -1,0 +1,121 @@
+/// State shared by full-canvas shader components: clock, eased pointer, click pulses and palette.
+namespace serumui.gpu
+
+/// Pulses alive at once. A new one replaces the oldest.
+pub const PULSES: u64 = 4
+
+/// Seconds until a pulse has faded out.
+pub const PULSE_LIFE: f32 = 2.4
+
+/// Longest step one frame may take, so a tab that was asleep does not jump.
+pub const MAX_STEP: f32 = 0.1
+
+const POINTER_RATE: f32 = 7.0
+const HOVER_RATE: f32 = 4.0
+
+/// One click ripple. `age` counts seconds and `PULSE_LIFE` means spent.
+@derive(Copy)
+pub struct Pulse {
+    pub x: f32,
+    pub y: f32,
+    pub age: f32,
+}
+
+/// Linear 0..1 colour channels as written in the palette (sRGB values).
+@derive(Copy)
+pub struct Tint {
+    pub r: f32,
+    pub g: f32,
+    pub b: f32,
+}
+
+/// Unpacks `0xRRGGBB`. Bits above the low 24 are ignored.
+pub fn tint_from_rgb(rgb: u32) -> Tint {
+    Tint {
+        r: ((rgb >> 16u32) & 255u32).to_f32() / 255.0f32,
+        g: ((rgb >> 8u32) & 255u32).to_f32() / 255.0f32,
+        b: (rgb & 255u32).to_f32() / 255.0f32,
+    }
+}
+
+/// Where the pointer is, in 0..1 of the canvas with y pointing up.
+@derive(Copy)
+pub struct Pointer {
+    pub x: f32,
+    pub y: f32,
+    pub inside: bool,
+}
+
+pub struct Field {
+    pub time: f64,
+    pub x: f32,
+    pub y: f32,
+    /// 0 when the pointer is away, 1 when it has settled on the canvas.
+    pub hover: f32,
+    pub pulses: [Pulse; 4],
+    pub base: Tint,
+    pub accent: Tint,
+    pub light: Tint,
+}
+
+pub fn Field.new(start: f64) -> Field {
+    Field {
+        time: start,
+        x: 0.5f32,
+        y: 0.5f32,
+        hover: 0.0f32,
+        pulses: [Pulse { x: 0.5f32, y: 0.5f32, age: PULSE_LIFE }; 4],
+        base: tint_from_rgb(0x060607u32),
+        accent: tint_from_rgb(0xe02424u32),
+        light: tint_from_rgb(0xf3f1edu32),
+    }
+}
+
+/// Limits a frame step to `0..MAX_STEP`. NaN and negative steps count as no time.
+pub fn clamp_step(dt: f32) -> f32 {
+    if !(dt > 0.0f32) { return 0.0f32 }
+    if dt > MAX_STEP { MAX_STEP } else { dt }
+}
+
+/// Moves `from` towards `to` at `rate` per second. Two half steps land where one full step does.
+pub fn ease_to(start: f32, to: f32, rate: f32, dt: f32) -> f32 {
+    to + (start - to) * (-(rate * dt)).exp()
+}
+
+/// Advances the clock, pointer and pulses by `dt` seconds.
+pub fn Field.advance(mut f: Field, dt: f32, p: Pointer) {
+    let step = clamp_step(dt)
+    f.time += step.to_f64()
+    if p.inside {
+        f.x = ease_to(f.x, p.x, POINTER_RATE, step)
+        f.y = ease_to(f.y, p.y, POINTER_RATE, step)
+    }
+    f.hover = ease_to(f.hover, if p.inside { 1.0f32 } else { 0.0f32 }, HOVER_RATE, step)
+    for i in 0..PULSES {
+        let age = f.pulses[i].age + step
+        f.pulses[i].age = if age > PULSE_LIFE { PULSE_LIFE } else { age }
+    }
+}
+
+/// Starts a pulse at `x`, `y`, replacing the oldest one.
+pub fn Field.pulse(mut f: Field, x: f32, y: f32) {
+    let oldest: u64 = 0
+    for i in 1..PULSES {
+        if f.pulses[i].age > f.pulses[oldest].age { oldest = i }
+    }
+    f.pulses[oldest] = Pulse { x, y, age: 0.0f32 }
+}
+
+/// Pulses as `x, y, age, strength` for a `vec4[4]` uniform. Strength falls from 1 to 0.
+pub fn Field.pulse_uniform(f: Field) -> [f32; 16] {
+    let out: [f32; 16] = [0.0f32; 16]
+    for i in 0..PULSES {
+        let p = f.pulses[i]
+        let left = 1.0f32 - p.age / PULSE_LIFE
+        out[i * 4] = p.x
+        out[i * 4 + 1] = p.y
+        out[i * 4 + 2] = p.age
+        out[i * 4 + 3] = left * left
+    }
+    out
+}

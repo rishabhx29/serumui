@@ -1,0 +1,130 @@
+/// Shader for `Sheets`: flat strips of a picture in space, seen in perspective.
+namespace serumui.gpu
+
+/// `view` is the stage and the light along the edge, and `eye` the point it is seen from: x, y and its distance, in CSS pixels.
+/// `look` is colour split, picture zoom, softness and lines of writing. `shape` is the sheet's size, its corner radius,
+/// and 1 when strips run up it instead of across.
+const SHEET_GLSL_BLOCK: str = """
+layout(std140) uniform Globals { vec4 view; vec4 eye; vec4 look; vec4 shape; } g;
+"""
+
+const SHEET_GLSL_VERT: str = """
+layout(location = 0) in vec3 a_pos;
+layout(location = 2) in vec4 a_row0;
+layout(location = 3) in vec4 a_row1;
+layout(location = 4) in vec4 a_row2;
+layout(location = 5) in vec4 a_color;
+layout(location = 6) in vec4 a_material;
+out vec2 v_uv;
+out float v_shade;
+flat out vec4 v_color;
+flat out vec4 v_more;
+void main() {
+  vec4 p = vec4(a_pos.xy, 0.0, 1.0);
+  vec3 q = vec3(dot(a_row0, p), dot(a_row1, p), dot(a_row2, p));
+  float w = (g.eye.z - q.z) / g.eye.z;
+  gl_Position = vec4((q.xy - g.eye.xy * (1.0 - w)) / (g.view.xy * 0.5), w - 0.02, w);
+  v_uv = vec2(mix(a_material.x, a_material.y, a_pos.x), a_pos.y);
+  if (g.shape.w > 0.5) { v_uv = v_uv.yx; }
+  v_shade = mix(a_row0.z, a_row1.z, a_pos.x);
+  v_color = a_color;
+  v_more = vec4(a_row2.z, a_material.z, a_material.w, 0.0);
+}
+"""
+
+const SHEET_GLSL_FRAG: str = """
+in vec2 v_uv;
+in float v_shade;
+flat in vec4 v_color;
+flat in vec4 v_more;
+out vec4 o_color;
+void main() {
+  vec2 uv = vec2(v_uv.x - 0.5, 0.5 - v_uv.y) / g.look.y + 0.5 + vec2(v_more.y, 0.0);
+  vec2 split = vec2(g.look.x, 0.0);
+  vec4 c = texture(t0, uv);
+  vec4 red = texture(t0, uv + split);
+  vec4 blue = texture(t0, uv - split);
+  c = vec4(red.r, c.g, blue.b, max(c.a, max(red.a, blue.a)));
+  c = mix(c, vec4(v_color.rgb, 1.0), v_color.a);
+  float a = v_more.x;
+  if (g.shape.z > 0.0) {
+    vec2 e = abs(v_uv - 0.5) * g.shape.xy - g.shape.xy * 0.5 + g.shape.z;
+    float d = length(max(e, vec2(0.0))) + min(max(e.x, e.y), 0.0) - g.shape.z;
+    c = vec4(mix(c.rgb, vec3(1.0), g.view.z * smoothstep(-2.0, -0.8, d)), c.a);
+    a *= 1.0 - smoothstep(-0.7, 0.7, d);
+  }
+  if (g.look.z > 0.0) { a *= pow(max(4.0 * v_uv.y * (1.0 - v_uv.y), 0.0), g.look.z); }
+  if (g.look.w > 0.0) {
+    float at = (floor((1.0 - v_uv.y) * g.look.w) + v_uv.x) / g.look.w;
+    a *= 1.0 - smoothstep(v_more.z - 0.012, v_more.z, at);
+  }
+  c = vec4(c.rgb * v_shade, c.a) * a;
+  if (c.a < 0.004) { discard; }
+  o_color = c;
+}
+"""
+
+const SHEET_WGSL: str = """
+struct Globals { view: vec4f, eye: vec4f, look: vec4f, shape: vec4f }
+@group(0) @binding(0) var<uniform> g: Globals;
+struct In {
+  @location(0) pos: vec3f,
+  @location(2) row0: vec4f,
+  @location(3) row1: vec4f,
+  @location(4) row2: vec4f,
+  @location(5) color: vec4f,
+  @location(6) material: vec4f,
+}
+struct Out {
+  @builtin(position) position: vec4f,
+  @location(0) uv: vec2f,
+  @location(1) shade: f32,
+  @location(2) @interpolate(flat) color: vec4f,
+  @location(3) @interpolate(flat) more: vec4f,
+}
+@vertex fn vs(v: In) -> Out {
+  let p = vec4f(v.pos.xy, 0.0, 1.0);
+  let q = vec3f(dot(v.row0, p), dot(v.row1, p), dot(v.row2, p));
+  let w = (g.eye.z - q.z) / g.eye.z;
+  var at = vec2f(mix(v.material.x, v.material.y, v.pos.x), v.pos.y);
+  if (g.shape.w > 0.5) { at = at.yx; }
+  return Out(vec4f((q.xy - g.eye.xy * (1.0 - w)) / (g.view.xy * 0.5), w - 0.02, w),
+    at, mix(v.row0.z, v.row1.z, v.pos.x),
+    v.color, vec4f(v.row2.z, v.material.z, v.material.w, 0.0));
+}
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  let uv = vec2f(in.uv.x - 0.5, 0.5 - in.uv.y) / g.look.y + 0.5 + vec2f(in.more.y, 0.0);
+  let split = vec2f(g.look.x, 0.0);
+  var c = textureSample(t0, samp, uv);
+  let red = textureSample(t0, samp, uv + split);
+  let blue = textureSample(t0, samp, uv - split);
+  c = vec4f(red.r, c.g, blue.b, max(c.a, max(red.a, blue.a)));
+  c = mix(c, vec4f(in.color.rgb, 1.0), in.color.a);
+  var a = in.more.x;
+  if (g.shape.z > 0.0) {
+    let e = abs(in.uv - 0.5) * g.shape.xy - g.shape.xy * 0.5 + g.shape.z;
+    let d = length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - g.shape.z;
+    c = vec4f(mix(c.rgb, vec3f(1.0), g.view.z * smoothstep(-2.0, -0.8, d)), c.a);
+    a *= 1.0 - smoothstep(-0.7, 0.7, d);
+  }
+  if (g.look.z > 0.0) { a *= pow(max(4.0 * in.uv.y * (1.0 - in.uv.y), 0.0), g.look.z); }
+  if (g.look.w > 0.0) {
+    let at = (floor((1.0 - in.uv.y) * g.look.w) + in.uv.x) / g.look.w;
+    a *= 1.0 - smoothstep(in.more.z - 0.012, in.more.z, at);
+  }
+  c = vec4f(c.rgb * in.shade, c.a) * a;
+  if (c.a < 0.004) { discard; }
+  return c;
+}
+"""
+
+/// Lays a finished target on the canvas, with a little grain against banding.
+const LAY_GLSL: str = """
+void main() { o_color = vec4(textureLod(t0, v_tex, 0.0).rgb + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 1.0); }
+"""
+
+const LAY_WGSL: str = """
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  return vec4f(textureSampleLevel(t0, samp, in.tex, 0.0).rgb + (ign(in.position.xy) - 0.5) / 255.0, 1.0);
+}
+"""

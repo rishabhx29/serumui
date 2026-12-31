@@ -1,0 +1,164 @@
+/// Moon dial: pictures stand round the rim of a blood moon and turn past like the numbers of a clock.
+/// Every picture has its own phase of the moon, and the moon lights the one in front.
+namespace serumui.gpu
+
+/// Radians from one picture to the next.
+const DIAL_STEP: f32 = 0.31
+/// Pictures drawn on either side of the one in front.
+const DIAL_SIDE: i32 = 6
+/// Width of a picture over its height.
+pub const DIAL_SHAPE: f32 = 1.6
+/// Seconds an eclipse lasts.
+const DIAL_ECLIPSE: f32 = 3.4
+
+pub struct Dial {
+    pub stage: Stage,
+    pub row: Glide,
+    /// Seconds into an eclipse, or `DIAL_ECLIPSE`.
+    pub dark: f32,
+    priv clock: f32,
+}
+
+/// The dial's measures in CSS pixels from the middle of the stage: the hub, the moon, the ring of pictures and a picture's width.
+@derive(Copy)
+pub struct DialPlan { pub x: f32, pub y: f32, pub moon: f32, pub ring: f32, pub wide: f32 }
+
+pub fn Dial.new() -> Dial { Dial { stage: Stage.new(), row: Glide.new(), dark: DIAL_ECLIPSE, clock: 0.0 } }
+
+pub fn Dial.set_calm(mut d: Dial, on: bool) {
+    d.stage.calm = on
+    if on { d.dark = DIAL_ECLIPSE }
+}
+
+pub fn Dial.plan(d: Dial) -> DialPlan {
+    // A narrow stage keeps its lower part free for the words.
+    let slim = d.stage.w < 640.0
+    let u = d.stage.h.min(d.stage.w / (if slim { 0.82f32 } else { 1.5 }))
+    DialPlan {
+        x: -d.stage.w * 0.5 - u * 0.04, y: if slim { d.stage.h * 0.1 } else { 0.0 },
+        moon: u * 0.44, ring: u * 0.65, wide: u * 0.29,
+    }
+}
+
+/// The picture in front, 0 to `cards - 1`.
+pub fn Dial.index(d: Dial) -> u32 { wrap_card(d.row.at.round().to_i32(), d.stage.cards) }
+
+/// Middle, angle and size of the picture `off` places after the one in front.
+pub fn DialPlan.place(p: DialPlan, off: f32) -> (f32, f32, f32, f32) {
+    let angle = -off * DIAL_STEP
+    let front = hill(off, 0.0, 0.62)
+    let r = p.ring + p.wide * 0.09 * front
+    (p.x + r * angle.cos(), p.y + r * angle.sin(), angle, 1.0 + 0.16 * front)
+}
+
+/// How many places after the one in front the picture at a point is, counting from `row.at` rounded.
+priv fn Dial.hit(d: Dial, x: f32, y: f32) -> Option<i32> {
+    let (px, py) = d.stage.spot(x, y)
+    let p = d.plan()
+    let middle = d.row.at.round()
+    for k in 0..DIAL_SIDE + 1 {
+        for off in [k, -k] {
+            let (cx, cy, angle, size) = p.place(middle + off.to_f32() - d.row.at)
+            let (dx, dy) = (px - cx, py - cy)
+            let along = dx * angle.cos() + dy * angle.sin()
+            let across = dy * angle.cos() - dx * angle.sin()
+            if along.abs() < p.wide * size * 0.5 && across.abs() < p.wide * size * 0.5 / DIAL_SHAPE { return .Some(off) }
+        }
+    }
+    .None
+}
+
+priv fn Dial.on_moon(d: Dial, x: f32, y: f32) -> bool {
+    let (px, py) = d.stage.spot(x, y)
+    let p = d.plan()
+    let (dx, dy) = (px - p.x, py - p.y)
+    dx * dx + dy * dy < p.moon * p.moon
+}
+
+/// The picture in front in the low byte, 512 while the pointer is over a picture or the moon.
+pub fn Dial.state(d: Dial) -> u32 {
+    let q = d.stage.pointer
+    let over = q.inside && (d.on_moon(q.x, q.y) || d.hit(q.x, q.y).is_some())
+    d.index() + (if over { 512u32 } else { 0 })
+}
+
+/// A click brings a picture to the front. A click on the moon puts it out for a moment.
+pub fn Dial.tap(mut d: Dial, x: f32, y: f32) {
+    if d.hit(x, y) is .Some(off) { d.row.head_for(d.row.at.round() + off.to_f32()) }
+    else if d.on_moon(x, y) && !d.stage.calm && d.dark >= DIAL_ECLIPSE { d.dark = 0.0 }
+}
+
+/// The rim follows the hand: up and down, or sideways on a phone that scrolls the other way.
+pub fn Dial.drag(mut d: Dial, dx: f32, dy: f32, dt: f32) {
+    d.row.drag((if dy.abs() >= dx.abs() { dy } else { -dx }) / (d.plan().ring * DIAL_STEP), dt)
+}
+
+pub fn Dial.nudge(mut d: Dial, pixels: f32) { d.row.nudge(pixels / 220.0) }
+
+/// The moon never stands still, unless no motion is wanted.
+pub fn Dial.busy(d: Dial) -> bool { !d.stage.calm || d.row.busy() }
+
+pub fn Dial.advance(mut d: Dial, dt: f32, p: Pointer) {
+    d.stage.pace.tick(dt)
+    d.stage.pointer = p
+    let step = clamp_step(dt)
+    if step == 0.0 { return }
+    if !d.stage.calm { d.clock += step }
+    d.dark = (d.dark + step).min(DIAL_ECLIPSE)
+    d.row.advance(step, if d.stage.calm { 40.0 } else { 6.5 })
+}
+
+/// How far the shadow covers the moon, 0 to 1.
+pub fn Dial.shadow(d: Dial) -> f32 { ramp(0.0, 1.1, d.dark) * (1.0 - ramp(2.1, DIAL_ECLIPSE, d.dark)) }
+
+pub fn Dial.frame(mut d: Dial, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    d.stage.w = css_w
+    d.stage.h = css_h
+    f.size(css_w, css_h, dpr * d.stage.pace.scale())
+    if !d.stage.uploaded {
+        f.sheet_shaders()
+        f.cover_pipeline(1, 0, "${MOON_GLSL}${MOON_MAIN_GLSL}", "${MOON_WGSL}${MOON_MAIN_WGSL}")
+    }
+    let p = d.plan()
+    let shadow = d.shadow()
+    let s = Sheets.new()
+    let look = s.style(SheetStyle { w: p.wide, h: p.wide / DIAL_SHAPE, radius: p.wide * 0.045, rim: 0.22, zoom: 1.12 })
+    let front = d.row.at.round().to_i32()
+    // From the far ends to the middle, so the one in front lies on top.
+    for k in 0..DIAL_SIDE + 1 {
+        let far = DIAL_SIDE - k
+        for side in [1i32, -1] {
+            if far == 0 && side < 0 { continue }
+            let card = front + far * side
+            let off = card.to_f32() - d.row.at
+            let (cx, cy, angle, size) = p.place(off)
+            let (w, h) = (p.wide * size, p.wide * size / DIAL_SHAPE)
+            let along = math.Vec3.new(angle.cos() * w, angle.sin() * w, 0.0)
+            let up = math.Vec3.new(-angle.sin() * h, angle.cos() * h, 0.0)
+            let left = math.Vec3.new(cx, cy, 0.0).sub(along.scale(0.5)).sub(up.scale(0.5))
+            // The end next to the moon is the brighter one, and in an eclipse all go dim but the one in front.
+            let near = hill(off, 0.0, 1.1)
+            let lit = 0.5 + 0.5 * near - 0.4 * shadow * (1.0 - near)
+            s.add(HOST_IMAGE + wrap_card(card, d.stage.cards), look, Strip {
+                left, right: left.add(along), up, shade0: lit * 1.06, shade1: lit * 0.94,
+            }, Paint { shift: (off * 0.02).max(-0.05).min(0.05), alpha: ramp(0.0, 0.8, DIAL_SIDE.to_f32() - off.abs()) })
+        }
+    }
+    f.target(SCENE, FORMAT_HDR, TARGET_SMOOTH, 1, 0)
+    f.sheet_styles(s, css_w, css_h, Eye { far: 4000.0 })
+    let n = d.stage.cards.to_f32()
+    // The first picture has a moon that is almost full. Going round once goes through a whole month.
+    let phase = (d.row.at / n + 0.06) * TURN
+    let g: Vec<f32> = [css_w, css_h, p.moon, d.clock, p.x, p.y, phase, shadow, d.row.at * DIAL_STEP, DIAL_STEP, p.ring, 0.0]
+    push_tint(mut g, d.stage.base)
+    push_tint(mut g, d.stage.accent)
+    push_tint(mut g, d.stage.light)
+    f.uniforms(1, g)
+    f.instances(1, s.floats.clone())
+    f.pass(SCENE, d.stage.base.r, d.stage.base.g, d.stage.base.b, 1.0)
+    f.cover(1, 1, [0, 0, 0, 0])
+    f.draw_sheets(s, 1)
+    f.lay(1)
+    f.to_vec()
+}

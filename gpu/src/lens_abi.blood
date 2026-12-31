@@ -1,0 +1,142 @@
+/// WebAssembly exports for the lens carousel. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("lens_open")
+pub fn lens_open() -> u64 { std.hot.box_new<Lens>(Lens.new()) }
+
+@export("lens_close")
+pub fn lens_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Lens>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the glow round the rim, 2 the light in the glass.
+@export("lens_tint")
+pub fn lens_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    let t = tint_from_rgb(rgb)
+    match slot {
+        0u32 => { l.base = t }
+        1u32 => { l.ring = t }
+        2u32 => { l.shine = t }
+        _ => {}
+    }
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// Says how many pictures the host painted, 1 to 16.
+@export("lens_cards")
+pub fn lens_cards(h: u64, count: u32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    if count >= 1 && count <= LENS_CARDS_MAX { l.cards = count }
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// Drops the entrance and the shimmer, for people who asked for less motion.
+@export("lens_calm")
+pub fn lens_calm(h: u64, on: u32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    l.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// Says whether a finger points, not a mouse.
+@export("lens_touch")
+pub fn lens_touch(h: u64, on: u32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    l.touch = on != 0
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+@export("lens_advance")
+pub fn lens_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    l.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// Moves by `count` pictures. Negative goes back.
+@export("lens_step")
+pub fn lens_step(h: u64, count: f32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    l.step(count)
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// A click, 0..1 across and up the canvas.
+@export("lens_pulse")
+pub fn lens_pulse(h: u64, x: f32, y: f32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    l.tap(x, y)
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// Opens the picture in front, or puts it back.
+@export("lens_focus")
+pub fn lens_focus(h: u64, on: u32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    if on != 0 { l.open() } else { l.close() }
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// Says whether a hand holds the row.
+@export("lens_hold")
+pub fn lens_hold(h: u64, held: u32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    if held != 0 { l.grab() } else { l.release() }
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// Follows a hand that moved by CSS pixels in `dt` seconds.
+@export("lens_drag")
+pub fn lens_drag(h: u64, dx: f32, _dy: f32, dt: f32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    l.drag(dx, dt)
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// A sideways turn of the wheel, in CSS pixels.
+@export("lens_nudge")
+pub fn lens_nudge(h: u64, pixels: f32) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    l.nudge(pixels)
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// Tells the carousel that the browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("lens_reset")
+pub fn lens_reset(h: u64) {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return }
+    l.uploaded = false
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("lens_busy")
+pub fn lens_busy(h: u64) -> u32 {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return 0u32 }
+    let busy = l.busy()
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// The picture in front in the low byte. 256 is added while it is open, 512 while the pointer is over
+/// a picture, and 1024 once the pictures have come in.
+@export("lens_index")
+pub fn lens_index(h: u64) -> u32 {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return 0u32 }
+    let s = l.state()
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+    s
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("lens_frame")
+pub fn lens_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(l) = std.hot.try_box_take<Lens>(h) else { return 0u32 }
+    let bytes = l.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { l.uploaded = true }
+    let _ = std.hot.try_box_put<Lens>(h, move l)
+    n.to_u32()
+}

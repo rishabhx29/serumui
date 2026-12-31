@@ -1,0 +1,94 @@
+/// WebAssembly exports for the blood glass. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("glass_open")
+pub fn glass_open() -> u64 { std.hot.box_new<Glass>(Glass.new()) }
+
+@export("glass_close")
+pub fn glass_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Glass>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a palette slot from `0xRRGGBB`: 0 base, 1 accent, 2 light.
+@export("glass_tint")
+pub fn glass_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(g) = std.hot.try_box_take<Glass>(h) else { return }
+    if slot == 0 { g.field.base = tint_from_rgb(rgb) }
+    if slot == 1 { g.field.accent = tint_from_rgb(rgb) }
+    if slot == 2 { g.field.light = tint_from_rgb(rgb) }
+    let _ = std.hot.try_box_put<Glass>(h, move g)
+}
+
+/// Moves time and the pointer on. `x` and `y` are 0..1 with y up.
+@export("glass_advance")
+pub fn glass_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(g) = std.hot.try_box_take<Glass>(h) else { return }
+    g.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Glass>(h, move g)
+}
+
+/// Tells it that the browser dropped its GPU objects, so the next frame sends the shader again.
+@export("glass_reset")
+pub fn glass_reset(h: u64) {
+    let .Some(g) = std.hot.try_box_take<Glass>(h) else { return }
+    g.uploaded = false
+    let _ = std.hot.try_box_put<Glass>(h, move g)
+}
+
+/// Spills over at `x`, 0..1 along the pill.
+@export("glass_pulse")
+pub fn glass_pulse(h: u64, x: f32, _y: f32) {
+    let .Some(g) = std.hot.try_box_take<Glass>(h) else { return }
+    if std.f32.is_finite(x) { g.spill((x - 0.5) * 2.0 * g.half_w) }
+    let _ = std.hot.try_box_put<Glass>(h, move g)
+}
+
+/// Where the pill is on the canvas, in CSS pixels: its middle and half of its size.
+@export("glass_shape")
+pub fn glass_shape(h: u64, x: f32, y: f32, half_w: f32, half_h: f32) {
+    let .Some(g) = std.hot.try_box_take<Glass>(h) else { return }
+    if std.f32.is_finite(x) && std.f32.is_finite(y) && std.f32.is_finite(half_w) && std.f32.is_finite(half_h) {
+        g.x = x
+        g.y = y
+        g.half_w = half_w.max(8.0)
+        g.half_h = half_h.max(6.0)
+    }
+    let _ = std.hot.try_box_put<Glass>(h, move g)
+}
+
+/// Tips the glass, so the blood slops to one side.
+@export("glass_sway")
+pub fn glass_sway(h: u64, push: f32) {
+    let .Some(g) = std.hot.try_box_take<Glass>(h) else { return }
+    if std.f32.is_finite(push) { g.lean = (g.lean + push).max(-0.6).min(0.6) }
+    let _ = std.hot.try_box_put<Glass>(h, move g)
+}
+
+/// Still blood and no drips, for people who ask for less motion.
+@export("glass_calm")
+pub fn glass_calm(h: u64, on: u32) {
+    let .Some(g) = std.hot.try_box_take<Glass>(h) else { return }
+    g.calm = on != 0
+    let _ = std.hot.try_box_put<Glass>(h, move g)
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("glass_frame")
+pub fn glass_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(g) = std.hot.try_box_take<Glass>(h) else { return 0u32 }
+    let bytes = g.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { g.uploaded = true }
+    let _ = std.hot.try_box_put<Glass>(h, move g)
+    n.to_u32()
+}
+
+/// 0 when nothing moves, so the host can rest.
+@export("glass_busy")
+pub fn glass_busy(h: u64) -> u32 {
+    let .Some(g) = std.hot.try_box_take<Glass>(h) else { return 0u32 }
+    let busy = !g.calm
+    let _ = std.hot.try_box_put<Glass>(h, move g)
+    if busy { 1u32 } else { 0u32 }
+}

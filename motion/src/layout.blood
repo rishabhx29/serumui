@@ -1,0 +1,93 @@
+/// Layout changes that move instead of jumping: each item springs from the box it is drawn in to its new one.
+namespace serumui.motion
+
+@derive(Copy)
+pub struct Box { pub x: f32, pub y: f32, pub w: f32, pub h: f32 }
+
+/// How to draw an item from its new box: move by `dx`, `dy`, then scale about its top left corner.
+@derive(Copy)
+pub struct Shift { pub dx: f32, pub dy: f32, pub sx: f32, pub sy: f32 }
+
+priv struct Item { id: u32, home: Box, x: motion.Value, y: motion.Value, w: motion.Value, h: motion.Value }
+
+pub struct Layout { priv items: Vec<Item>, pub spring: motion.Spring }
+
+pub fn Layout.new() -> Layout {
+    Layout { items: [], spring: motion.Spring { duration: 0.55, bounce: 0.18 } }
+}
+
+priv fn Layout.find(l: Layout, id: u32) -> Option<u64> {
+    for i in 0..l.items.len() { if l.items[i].id == id { return .Some(i) } }
+    .None
+}
+
+priv fn aim(v: motion.Value, to: f32) -> motion.Value {
+    let out = v
+    motion.retarget(mut out, to)
+    out
+}
+
+/// Tells the layout where item `id` now belongs. A new item starts at rest there.
+pub fn Layout.place(mut l: Layout, id: u32, b: Box) {
+    if l.find(id) is .Some(i) {
+        l.items[i].home = b
+        l.items[i].x = aim(l.items[i].x, b.x)
+        l.items[i].y = aim(l.items[i].y, b.y)
+        l.items[i].w = aim(l.items[i].w, b.w)
+        l.items[i].h = aim(l.items[i].h, b.h)
+        return
+    }
+    l.items.push(Item {
+        id, home: b, x: motion.rest(b.x), y: motion.rest(b.y), w: motion.rest(b.w), h: motion.rest(b.h),
+    })
+}
+
+/// Puts every item straight into its box, for reduced motion or a window resize.
+pub fn Layout.settle(mut l: Layout) {
+    for i in 0..l.items.len() {
+        let b = l.items[i].home
+        l.items[i].x = motion.rest(b.x)
+        l.items[i].y = motion.rest(b.y)
+        l.items[i].w = motion.rest(b.w)
+        l.items[i].h = motion.rest(b.h)
+    }
+}
+
+priv fn tick(v: motion.Value, s: motion.Spring, dt: f32) -> (motion.Value, bool) {
+    let out = v
+    let moving = motion.advance(mut out, s, dt, 0.05)
+    (out, moving)
+}
+
+/// Moves every item on. Returns whether any is still moving.
+pub fn Layout.advance(mut l: Layout, dt: f32) -> bool {
+    let step = clamp_step(dt)
+    let s = l.spring
+    let any = false
+    for i in 0..l.items.len() {
+        let (x, a) = tick(l.items[i].x, s, step)
+        let (y, b) = tick(l.items[i].y, s, step)
+        let (w, c) = tick(l.items[i].w, s, step)
+        let (h, d) = tick(l.items[i].h, s, step)
+        l.items[i].x = x
+        l.items[i].y = y
+        l.items[i].w = w
+        l.items[i].h = h
+        if a || b || c || d { any = true }
+    }
+    any
+}
+
+priv fn ratio(drawn: f32, home: f32) -> f32 { if home > 0.0 { (drawn / home).max(0.0) } else { 1.0 } }
+
+/// How to draw item `id` now, or `None` for one that was never placed.
+pub fn Layout.shift(l: Layout, id: u32) -> Option<Shift> {
+    let .Some(i) = l.find(id) else { return .None }
+    let b = l.items[i].home
+    .Some(Shift {
+        dx: l.items[i].x.x - b.x,
+        dy: l.items[i].y.x - b.y,
+        sx: ratio(l.items[i].w.x, b.w),
+        sy: ratio(l.items[i].h.x, b.h),
+    })
+}

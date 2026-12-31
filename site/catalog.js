@@ -1649,8 +1649,373 @@ window.SERUM = {
         ["subscribe", "Msg", "Message emitted by the newsletter form"]
       ],
       usage: "serumui.components.footer_section(\n    mut v, \"footer\", s.subscribed, p, .Subscribe\n)"
+    },
+    silk_field: {
+      title: "Silk field", file: "gpu/src/silk_field.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Folds of lit satin in your palette colours, with stretched highlights, soft fold shadows and bloom. The cloth parts around the pointer and ripples where you click.",
+      signature: "pub fn Silk.frame(s: Silk, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8>",
+      props: [
+        ["css_w, css_h", "f32", "Canvas size in CSS pixels"],
+        ["dpr", "f32", "Device pixel ratio. The browser host caps it at 2"],
+        ["field.base, accent, light", "Tint", "Palette colours, set with silk_tint(handle, slot, rgb)"],
+        ["field.advance", "(f32, Pointer)", "Moves time and the eased pointer on by one frame"],
+        ["field.pulse", "(f32, f32)", "Starts a ripple at a point, 0..1 with y up. Four can run at once"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { mount } from \"./gpu/serum-gpu.js\";\n\nconst view = await mount(canvas, {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  prefix: \"silk\",\n  tints: [\"var(--bg)\", \"var(--accent)\", \"var(--text)\"]\n});\nview.pulse();\nview.dispose();"
+    },
+    relic_scene: {
+      title: "Relic scene", file: "gpu/src/relic_scene.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Ruby glass, car-paint lacquer or polished metal in a photo studio of area lights, with soft shadows, a polished floor and bloom. Drag to turn the camera, click to scatter the beads.",
+      signature: "pub fn Relic.frame(r: Relic, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8>",
+      props: [
+        ["select", "(u32)", "Shows the drop (0), knot (1), cube (2) or ring (3), growing and shrinking on springs"],
+        ["scatter", "()", "Throws the beads outwards"],
+        ["orbit.turn", "(f32, f32, f32)", "Turns the camera by yaw and pitch in radians over a time, and keeps the speed"],
+        ["Scene.add", "(u32, math.Mat4, Material)", "Places a mesh. Each mesh becomes one instanced draw"],
+        ["Material", "struct", "color, rough, metal and glow"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { mount } from \"./gpu/serum-gpu.js\";\n\nconst view = await mount(canvas, {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  prefix: \"relic\",\n  tints: [\"var(--bg)\", \"var(--accent)\", \"var(--text)\"]\n});\nview.select(1);\nview.dispose();"
+    },
+    warp_carousel: {
+      title: "Warp carousel", file: "gpu/src/warp_carousel.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Cards that turn over as they pass, seen through a lens that melts the outer ones into streaks of split colour. Drag or throw it, click beside the card, use the arrow keys, or let it play. You paint the cards on any canvas.",
+      signature: "pub fn Warp.step(mut w: Warp, count: f32)",
+      props: [
+        ["cards", "u32", "How many images there are, 4 to 12"],
+        ["glow", "[Tint; 12]", "The colour each card lights above and below itself"],
+        ["autoplay", "bool", "Turns two cards at a time until someone takes over"],
+        ["calm", "bool", "Cross-fades instead of turning. The browser host sets it for reduced motion"],
+        ["index", "() -> u32", "The card in front, or the one a turn is heading for"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { mount } from \"./gpu/serum-gpu.js\";\n\nconst view = await mount(canvas, {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  prefix: \"warp\",\n  tints: [\"var(--bg)\"],\n  images: cardCanvases,\n  setup: (call) => call(\"cards\", cardCanvases.length),\n  onIndex: (i) => {}\n});\nview.step(1);\nview.dispose();"
+    },
+    chrome_arcs: {
+      title: "Chrome arcs", file: "gpu/src/chrome_arcs.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Glossy black rings sweep outward, each catching a streak of blood-red light that burns white where it turns. The light follows the pointer. Switch to Chrome for amber and blue.",
+      signature: "pub fn Arcs.advance(mut a: Arcs, dt: f32, p: Pointer)",
+      props: [
+        ["blood", "bool", "Palette colours, or the amber and blue of bare chrome"],
+        ["speed", "f32", "1 moves a ring every ten seconds, 0 stands still"],
+        ["rings", "f32", "Ring density. 2 draws twice as many"],
+        ["strength", "f32", "How bright the streaks burn"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { mount } from \"./gpu/serum-gpu.js\";\n\nconst view = await mount(canvas, {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  prefix: \"arcs\",\n  tints: [\"var(--bg)\", \"var(--accent)\", \"var(--text)\"],\n  setup: (call) => call(\"tune\", 1, 1, 1)\n});\nview.select(0);\nview.dispose();"
+    },
+    ink_field: {
+      title: "Ink field", file: "gpu/src/ink_field.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Ink drifting through dark water in the palette colours. The pointer stirs it, and every click drops more ink and sends out a wave.",
+      signature: "pub fn Ink.advance(mut k: Ink, dt: f32, p: Pointer)",
+      props: [
+        ["field", "Field", "The clock, the eased pointer, the click waves and the palette"],
+        ["storm", "bool", "Draws the ink storm instead of the water"],
+        ["stir", "f32", "How disturbed the water is, from 0 to 1. Pointer movement raises it"],
+        ["strike", "(x: f32, y: f32)", "Drops ink at a place in 0..1 with y up"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { mount } from \"./gpu/serum-gpu.js\";\n\nconst view = await mount(canvas, {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  prefix: \"ink\",\n  tints: [\"var(--bg)\", \"var(--accent)\", \"var(--text)\"]\n});\nview.pulse(0.5, 0.5);\nview.dispose();"
+    },
+    ink_storm: {
+      title: "Ink storm", file: "gpu/src/ink_storm.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Fog, rain and lightning printed in four flat colours as a pattern of dots. Click to call a strike and its shock wave. The pointer carries a lantern.",
+      signature: "pub fn Ink.strike(mut k: Ink, x: f32, y: f32)",
+      props: [
+        ["storm", "bool", "Must be true. False draws the ink field"],
+        ["flash", "Pulse", "Where the lightning is, and seconds since it struck. It never flashes more than twice a second"],
+        ["wait", "f32", "Seconds until the next strike that comes by itself"],
+        ["strikes", "u32", "How many there have been"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { mount } from \"./gpu/serum-gpu.js\";\n\nconst view = await mount(canvas, {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  prefix: \"ink\",\n  tints: [\"var(--bg)\", \"var(--accent)\", \"var(--text)\"],\n  setup: (call) => call(\"select\", 1)\n});\nview.pulse(0.5, 0.5);\nview.dispose();"
+    },
+    eclipse: {
+      title: "Eclipse", file: "gpu/src/eclipse.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A black hole wrapped in an engraved disk of blood, with cells drifting out of it. Hold to feed it, or let the page scroll you through the hole and out onto its next colour.",
+      signature: "pub fn Eclipse.advance(mut e: Eclipse, dt: f32, p: Pointer)",
+      props: [
+        ["scrub", "0..1", "How far the camera has fallen. 0 looks on from outside, 1 is all the way through"],
+        ["door", "Tint", "The colour on the far side of the hole. Give it your next section's background"],
+        ["hold", "bool", "The hole swallows faster while the pointer is held"],
+        ["place", "(x: f32, y: f32)", "Where the hole sits on the canvas"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { mount } from \"./gpu/serum-gpu.js\";\n\nconst view = await mount(canvas, {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  prefix: \"eclipse\",\n  // base, accent, light, and the colour behind the hole\n  tints: [\"#080506\", \"#d3121f\", \"#f3ece4\", \"#e9e1d6\"]\n});\naddEventListener(\"scroll\", () => view.send(\"scrub\", scrollY / innerHeight / 4));\nview.dispose();"
+    },
+    blood_flood: {
+      title: "Blood flood", file: "gpu/src/blood_flood.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Blood pours down a staircase, and when it has run off, your words are printed on the steps. It plays by itself, on click, or along with the scroll.",
+      signature: "pub fn Flood.advance(mut b: Flood, dt: f32, p: Pointer)",
+      props: [
+        ["faces", "u32", "How many lines of words there are. They go on a tread, a riser, a tread and so on"],
+        ["scrub", "0..1", "Moves the flood yourself. It stops playing by itself from then on"],
+        ["start", "()", "Sends another flood down"],
+        ["floodWords", "(words, { font, weight, size })", "The browser helper that paints your lines into the picture the shader prints"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { mount } from \"./gpu/serum-gpu.js\";\nimport { floodWords } from \"./gpu/flood-words.js\";\n\nconst words = [\"PRINTED\", \"IN BLOOD\"];\nawait document.fonts.load(\"900 40px Archivo\");\nconst view = await mount(canvas, {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  prefix: \"flood\",\n  tints: [\"var(--bg)\", \"var(--accent)\", \"var(--text)\"],\n  images: [floodWords(words)],\n  setup: (call) => call(\"faces\", words.length)\n});\nview.pulse(0.5, 0.5);\nview.dispose();"
+    },
+    blood_glass: {
+      title: "Blood glass", file: "gpu/src/blood_glass.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A glass button half full of blood. It sloshes as the pointer sweeps past, and every press makes it run over and drip. Underneath it is a normal button, so the keyboard and screen readers work.",
+      signature: "pub fn Glass.advance(mut g: Glass, dt: f32, p: Pointer)",
+      props: [
+        ["drop", "f32", "How far below the button the drips can fall, in pixels"],
+        ["tints", "[Tint; 3]", "Page, blood and highlight colours"],
+        ["pulse", "(x: f32, y: f32)", "Spills over at a place along the button, 0..1"],
+        ["sway", "(push: f32)", "Tilts the blood. The spring brings it back"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { bloodGlass } from \"./gpu/blood-glass.js\";\n\n// <link rel=\"stylesheet\" href=\"./gpu/blood-glass.css\">\n// <button type=\"button\"><span>Press me</span></button>\nconst glass = await bloodGlass(document.querySelector(\"button\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  tints: [\"var(--bg)\", \"var(--accent)\", \"#f3ece4\"],\n  drop: 260\n});\nglass?.remove();"
+    },
+    blood_vials: {
+      title: "Blood vials", file: "gpu/src/blood_vials.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A bar chart in glass. Every value is a vial that fills or drains to its level and sloshes on the way, with an etched line for the target.",
+      signature: "pub fn Vials.set(mut v: Vials, i: u32, level: f32, mark: f32)",
+      props: [
+        ["count", "u32", "How many vials there are, 1 to 12"],
+        ["level", "(i: u32, level: f32, mark: f32)", "Sends a vial to a level and sets its line, both 0..1. A mark of 0 draws no line"],
+        ["hot", "u32", "Lights one vial, for hover, focus or selection"],
+        ["shape", "(top, foot, half_w, left, right)", "Places the row in CSS pixels, to line up with your labels. Without it the row fills the canvas"],
+        ["pulse", "(x: f32, y: f32)", "Knocks the vial at a place across the canvas, 0..1"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { mount } from \"./gpu/serum-gpu.js\";\n\nconst values = [0.62, 0.8, 0.28];\nconst view = await mount(canvas, {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  prefix: \"vials\",\n  transparent: true,\n  tints: [\"var(--bg)\", \"var(--accent)\", \"#f6e9e2\"],\n  setup: (call) => call(\"count\", values.length)\n});\nvalues.forEach((value, i) => view.send(\"level\", i, value, 0.4));\nview.dispose();"
+    },
+    lens_carousel: {
+      title: "Lens carousel", file: "gpu/src/lens_carousel.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A row of pictures behind one big tilted lens. Its rim swirls them, splits their colours and glows. Drag, throw or use the arrow keys. Click a picture and the lens melts away while it opens alone.",
+      signature: "pub fn Lens.advance(mut l: Lens, dt: f32, p: Pointer)",
+      props: [
+        ["cards", "{ title, image }[]", "1 to 16 pictures, cropped to 3:4"],
+        ["tints", "[page, rim, light]", "Any CSS colours"],
+        ["Lens.step", "(f32)", "Moves by whole pictures"],
+        ["Lens.open, close", "()", "Opens the picture in front, or puts it back"],
+        ["Lens.state", "u32", "The picture in front, and whether it is open or pointed at"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { lensCarousel } from \"./gpu/lens-carousel.js\";\n\nconst view = await lensCarousel(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  cards: [{ title: \"Eclipse\", image: \"/eclipse.webp\" }, /* up to 16 */],\n  tints: [\"#ffffff\", \"#009dff\", \"#ffffff\"]\n});\nview.step(1);\nview.remove();"
+    },
+    pulse_reel: {
+      title: "Pulse reel", file: "gpu/src/pulse_reel.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A row of pictures that rides a heartbeat. Every beat runs along a glowing trace and lifts each picture as it passes. Throw the row and the heart races, then calms down.",
+      signature: "pub fn Reel.advance(mut r: Reel, dt: f32, p: Pointer)",
+      props: [
+        ["cards", "{ title, text, image }[]", "1 to 16 pictures with a name and up to two lines of text"],
+        ["tints", "[page, trace, light]", "Any CSS colours"],
+        ["ink, soft", "color", "The names, and the text under the pictures"],
+        ["Reel.beat", "(f32)", "Sends one more beat, 1 is a normal one"],
+        ["Reel.rate", "f32", "Beats a minute right now"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { pulseReel } from \"./gpu/pulse-reel.js\";\n\nconst view = await pulseReel(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  cards: [{ title: \"Eclipse\", text: \"A black hole in blood.\", image: \"/eclipse.webp\" }],\n  tints: [\"#0a0708\", \"#e02424\", \"#f6ece6\"]\n});\nview.step(1);\nview.remove();"
+    },
+    blood_deck: {
+      title: "Blood deck", file: "gpu/src/blood_deck.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Pages stand in a pool of blood that mirrors them. The front one tips over, bends like paper, slaps down, sends rings across the pool and sinks. Go back and it is pulled out again.",
+      signature: "pub fn Deck.advance(mut d: Deck, dt: f32, p: Pointer)",
+      props: [
+        ["cards", "{ title, image }[]", "1 to 16 pages, cropped to 16:10"],
+        ["tints", "[page, blood, light]", "Any CSS colours"],
+        ["row.step", "(f32)", "Turns whole pages. Negative goes back"],
+        ["Deck.ring", "(f32, f32, f32)", "Drops something on the pool"],
+        ["deck_curve", "(f32, f32)", "The bend of a page part of the way down"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { bloodDeck } from \"./gpu/blood-deck.js\";\n\nconst view = await bloodDeck(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  cards: [{ title: \"Eclipse\", image: \"/eclipse.webp\" }, /* up to 16 */],\n  tints: [\"#0a0708\", \"#e02424\", \"#f6ece6\"]\n});\nview.step(1);\nview.remove();"
+    },
+    moon_dial: {
+      title: "Moon dial", file: "gpu/src/moon_dial.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Pictures stand round the rim of a blood moon and turn past like the numbers of a clock. Every one has its own phase, the moon lights the one in front, and a click on it brings an eclipse.",
+      signature: "pub fn Dial.advance(mut d: Dial, dt: f32, p: Pointer)",
+      props: [
+        ["cards", "{ title, text, image }[]", "1 to 16 pictures, cropped to 16:10"],
+        ["tints", "[page, moon, light]", "Any CSS colours"],
+        ["row.step", "(f32)", "Turns by whole pictures. Negative goes back"],
+        ["Dial.tap", "(f32, f32)", "Brings a picture forward, or darkens the moon"],
+        ["Dial.plan", "()", "Where the hub, the moon and the ring are"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { moonDial } from \"./gpu/moon-dial.js\";\n\nconst view = await moonDial(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  cards: [{ title: \"Eclipse\", text: \"A black hole\", image: \"/eclipse.webp\" }, /* up to 16 */],\n  tints: [\"#0a0708\", \"#c4101d\", \"#f6ece6\"]\n});\nview.step(1);\nview.remove();"
+    },
+    blood_mixer: {
+      title: "Blood mixer", file: "gpu/src/blood_mixer.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A colour picker you mix in. Drops of pigment lie in a glass dish whose every place is a colour. Pull them about, or let one go on another and the two run together. Several drops make a gradient.",
+      signature: "pub fn Mixer.advance(mut m: Mixer, dt: f32, p: Pointer)",
+      props: [
+        ["colors", "string[]", "Up to 5 hex colours to begin with"],
+        ["tints", "[page, accent, light]", "The page, the controls and the light on the glass"],
+        ["onChange", "({ css, colors, picked })", "Hears of every change"],
+        ["Mixer.put", "(u32)", "Gives the picked drop a colour"],
+        ["Mixer.shade", "(u32) -> u32", "One of eleven steps from light to dark"],
+        ["Lab.shown", "() -> Lab", "The nearest colour a screen can show, in OKLab"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { bloodMixer } from \"./gpu/blood-mixer.js\";\n\nconst view = await bloodMixer(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  colors: [\"#c4101d\", \"#6d28d9\"],\n  onChange: ({ css }) => { document.body.style.background = css; }\n});\nview.value();\nview.remove();"
+    },
+    vein_player: {
+      title: "Vein player", file: "gpu/src/vein_player.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A video player whose time line is a vein. Blood cells run along it as fast as the film plays and it swells under the pointer. Pause and the colour drains out of the picture. Play and it rises again.",
+      signature: "pub fn Vein.advance(mut v: Vein, dt: f32, p: Pointer)",
+      props: [
+        ["src", "string", "A film from the same origin, or one that allows CORS"],
+        ["rates", "number[]", "Speeds to choose from"],
+        ["autoplay", "bool", "Starts by itself, muted"],
+        ["tints", "[page, blood, light]", "Any CSS colours"],
+        ["Vein.set_time", "(f32, f32)", "Where the film is and how long it is"],
+        ["Vein.touch", "(f32, bool)", "Swells the vein at a place"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { veinPlayer } from \"./gpu/vein-player.js\";\n\nconst view = await veinPlayer(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  src: \"/film.webm\",\n  title: \"My film\"\n});\nview.toggle();\nview.remove();"
+    },
+    clot_code: {
+      title: "Clot code", file: "gpu/src/clot_code.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Blood cells drift loose in a dish until you call them, then clot into a QR code that really scans. They come in four ways, and a click knocks them aside for a moment. The encoder is written in Blood too.",
+      signature: "pub fn qr_code(text: [u8]) -> Option<Qr>",
+      props: [
+        ["text", "string", "Up to 213 bytes"],
+        ["arrival", "\"clot\" | \"beat\" | \"drip\" | \"vein\"", "How the cells come"],
+        ["tints", "[page, blood, plate]", "Keep the plate light and the blood dark"],
+        ["onReady", "(bool)", "Hears when the code can be scanned"],
+        ["Code.show", "(bool)", "Calls the cells together, or lets them go"],
+        ["qr_code", "([u8]) -> Option<Qr>", "The code alone, without the drawing"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { clotCode } from \"./gpu/clot-code.js\";\n\nconst view = await clotCode(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  text: \"https://example.com\",\n  arrival: \"clot\"\n});\nview.show();\nview.setText(\"https://example.com/other\");\nview.remove();"
+    },
+    mitosis_row: {
+      title: "Mitosis row", file: "gpu/src/mitosis.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A row of pictures that are born as round cells. Each hangs on to the next by a neck of plasma, pinches off, and grows into a picture as you pull the row along.",
+      signature: "pub fn Mitosis.body(m: Mitosis, card: i32) -> Option<Body>",
+      props: [
+        ["cards", "{ title, text, image }[]", "1 to 16 pictures, cropped to 50:47"],
+        ["tints", "[page, cells, light]", "Any CSS colours"],
+        ["row.step", "(f32)", "Moves by whole pictures. Negative goes back"],
+        ["Mitosis.tap", "(f32, f32)", "Grows a cell and shakes the row"],
+        ["Mitosis.body", "(i32) -> Option<Body>", "Where a cell is, and how round"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { mitosisRow } from \"./gpu/mitosis-row.js\";\n\nconst view = await mitosisRow(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  cards: [{ title: \"Red dunes\", text: \"The last light\", image: \"/dunes.webp\" }, /* up to 16 */],\n  tints: [\"#0a0708\", \"#c4101d\", \"#f6ece6\"]\n});\nview.step(1);\nview.remove();"
+    },
+    circulation: {
+      title: "Circulation", file: "gpu/src/circulation.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A beating heart that shows what is connected to what. It draws blood in from the left and drives it out to the right. Cut a vessel and it runs dry until you heal it.",
+      signature: "pub fn Circulation.join(mut c: Circulation, left: u32, right: u32)",
+      props: [
+        ["from, to", "{ title, icon }[]", "Places on the left and right, 8 in all. The icon is path data on a 24 by 24 grid"],
+        ["tints", "[page, blood, light]", "Any CSS colours"],
+        ["onChange", "(place, open)", "Hears when a vessel is cut or healed"],
+        ["set", "(number, boolean)", "Opens or cuts one from code, to show a live connection"],
+        ["Circulation.rate", "f32", "Beats a minute right now"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { circulation } from \"./gpu/circulation.js\";\n\nconst view = await circulation(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  from: [{ title: \"Mail\", icon: \"M3 6h18v12H3z M3 7l9 7 9-7\" }],\n  to: [{ title: \"Calendar\", icon: \"M4 6h16v14H4z M4 10.5h16\" }],\n  onChange: (place, open) => console.log(place.title, open)\n});\nview.set(0, false);\nview.remove();"
+    },
+    drip_plan: {
+      title: "Drip plan", file: "gpu/src/drip_plan.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A task list fed by a drip. Blood runs down the tube as tasks get done, and each has a vessel that fills, sloshes while it is worked on and clots when it is stuck. A task that waits for another refuses to start.",
+      signature: "pub fn DripPlan.turn(mut d: DripPlan, i: u32) -> bool",
+      props: [
+        ["tasks", "{ id, title, text, status, needs, parts }[]", "32 with their parts. A task with parts takes its status from them"],
+        ["status", "\"waiting\" | \"working\" | \"done\" | \"stuck\"", "Where a task stands"],
+        ["tints", "[page, blood, light]", "Any CSS colours"],
+        ["onChange", "({ title, status }[])", "Hears every status after a click"],
+        ["DripPlan.blocked", "(u64) -> bool", "Whether something else must be done first"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { dripPlan } from \"./gpu/drip-plan.js\";\n\nconst view = await dripPlan(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  tasks: [\n    { id: \"brief\", title: \"Write the brief\", status: \"done\" },\n    { id: \"build\", title: \"Build it\", needs: [\"brief\"], parts: [{ title: \"First cut\", status: \"working\" }] }\n  ]\n});\nview.step(1);\nview.remove();"
+    },
+    double_helix: {
+      title: "Double helix", file: "gpu/src/double_helix.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "Two strands of curved pictures wind round each other like DNA, with light running along the rungs. Drag to turn it. Click a picture and the rungs tear open to let it out.",
+      signature: "pub fn Helix.advance(mut x: Helix, dt: f32, p: Pointer)",
+      props: [
+        ["cards", "{ title, image }[]", "2 to 16 pictures, cropped to 16:10"],
+        ["tints", "[page, accent, light]", "The page and the two colours of the rungs"],
+        ["Helix.step", "(f32)", "Climbs by whole pictures"],
+        ["Helix.focus, close", "()", "Brings the picture in front out, or puts it back"],
+        ["Helix.under", "(f32, f32)", "The nearest picture under a point"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { doubleHelix } from \"./gpu/double-helix.js\";\n\nconst view = await doubleHelix(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  cards: [{ title: \"Eclipse\", image: \"/eclipse.webp\" }, /* up to 16 */],\n  tints: [\"#0a0708\", \"#e02424\", \"#f6ece6\"]\n});\nview.step(1);\nview.remove();"
+    },
+    blood_library: {
+      title: "Blood library", file: "gpu/src/blood_library.blood", category: "Shader components", fit: "GPU", web: "site/gpu",
+      description: "A shelf of books. Click one and it comes out, turns to its cover and falls open. Loose leaves follow, and the first lines write themselves in blood.",
+      signature: "pub fn Shelf.advance(mut s: Shelf, dt: f32, p: Pointer)",
+      props: [
+        ["books", "{ title, author, year, text, color, thick }[]", "1 to 16 books. thick is the thickness over the height"],
+        ["tints", "[page, accent, light]", "Any CSS colours"],
+        ["ink, foil", "color", "The writing, and the lettering on the covers"],
+        ["Shelf.take", "(u32)", "Takes a book out. The one that was out goes back"],
+        ["Shelf.put_back", "()", "Closes the open book and puts it back"]
+      ],
+      build: "blood build serumui.gpu.silk_open --emit cdylib --target wasm32-unknown-unknown --opt 2 -o site/gpu/serum_gpu.wasm",
+      usage: "import { bloodLibrary } from \"./gpu/blood-library.js\";\n\nconst view = await bloodLibrary(document.querySelector(\"#stage\"), {\n  wasm: \"./gpu/serum_gpu.wasm\",\n  books: [{\n    title: \"Carmilla\", author: \"Sheridan Le Fanu\", year: 1872, color: \"#4b2a45\", thick: 0.11,\n    text: \"In Styria, we, though by no means magnificent people, inhabit a castle, or schloss.\"\n  }]\n});\nview.select(0);\nview.remove();"
+    },
+    timeline_reveal: {
+      title: "Timeline", file: "motion/src/timeline.blood", category: "Motion", fit: "Blood", web: "site/motion",
+      description: "Tweens on one clock, placed against each other. Overlap them, stagger a list, repeat, yoyo, reverse mid-flight or scrub to any time.",
+      signature: "pub fn Timeline.add(mut t: Timeline, track: u32, initial: f32, to: f32, duration: f32, ease: motion.Ease, at: At) -> f32",
+      props: [
+        ["track", "u32", "What the tween drives. One track is one number, such as an opacity"],
+        ["initial, to", "f32", "First and last value"],
+        ["ease", "motion.Ease", "Any curve from Blood's motion package"],
+        ["at", "At", "After the end, with the previous tween, or at a fixed time"],
+        ["returns", "f32", "The start time in seconds"]
+      ],
+      build: "blood build serumui.motion.tl_open --emit cdylib --target wasm32-unknown-unknown --opt z -o site/motion/serum_motion.wasm",
+      usage: "import { loadMotion } from \"./motion/serum-motion.js\";\n\nconst motion = await loadMotion(\"./motion/serum_motion.wasm\");\nmotion.timeline()\n  .to(title, { y: [40, 0], opacity: [0, 1] }, { ease: \"expoOut\" })\n  .to(cards, { scale: [0.9, 1] }, { at: \"-=0.3\", stagger: 0.06 })\n  .play();"
+    },
+    smooth_scroll: {
+      title: "Smooth scroll", file: "motion/src/scroll.blood", category: "Motion", fit: "Blood", web: "site/motion",
+      description: "Wheel steps move a target and the page glides after it, at the same pace on any screen. Touch, keyboard and the scrollbar stay native.",
+      signature: "pub fn Scroll.advance(mut s: Scroll, dt: f32) -> bool",
+      props: [
+        ["wheel", "(f32)", "Adds a wheel step in pixels and cancels a running glide"],
+        ["glide_to", "(f32, f32, motion.Ease)", "Glides to a position in a number of seconds"],
+        ["sync", "(f32)", "Takes over a position the browser set itself"],
+        ["rate", "f32", "How quickly the gap closes. Higher is tighter"],
+        ["velocity", "f32", "Pixels per second, positive when moving down"]
+      ],
+      build: "blood build serumui.motion.tl_open --emit cdylib --target wasm32-unknown-unknown --opt z -o site/motion/serum_motion.wasm",
+      usage: "import { loadMotion } from \"./motion/serum-motion.js\";\n\nconst motion = await loadMotion(\"./motion/serum_motion.wasm\");\nconst page = motion.scroll(element, {\n  onUpdate: ({ offset, velocity, progress }) => {}\n});\npage.to(section, { duration: 1.1 });"
+    },
+    drag_snap: {
+      title: "Drag and snap", file: "motion/src/drag.blood", category: "Motion", fit: "Blood", web: "site/motion",
+      description: "Dragging that resists past the edges, can be thrown, and springs to the snap point it was heading for. Grab it again in mid-flight and it does not jump.",
+      signature: "pub fn Axis.release(mut a: Axis, idle: f32)",
+      props: [
+        ["lo, hi", "f32", "Bounds it can rest in"],
+        ["snaps", "Vec<f32>", "Places it settles on. Empty rests anywhere in bounds"],
+        ["spring", "motion.Spring", "How it settles: duration and bounce"],
+        ["idle", "f32", "Seconds the hand was still before letting go, so a held release does not throw"]
+      ],
+      build: "blood build serumui.motion.tl_open --emit cdylib --target wasm32-unknown-unknown --opt z -o site/motion/serum_motion.wasm",
+      usage: "import { loadMotion } from \"./motion/serum-motion.js\";\n\nconst motion = await loadMotion(\"./motion/serum_motion.wasm\");\nmotion.drag(track, {\n  x: { min: -800, max: 0, snap: [0, -400, -800] },\n  onRest: (x) => {}\n});"
+    },
+    layout_shuffle: {
+      title: "Layout", file: "motion/src/layout.blood", category: "Motion", fit: "Blood", web: "site/motion",
+      description: "Reorder, resize or switch a layout and each item springs from its old box to its new one. Change it again halfway and nothing jumps.",
+      signature: "pub fn Layout.place(mut l: Layout, id: u32, b: Box)",
+      props: [
+        ["id", "u32", "The item"],
+        ["b", "Box", "Where the item now belongs"],
+        ["shift", "(u32) -> Option<Shift>", "How to draw an item now: move, then scale from the top left corner"],
+        ["settle", "()", "Skips the animation, for reduced motion or a resize"]
+      ],
+      build: "blood build serumui.motion.tl_open --emit cdylib --target wasm32-unknown-unknown --opt z -o site/motion/serum_motion.wasm",
+      usage: "import { loadMotion } from \"./motion/serum-motion.js\";\n\nconst motion = await loadMotion(\"./motion/serum_motion.wasm\");\nconst grid = motion.layout(element);\ngrid.change(() => element.append(element.firstElementChild));"
     }
   },
+  // Browser-only pieces from the separate serumui.gpu and serumui.motion packages. Kept out of
+  // `categories` so counts and the copy-paste registry stay native-only.
+  web: [
+    { id: "gpu", label: "Shader components", items: ["silk_field", "relic_scene", "warp_carousel", "chrome_arcs", "ink_field", "ink_storm", "eclipse", "blood_flood", "blood_glass", "blood_vials", "lens_carousel", "pulse_reel", "blood_deck", "double_helix", "blood_library","moon_dial","blood_mixer","vein_player","clot_code", "mitosis_row", "circulation", "drip_plan"] },
+    { id: "motion", label: "Motion", items: ["timeline_reveal", "smooth_scroll", "drag_snap", "layout_shuffle"] }
+  ],
   docs: {
     introduction: { title: "Introduction", group: "Getting started" },
     installation: { title: "Installation", group: "Getting started" },

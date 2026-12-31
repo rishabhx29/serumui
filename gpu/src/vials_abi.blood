@@ -1,0 +1,112 @@
+/// WebAssembly exports for the blood vials. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("vials_open")
+pub fn vials_open() -> u64 { std.hot.box_new<Vials>(Vials.new()) }
+
+@export("vials_close")
+pub fn vials_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Vials>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a palette slot from `0xRRGGBB`: 0 base, 1 accent, 2 light.
+@export("vials_tint")
+pub fn vials_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return }
+    if slot == 0 { v.field.base = tint_from_rgb(rgb) }
+    if slot == 1 { v.field.accent = tint_from_rgb(rgb) }
+    if slot == 2 { v.field.light = tint_from_rgb(rgb) }
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+}
+
+/// Moves time and the pointer on. `x` and `y` are 0..1 with y up.
+@export("vials_advance")
+pub fn vials_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return }
+    v.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+}
+
+/// Tells it that the browser dropped its GPU objects, so the next frame sends the shader again.
+@export("vials_reset")
+pub fn vials_reset(h: u64) {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return }
+    v.uploaded = false
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+}
+
+/// Knocks the tube under `x`, 0..1 across the canvas.
+@export("vials_pulse")
+pub fn vials_pulse(h: u64, x: f32, _y: f32) {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return }
+    if std.f32.is_finite(x) { v.knock(x, v.width) }
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+}
+
+/// How many tubes there are, 1 to 12.
+@export("vials_count")
+pub fn vials_count(h: u64, n: u32) {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return }
+    if n >= 1 && n.to_u64() <= VIALS { v.count = n }
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+}
+
+/// Fills or drains tube `i` to `level`, with a mark at `mark`. Both are 0..1.
+@export("vials_level")
+pub fn vials_level(h: u64, i: u32, level: f32, mark: f32) {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return }
+    if std.f32.is_finite(level) && std.f32.is_finite(mark) { v.set(i, level, mark) }
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+}
+
+/// Lights tube `i`. Any number past the last one lights none.
+@export("vials_hot")
+pub fn vials_hot(h: u64, i: u32) {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return }
+    v.hot = i
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+}
+
+/// Where the row stands on the canvas, in CSS pixels.
+@export("vials_shape")
+pub fn vials_shape(h: u64, top: f32, foot: f32, half_w: f32, left: f32, right: f32) {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return }
+    if std.f32.is_finite(top) && std.f32.is_finite(foot) && std.f32.is_finite(half_w) && std.f32.is_finite(left) && std.f32.is_finite(right) {
+        v.placed = true
+        v.half_w = half_w.max(5.0)
+        v.top = top.max(0.0)
+        v.foot = foot.max(v.top + v.half_w * 3.0)
+        v.left = left.max(0.0)
+        v.right = right.max(0.0)
+    }
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+}
+
+/// Still blood that is at its level at once, for people who ask for less motion.
+@export("vials_calm")
+pub fn vials_calm(h: u64, on: u32) {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return }
+    v.calm = on != 0
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("vials_frame")
+pub fn vials_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return 0u32 }
+    let bytes = v.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { v.uploaded = true }
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+    n.to_u32()
+}
+
+/// 0 when nothing moves, so the host can rest.
+@export("vials_busy")
+pub fn vials_busy(h: u64) -> u32 {
+    let .Some(v) = std.hot.try_box_take<Vials>(h) else { return 0u32 }
+    let busy = !v.calm
+    let _ = std.hot.try_box_put<Vials>(h, move v)
+    if busy { 1u32 } else { 0u32 }
+}

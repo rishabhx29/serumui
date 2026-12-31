@@ -1,0 +1,127 @@
+/// WebAssembly exports for the double helix. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("helix_open")
+pub fn helix_open() -> u64 { std.hot.box_new<Helix>(Helix.new()) }
+
+@export("helix_close")
+pub fn helix_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Helix>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("helix_tint")
+pub fn helix_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    d.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+/// Says how many there are, 1 to 16.
+@export("helix_cards")
+pub fn helix_cards(h: u64, count: u32) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    d.stage.set_cards(count)
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+/// Less motion, for people who asked for it.
+@export("helix_calm")
+pub fn helix_calm(h: u64, on: u32) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    d.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+@export("helix_advance")
+pub fn helix_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    d.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+/// Moves by `count`. Negative goes back.
+@export("helix_step")
+pub fn helix_step(h: u64, count: f32) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    d.step(count)
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+/// A click, 0..1 across and up the canvas.
+@export("helix_pulse")
+pub fn helix_pulse(h: u64, px: f32, py: f32) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    d.tap(px, py)
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+/// Brings the picture that faces the viewer out, or puts it back.
+@export("helix_focus")
+pub fn helix_focus(h: u64, on: u32) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    if on != 0 { d.focus() } else { d.close() }
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+/// Says whether a hand holds it.
+@export("helix_hold")
+pub fn helix_hold(h: u64, held: u32) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    if held != 0 { d.grab() } else { d.row.release() }
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+/// Follows a hand that moved by CSS pixels in `dt` seconds.
+@export("helix_drag")
+pub fn helix_drag(h: u64, dx: f32, dy: f32, dt: f32) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    d.drag(dx, dy, dt)
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+/// A turn of the wheel, in CSS pixels.
+@export("helix_nudge")
+pub fn helix_nudge(h: u64, pixels: f32) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    d.nudge(pixels)
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("helix_reset")
+pub fn helix_reset(h: u64) {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return }
+    d.stage.uploaded = false
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("helix_busy")
+pub fn helix_busy(h: u64) -> u32 {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return 0u32 }
+    let busy = d.busy()
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// The leading picture in the low byte, 256 while one is out, 512 while the pointer is over one.
+@export("helix_index")
+pub fn helix_index(h: u64) -> u32 {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return 0u32 }
+    let state = d.state()
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+    state
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("helix_frame")
+pub fn helix_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(d) = std.hot.try_box_take<Helix>(h) else { return 0u32 }
+    let bytes = d.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { d.stage.uploaded = true }
+    let _ = std.hot.try_box_put<Helix>(h, move d)
+    n.to_u32()
+}

@@ -1,0 +1,141 @@
+/// The storm of `Ink`: fog, rain, lightning and wavefronts, printed in four flat inks through ordered and random dots.
+/// After the storm of blood-web's Requiem scene.
+namespace serumui.gpu
+
+const STORM_GLSL: str = """
+float bayer2(vec2 a) { vec2 b = floor(a); return fract(b.x * 0.5 + b.y * b.y * 0.75); }
+float bayer4(vec2 a) { return bayer2(a * 0.5) * 0.25 + bayer2(a); }
+float bayer8(vec2 a) { return bayer4(a * 0.5) * 0.25 + bayer2(a); }
+// Ink or no ink.
+float dots(float amount, float th) { return step(th + 0.004, amount); }
+vec2 turn(vec2 q) { return vec2(0.8 * q.x - 0.6 * q.y, 0.6 * q.x + 0.8 * q.y) * 2.03 + vec2(11.7, 5.3); }
+float fbm(vec2 q) {
+  float a = 0.5, s = 0.0;
+  for (int i = 0; i < 5; i++) { s += a * gnd(q).x; q = turn(q); a *= 0.5; }
+  return 0.5 + 0.95 * s;
+}
+
+void main() {
+  float sc = g.view.z, t = g.view.w;
+  vec2 frag = vec2(gl_FragCoord.x, g.view.y * sc - gl_FragCoord.y);
+  vec2 cell = floor(frag / max(1.0, floor(sc * 1.5 + 0.5)));
+  float by = bayer8(cell), ig = ign(cell), ig2 = fract(ig + 0.417);
+  vec2 p = frag / sc;
+  float wind = 0.35 + 0.5 * g.ptr.z * (g.ptr.x / g.view.x - 0.5);
+
+  // Fog, folded over by its own curl and thickest overhead.
+  vec2 q = p / 640.0 + vec2(0.4, 0.2) * t * 0.055;
+  vec3 c = gnd(q * 1.1 + vec2(0.0, t * 0.012)) * 0.6 + gnd(turn(q * 1.1)) * 0.25;
+  float n = fbm((q + 0.36 * vec2(c.z, -c.y)) * 1.65);
+  float over = 1.0 - smoothstep(0.0, g.view.y * 0.85, p.y);
+  float fog = smoothstep(0.4, 0.8, n + 0.13 * over) * 0.85;
+  vec3 col = mix(g.base.rgb, g.deep.rgb, dots(fog * 0.95, by));
+  col = mix(col, g.mid.rgb, dots(fog * 0.5, by));
+
+  // Rain, as hair-thin streaks along the fall.
+  vec2 fall = normalize(vec2(wind, 1.0));
+  float along = dot(p, fall), across = p.x * fall.y - p.y * fall.x;
+  float v1 = vn(vec2(across * 0.52, (along - t * 1350.0) / 210.0));
+  float v2 = vn(vec2(across * 0.31 + 40.0, (along - t * 900.0) / 150.0 + 7.0));
+  float rain = (smoothstep(0.83, 0.98, v1) + 0.7 * smoothstep(0.86, 0.99, v2)) * 0.6;
+  col = mix(col, g.mid.rgb, dots(rain, ig));
+
+  // Lightning behind the weather: thick cloud blocks it, so every billow gets a bright rim.
+  float fd = length((p - g.flash.xy) * vec2(1.0, 1.3));
+  float lit = g.flash.z * exp(-fd / (g.view.x * 0.46));
+  float rim = smoothstep(0.02, 0.26, fog) * (1.0 - smoothstep(0.26, 0.7, fog));
+  col = mix(col, g.hot.rgb, dots(lit * (0.05 + 0.8 * rim + 0.5 * rain), ig));
+  float burst = g.flash.z * exp(-fd / (40.0 + 110.0 * g.flash.z));
+  col = mix(col, g.hot.rgb, dots(burst * 1.2, fract(ig + 0.29)));
+  col = mix(col, g.bone.rgb, dots(burst * burst * 0.75, fract(ig + 0.71)));
+
+  // The wavefront of each strike: a sharp line that breaks into dots as it runs out, and its wake.
+  for (int i = 0; i < 4; i++) {
+    vec4 w = g.waves[i];
+    float rr = length(p - w.xy), dr = abs(rr - w.z), lw = 1.0 + 1.6 * w.w * w.w;
+    float line = (1.0 - smoothstep(0.3 * lw, lw, dr)) * dots(w.w * 1.25, ig2);
+    float wake = dots(exp(-dr / (22.0 + 18.0 * w.w)) * step(rr, w.z) * 0.4 * w.w, ig);
+    col = mix(col, g.hot.rgb, max(line, wake) * step(0.004, w.w));
+    col = mix(col, g.bone.rgb, (1.0 - smoothstep(0.2, 0.9, dr)) * dots((w.w - 0.5) * 1.6, ig));
+  }
+
+  // The pointer carries a lantern, and a few motes hang in the air.
+  vec2 dp = p - g.ptr.xy;
+  float lantern = g.ptr.z * (0.35 + 0.5 * g.ptr.w) * exp(-dot(dp, dp) / 9000.0);
+  col = mix(col, g.hot.rgb, dots(lantern, ig2));
+  float seed = hash1(cell);
+  float blink = 0.5 + 0.5 * sin(t * (0.5 + 1.7 * hash1(cell + vec2(7.0, 3.0))) + seed * 40.0);
+  col = mix(col, g.bone.rgb, step(0.9994 - 0.0006 * fog, seed) * step(0.45, blink) * (1.0 - g.flash.w));
+  o_color = vec4(col, 1.0);
+}
+"""
+
+const STORM_WGSL: str = """
+fn bayer2(a: vec2f) -> f32 { let b = floor(a); return fract(b.x * 0.5 + b.y * b.y * 0.75); }
+fn bayer4(a: vec2f) -> f32 { return bayer2(a * 0.5) * 0.25 + bayer2(a); }
+fn bayer8(a: vec2f) -> f32 { return bayer4(a * 0.5) * 0.25 + bayer2(a); }
+fn dots(amount: f32, th: f32) -> f32 { return step(th + 0.004, amount); }
+fn turn(q: vec2f) -> vec2f { return vec2f(0.8 * q.x - 0.6 * q.y, 0.6 * q.x + 0.8 * q.y) * 2.03 + vec2f(11.7, 5.3); }
+fn fbm(p: vec2f) -> f32 {
+  var q = p;
+  var a = 0.5;
+  var s = 0.0;
+  for (var i = 0; i < 5; i++) { s += a * gnd(q).x; q = turn(q); a *= 0.5; }
+  return 0.5 + 0.95 * s;
+}
+
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  let sc = g.view.z;
+  let t = g.view.w;
+  let frag = in.position.xy;
+  let cell = floor(frag / max(1.0, floor(sc * 1.5 + 0.5)));
+  let by = bayer8(cell);
+  let ig = ign(cell);
+  let ig2 = fract(ig + 0.417);
+  let p = frag / sc;
+  let wind = 0.35 + 0.5 * g.ptr_.z * (g.ptr_.x / g.view.x - 0.5);
+
+  let q = p / 640.0 + vec2f(0.4, 0.2) * t * 0.055;
+  let c = gnd(q * 1.1 + vec2f(0.0, t * 0.012)) * 0.6 + gnd(turn(q * 1.1)) * 0.25;
+  let n = fbm((q + 0.36 * vec2f(c.z, -c.y)) * 1.65);
+  let over = 1.0 - smoothstep(0.0, g.view.y * 0.85, p.y);
+  let fog = smoothstep(0.4, 0.8, n + 0.13 * over) * 0.85;
+  var col = mix(g.base.rgb, g.deep.rgb, dots(fog * 0.95, by));
+  col = mix(col, g.mid.rgb, dots(fog * 0.5, by));
+
+  let fall = normalize(vec2f(wind, 1.0));
+  let along = dot(p, fall);
+  let across = p.x * fall.y - p.y * fall.x;
+  let v1 = vn(vec2f(across * 0.52, (along - t * 1350.0) / 210.0));
+  let v2 = vn(vec2f(across * 0.31 + 40.0, (along - t * 900.0) / 150.0 + 7.0));
+  let rain = (smoothstep(0.83, 0.98, v1) + 0.7 * smoothstep(0.86, 0.99, v2)) * 0.6;
+  col = mix(col, g.mid.rgb, dots(rain, ig));
+
+  let fd = length((p - g.flash.xy) * vec2f(1.0, 1.3));
+  let lit = g.flash.z * exp(-fd / (g.view.x * 0.46));
+  let rim = smoothstep(0.02, 0.26, fog) * (1.0 - smoothstep(0.26, 0.7, fog));
+  col = mix(col, g.hot.rgb, dots(lit * (0.05 + 0.8 * rim + 0.5 * rain), ig));
+  let burst = g.flash.z * exp(-fd / (40.0 + 110.0 * g.flash.z));
+  col = mix(col, g.hot.rgb, dots(burst * 1.2, fract(ig + 0.29)));
+  col = mix(col, g.bone.rgb, dots(burst * burst * 0.75, fract(ig + 0.71)));
+
+  for (var i = 0; i < 4; i++) {
+    let w = g.waves[i];
+    let rr = length(p - w.xy);
+    let dr = abs(rr - w.z);
+    let lw = 1.0 + 1.6 * w.w * w.w;
+    let line = (1.0 - smoothstep(0.3 * lw, lw, dr)) * dots(w.w * 1.25, ig2);
+    let wake = dots(exp(-dr / (22.0 + 18.0 * w.w)) * step(rr, w.z) * 0.4 * w.w, ig);
+    col = mix(col, g.hot.rgb, max(line, wake) * step(0.004, w.w));
+    col = mix(col, g.bone.rgb, (1.0 - smoothstep(0.2, 0.9, dr)) * dots((w.w - 0.5) * 1.6, ig));
+  }
+
+  let dp = p - g.ptr_.xy;
+  let lantern = g.ptr_.z * (0.35 + 0.5 * g.ptr_.w) * exp(-dot(dp, dp) / 9000.0);
+  col = mix(col, g.hot.rgb, dots(lantern, ig2));
+  let seed = hash1(cell);
+  let blink = 0.5 + 0.5 * sin(t * (0.5 + 1.7 * hash1(cell + vec2f(7.0, 3.0))) + seed * 40.0);
+  col = mix(col, g.bone.rgb, step(0.9994 - 0.0006 * fog, seed) * step(0.45, blink) * (1.0 - g.flash.w));
+  return vec4f(col, 1.0);
+}
+"""

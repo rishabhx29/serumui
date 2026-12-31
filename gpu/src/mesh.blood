@@ -1,0 +1,177 @@
+/// Triangle meshes with smooth normals, made from formulas.
+namespace serumui.gpu
+
+/// Floats in one vertex: position, normal, then openness from 0 (buried) to 1 (nothing near).
+pub const VERTEX_FLOATS: u64 = 7
+
+/// Three indices make a triangle.
+pub struct Mesh { pub vertices: Vec<f32>, pub indices: Vec<u32> }
+
+pub fn Mesh.new() -> Mesh { Mesh { vertices: [], indices: [] } }
+
+pub fn Mesh.vertex_count(m: Mesh) -> u64 { m.vertices.len() / VERTEX_FLOATS }
+
+priv fn Mesh.vertex(mut m: Mesh, p: math.Vec3, n: math.Vec3) {
+    m.vertices.push(p.x)
+    m.vertices.push(p.y)
+    m.vertices.push(p.z)
+    m.vertices.push(n.x)
+    m.vertices.push(n.y)
+    m.vertices.push(n.z)
+    m.vertices.push(1.0)
+}
+
+/// Darkens each vertex by the balls of `radius` at `points` that stand in front of it. Balls closer than
+/// `skip` are the vertex's own piece of the shape. Done once, so the shader gets occlusion for free.
+priv fn Mesh.bury(mut m: Mesh, points: Vec<math.Vec3>, radius: f32, skip: f32) {
+    for i in 0..m.vertex_count() {
+        let k = i * VERTEX_FLOATS
+        let p = math.Vec3.new(m.vertices[k], m.vertices[k + 1], m.vertices[k + 2])
+        let n = math.Vec3.new(m.vertices[k + 3], m.vertices[k + 4], m.vertices[k + 5])
+        let open: f32 = 1.0
+        for j in 0..points.len() {
+            let to = points[j].sub(p)
+            let d = to.length()
+            if d < skip { continue }
+            let facing = (n.dot(to) / d).max(0.0)
+            open *= 1.0 - (facing * radius * radius / (d * d)).min(0.9) * 0.62
+        }
+        m.vertices[k + 6] = open
+    }
+}
+
+/// Joins a grid of `(rows + 1) * (cols + 1)` vertices, starting at vertex `base`, with triangles.
+priv fn Mesh.join_grid(mut m: Mesh, base: u32, rows: u32, cols: u32) {
+    for r in 0..rows {
+        for c in 0..cols {
+            let a = base + r * (cols + 1) + c
+            let b = a + cols + 1
+            for i in [a, b, a + 1, b, b + 1, a + 1] { m.indices.push(i) }
+        }
+    }
+}
+
+const TURN: f32 = 6.2831855
+
+pub fn sphere(radius: f32, rows: u32, cols: u32) -> Mesh {
+    let m = Mesh.new()
+    for r in 0..rows + 1 {
+        let v = r.to_f32() / rows.to_f32() * TURN * 0.5
+        for c in 0..cols + 1 {
+            let u = c.to_f32() / cols.to_f32() * TURN
+            let n = math.Vec3.new(v.sin() * u.cos(), v.cos(), v.sin() * u.sin())
+            m.vertex(n.scale(radius), n)
+        }
+    }
+    m.join_grid(0, rows, cols)
+    m
+}
+
+/// A ring lying across the y axis.
+pub fn torus(radius: f32, tube: f32, rows: u32, cols: u32) -> Mesh {
+    let m = Mesh.new()
+    for r in 0..rows + 1 {
+        let u = r.to_f32() / rows.to_f32() * TURN
+        let out = math.Vec3.new(u.cos(), 0.0, u.sin())
+        for c in 0..cols + 1 {
+            let v = c.to_f32() / cols.to_f32() * TURN
+            let n = out.scale(v.cos()).add(math.Vec3.new(0.0, v.sin(), 0.0))
+            m.vertex(out.scale(radius).add(n.scale(tube)), n)
+        }
+    }
+    m.join_grid(0, rows, cols)
+    m
+}
+
+/// The curve of a knot that winds `p` times round the axis and `q` times through the hole.
+priv fn knot_point(u: f32, p: f32, q: f32, radius: f32) -> math.Vec3 {
+    let r = radius * (2.0 + (q * u).cos()) / 3.0
+    math.Vec3.new(r * (p * u).cos(), radius * (q * u).sin() / 3.0, r * (p * u).sin())
+}
+
+pub fn torus_knot(radius: f32, tube: f32, p: u32, q: u32, rows: u32, cols: u32) -> Mesh {
+    let m = Mesh.new()
+    for r in 0..rows + 1 {
+        let u = r.to_f32() / rows.to_f32() * TURN
+        let here = knot_point(u, p.to_f32(), q.to_f32(), radius)
+        let ahead = knot_point(u + 0.01, p.to_f32(), q.to_f32(), radius)
+        let along = ahead.sub(here).normalize_or_zero()
+        // The position leans away from the centre all the way round, so it never lines up with the curve.
+        let side = along.cross(here).normalize_or_zero()
+        let up = side.cross(along)
+        for c in 0..cols + 1 {
+            let v = c.to_f32() / cols.to_f32() * TURN
+            let n = up.scale(v.cos()).add(side.scale(v.sin()))
+            m.vertex(here.add(n.scale(tube)), n)
+        }
+    }
+    let spine: Vec<math.Vec3> = []
+    for i in 0..30u32 { spine.push(knot_point(i.to_f32() / 30.0 * TURN, p.to_f32(), q.to_f32(), radius)) }
+    m.bury(spine, tube, tube * 1.45)
+    m.join_grid(0, rows, cols)
+    m
+}
+
+/// A cube with round edges. `half` is half its width and `round` the radius of the edges.
+pub fn rounded_box(half: f32, round: f32, steps: u32) -> Mesh {
+    let m = Mesh.new()
+    let inner = half - round
+    for face in 0..6u32 {
+        let base = m.vertex_count().to_u32()
+        let side: f32 = if face % 2 == 0 { half } else { -half }
+        for r in 0..steps + 1 {
+            for c in 0..steps + 1 {
+                let a = (r.to_f32() / steps.to_f32() * 2.0 - 1.0) * half
+                let b = (c.to_f32() / steps.to_f32() * 2.0 - 1.0) * half
+                let p = match face / 2 {
+                    0u32 => math.Vec3.new(side, a, b)
+                    1u32 => math.Vec3.new(a, side, b)
+                    _ => math.Vec3.new(a, b, side)
+                }
+                let core = p.clamp(math.Vec3.splat(-inner), math.Vec3.splat(inner))
+                let n = p.sub(core).normalize_or_zero()
+                m.vertex(core.add(n.scale(round)), n)
+            }
+        }
+        m.join_grid(base, steps, steps)
+    }
+    m
+}
+
+/// The outline of a drop: distance from the axis and height, from the tip (0) to the bottom (1).
+priv fn drop_outline(v: f32, radius: f32) -> (f32, f32) {
+    let a = v * TURN * 0.5
+    let pinch = (a * 0.5).sin()
+    (radius * 0.98 * a.sin() * pinch * pinch.sqrt(), radius * 1.28 * a.cos())
+}
+
+/// A blood drop, standing with its tip up.
+pub fn drop(radius: f32, rows: u32, cols: u32) -> Mesh {
+    let m = Mesh.new()
+    for r in 0..rows + 1 {
+        let v = r.to_f32() / rows.to_f32()
+        let (x, y) = drop_outline(v, radius)
+        let (x0, y0) = drop_outline((v - 0.002).max(0.0), radius)
+        let (x1, y1) = drop_outline((v + 0.002).min(1.0), radius)
+        let flat = math.Vec3.new(y0 - y1, x1 - x0, 0.0).normalize_or_zero()
+        for c in 0..cols + 1 {
+            let u = c.to_f32() / cols.to_f32() * TURN
+            let n = math.Vec3.new(flat.x * u.cos(), flat.y, flat.x * u.sin())
+            m.vertex(math.Vec3.new(x * u.cos(), y, x * u.sin()), n)
+        }
+    }
+    m.join_grid(0, rows, cols)
+    m
+}
+
+/// A flat square on the ground, facing up.
+pub fn ground(half: f32) -> Mesh {
+    let m = Mesh.new()
+    let up = math.Vec3.new(0.0, 1.0, 0.0)
+    m.vertex(math.Vec3.new(-half, 0.0, -half), up)
+    m.vertex(math.Vec3.new(half, 0.0, -half), up)
+    m.vertex(math.Vec3.new(-half, 0.0, half), up)
+    m.vertex(math.Vec3.new(half, 0.0, half), up)
+    m.join_grid(0, 1, 1)
+    m
+}

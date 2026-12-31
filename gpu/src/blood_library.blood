@@ -1,0 +1,437 @@
+/// Blood library: a shelf of books. A click pulls one out and turns it to its cover, the cover falls open,
+/// loose leaves follow it, and the first lines write themselves in blood.
+namespace serumui.gpu
+
+/// Width of a cover over the height of the book.
+pub const BOOK_SHAPE: f32 = 0.68
+/// Lines on a page, as the host paints them.
+pub const BOOK_LINES: f32 = 12.0
+const SHELF_GAP: f32 = 3.0
+const SHELF_ROOM: f32 = 18.0
+const LEAF_BANDS: u32 = 8
+const LEAVES: u32 = 3
+/// Seconds to pull a book out, to open it, and to write its page.
+const PULL_TIME: f32 = 0.75
+const LEAF_TIME: f32 = 1.15
+const WRITE_TIME: f32 = 3.6
+/// Pictures the host paints for each book, in this order.
+const ART_SPINE: u32 = 0
+const ART_COVER: u32 = 1
+const ART_PLATE: u32 = 2
+const ART_PAGE: u32 = 3
+
+/// Set in `Shelf.state` while a book is out, while the pointer is over a book, and once the page is written.
+pub const SHELF_OPEN: u32 = 256
+pub const SHELF_OVER: u32 = 512
+pub const SHELF_WRITTEN: u32 = 1024
+
+@derive(Copy)
+pub struct Book {
+    pub tint: Tint,
+    /// Thickness over height.
+    pub thick: f32,
+    /// How far it is out, open, written and lifted, each 0 to 1.
+    pub pull: f32,
+    pub leaf: f32,
+    pub ink: f32,
+    pub lift: f32,
+}
+
+pub struct Shelf {
+    pub stage: Stage,
+    pub books: [Book; 16],
+    /// The book that is out, or that keys and wheel would take next.
+    pub at: u32,
+    pub open: bool,
+    /// Pixels a hand has moved the shelf, on stages too narrow for it.
+    priv pan: f32,
+    priv pan_speed: f32,
+    priv held: bool,
+}
+
+pub fn Shelf.new() -> Shelf {
+    let book = Book { tint: tint_from_rgb(0x7d1018), thick: 0.13, pull: 0.0, leaf: 0.0, ink: 0.0, lift: 0.0 }
+    Shelf { stage: Stage.new(), books: [book; 16], at: 0, open: false, pan: 0.0, pan_speed: 0.0, held: false }
+}
+
+/// Sets a book's cloth and its thickness over its height.
+pub fn Shelf.bind(mut s: Shelf, i: u32, rgb: u32, thick: f32) {
+    if i >= STAGE_CARDS_MAX { return }
+    s.books[i.to_u64()].tint = tint_from_rgb(rgb)
+    if std.f32.is_finite(thick) { s.books[i.to_u64()].thick = thick.max(0.05).min(0.3) }
+}
+
+/// Height of a book. The closed row and one cover always fit when the stage is not too narrow.
+pub fn Shelf.tall(s: Shelf) -> f32 {
+    let row: f32 = BOOK_SHAPE
+    for i in 0..s.stage.cards.to_u64() { row += s.books[i].thick }
+    let fits = (s.stage.w * 0.9 - SHELF_GAP * s.stage.cards.to_f32() - SHELF_ROOM * 2.0) / row
+    let spread = s.stage.w * 0.92 / (BOOK_SHAPE * 2.12)
+    fits.max(s.stage.h * 0.4).min(spread).min(s.stage.h * 0.66).min(460.0).max(60.0)
+}
+
+pub fn Shelf.eye(s: Shelf) -> Eye { Eye { y: s.tall() * 0.14, far: s.tall() * 5.0 } }
+
+/// The turn of a book from its spine to its cover.
+priv fn turn_of(b: Book) -> f32 { ramp(0.0, 1.0, b.pull) * TURN * 0.25 }
+
+/// Left edge of each book's slot, from the left end of the row, and the whole width after them.
+pub fn Shelf.slots(s: Shelf) -> Vec<f32> {
+    let tall = s.tall()
+    let out: Vec<f32> = []
+    let x: f32 = 0.0
+    for i in 0..s.stage.cards.to_u64() {
+        let b = s.books[i]
+        let a = turn_of(b)
+        x += SHELF_ROOM * a.sin()
+        out.push(x)
+        x += b.thick * tall * a.cos() + BOOK_SHAPE * tall * a.sin() + SHELF_ROOM * a.sin() + SHELF_GAP
+    }
+    out.push(x - SHELF_GAP)
+    out
+}
+
+/// Where the row begins, so that it stands in the middle, or the open book's fold does.
+pub fn Shelf.origin(s: Shelf, slots: Vec<f32>) -> f32 {
+    let n = s.stage.cards.to_u64()
+    let x = -slots[n] * 0.5 + s.pan
+    for i in 0..n {
+        let k = ramp(0.0, 1.0, s.books[i].leaf)
+        if k > 0.0 { x += (-slots[i] - x) * k }
+    }
+    x
+}
+
+pub fn Shelf.set_calm(mut s: Shelf, on: bool) { s.stage.calm = on }
+
+/// The book in front, with 256 while it is out, 512 while the pointer is over one and 1024 once it is written.
+pub fn Shelf.state(s: Shelf) -> u32 {
+    let v = s.at
+    if s.open {
+        v += SHELF_OPEN
+        if s.books[s.at.to_u64()].ink >= 1.0 { v += SHELF_WRITTEN }
+    }
+    if s.pointed() is .Some(_) { v += SHELF_OVER }
+    v
+}
+
+priv fn Shelf.pointed(s: Shelf) -> Option<u32> {
+    let p = s.stage.pointer
+    if !p.inside || s.held { return .None }
+    s.under(p.x, p.y)
+}
+
+/// The book under a point, 0..1 across and up the stage. The open one covers its neighbours.
+pub fn Shelf.under(s: Shelf, px: f32, py: f32) -> Option<u32> {
+    let (sx, sy) = s.stage.spot(px, py)
+    let tall = s.tall()
+    let slots = s.slots()
+    let from = s.origin(slots)
+    if sy.abs() > tall * 0.56 { return .None }
+    if s.open {
+        let b = s.books[s.at.to_u64()]
+        let fold = from + slots[s.at.to_u64()]
+        let left = if b.leaf > 0.5 { fold - tall * BOOK_SHAPE } else { fold }
+        if sx >= left && sx <= fold + tall * BOOK_SHAPE * ramp(0.0, 1.0, b.pull) { return .Some(s.at) }
+    }
+    for i in 0..s.stage.cards {
+        let b = s.books[i.to_u64()]
+        let a = turn_of(b)
+        let w = b.thick * tall * a.cos() + BOOK_SHAPE * tall * a.sin()
+        if sx >= from + slots[i.to_u64()] && sx <= from + slots[i.to_u64()] + w { return .Some(i) }
+    }
+    .None
+}
+
+/// Takes book `i` out. The one that was out goes back.
+pub fn Shelf.take(mut s: Shelf, i: u32) {
+    if i >= s.stage.cards { return }
+    s.at = i
+    s.open = true
+    s.pan_speed = 0.0
+    s.books[i.to_u64()].ink = 0.0
+    if s.stage.calm { s.finish() }
+}
+
+pub fn Shelf.put_back(mut s: Shelf) {
+    s.open = false
+    if s.stage.calm { s.finish() }
+}
+
+/// Jumps to where everything is heading.
+priv fn Shelf.finish(mut s: Shelf) {
+    for i in 0..STAGE_CARDS_MAX {
+        let on: f32 = if s.open && i == s.at { 1.0 } else { 0.0 }
+        let k = i.to_u64()
+        s.books[k].pull = on
+        s.books[k].leaf = on
+        s.books[k].ink = on
+        s.books[k].lift = 0.0
+    }
+}
+
+pub fn Shelf.tap(mut s: Shelf, px: f32, py: f32) {
+    let .Some(i) = s.under(px, py) else {
+        s.put_back()
+        return
+    }
+    if s.open && i == s.at { s.put_back() } else { s.take(i) }
+}
+
+/// Goes along the shelf. With a book out, the next one comes out instead.
+pub fn Shelf.step(mut s: Shelf, count: f32) {
+    if !std.f32.is_finite(count) { return }
+    s.take(wrap_card(s.at.to_i32() + (if s.open || count < 0.0 { count.round() } else { 0.0 }).to_i32(), s.stage.cards))
+}
+
+pub fn Shelf.grab(mut s: Shelf) {
+    s.held = true
+    s.pan_speed = 0.0
+}
+
+pub fn Shelf.release(mut s: Shelf) { s.held = false }
+
+pub fn Shelf.drag(mut s: Shelf, dx: f32, dt: f32) {
+    if !s.held || s.open || !std.f32.is_finite(dx) { return }
+    s.pan += dx
+    s.pan_speed += (dx / dt.max(0.004) - s.pan_speed) * 0.4
+}
+
+pub fn Shelf.nudge(mut s: Shelf, pixels: f32) {
+    if s.open || !std.f32.is_finite(pixels) { return }
+    s.pan -= pixels
+}
+
+/// How far the shelf may be moved to either side.
+priv fn Shelf.slack(s: Shelf) -> f32 {
+    let slots = s.slots()
+    ((slots[s.stage.cards.to_u64()] - s.stage.w) * 0.5 + 24.0).max(0.0)
+}
+
+pub fn Shelf.busy(s: Shelf) -> bool {
+    if s.held || s.pan_speed.abs() > 1.0 || s.pan.abs() > s.slack() + 0.3 { return true }
+    let over = s.lifted()
+    for i in 0..s.stage.cards {
+        let b = s.books[i.to_u64()]
+        let on: f32 = if s.open && i == s.at { 1.0 } else { 0.0 }
+        if b.pull != on || b.leaf != on || b.ink != on { return true }
+        if b.lift != (if i == over { 1.0 } else { 0.0 }) { return true }
+    }
+    false
+}
+
+/// The closed book that rises under the pointer, or a number no book has.
+priv fn Shelf.lifted(s: Shelf) -> u32 {
+    if s.stage.calm { return STAGE_CARDS_MAX }
+    let .Some(i) = s.pointed() else { return STAGE_CARDS_MAX }
+    if s.open && i == s.at { STAGE_CARDS_MAX } else { i }
+}
+
+priv fn toward(now: f32, goal: f32, by: f32) -> f32 {
+    if now < goal { (now + by).min(goal) } else { (now - by).max(goal) }
+}
+
+pub fn Shelf.advance(mut s: Shelf, dt: f32, p: Pointer) {
+    s.stage.pace.tick(dt)
+    s.stage.pointer = p
+    let step = clamp_step(dt)
+    if step == 0.0 { return }
+    let over = s.lifted()
+    for i in 0..s.stage.cards {
+        let k = i.to_u64()
+        let on = s.open && i == s.at
+        let b = s.books[k]
+        // Out, then open, then written. Back in the other order, and faster.
+        if on {
+            b.pull = toward(b.pull, 1.0, step / PULL_TIME)
+            if b.pull >= 0.9 { b.leaf = toward(b.leaf, 1.0, step / LEAF_TIME) }
+            if b.leaf >= 0.85 { b.ink = toward(b.ink, 1.0, step / WRITE_TIME) }
+        } else {
+            b.leaf = toward(b.leaf, 0.0, step * 1.9 / LEAF_TIME)
+            if b.leaf <= 0.25 { b.pull = toward(b.pull, 0.0, step * 1.2 / PULL_TIME) }
+            if b.leaf <= 0.0 { b.ink = 0.0 }
+        }
+        b.lift = toward(b.lift, if i == over { 1.0 } else { 0.0 }, step / 0.16)
+        s.books[k] = b
+    }
+    if !s.held {
+        s.pan += s.pan_speed * step
+        s.pan_speed *= (-5.0 * step).exp()
+        if s.pan_speed.abs() < 1.0 { s.pan_speed = 0.0 }
+        let edge = s.slack()
+        let held = s.pan.max(-edge).min(edge)
+        s.pan = held + (s.pan - held) * (-12.0 * step).exp()
+        if (s.pan - held).abs() < 0.3 { s.pan = held }
+    }
+}
+
+/// An upright face from (x0, z0) to (x1, z1).
+priv fn upright(x0: f32, z0: f32, x1: f32, z1: f32, y: f32, h: f32) -> Strip {
+    Strip { left: math.Vec3.new(x0, y, z0), right: math.Vec3.new(x1, y, z1), up: math.Vec3.new(0.0, h, 0.0) }
+}
+
+/// The point (lx, lz) of a book whose spine's middle is at (x, z), once it has turned by `a`.
+priv fn spun(x: f32, z: f32, a: f32, lx: f32, lz: f32) -> (f32, f32) {
+    (x + lx * a.cos() - lz * a.sin(), z + lx * a.sin() + lz * a.cos())
+}
+
+/// The looks a shelf draws with.
+@derive(Copy)
+priv struct Bindery { flat: u32, soft: u32, inked: u32 }
+
+priv fn Shelf.art(s: Shelf, i: u32, kind: u32) -> u32 { HOST_IMAGE + i + kind * s.stage.cards }
+
+priv fn Shelf.draw_book(s: Shelf, mut out: Sheets, look: Bindery, i: u32, x: f32) {
+    let tall = s.tall()
+    let b = s.books[i.to_u64()]
+    let a = turn_of(b)
+    let (c, d) = (a.cos(), a.sin())
+    let (thick, wide) = (b.thick * tall, BOOK_SHAPE * tall)
+    let rise = ramp(0.0, 1.0, b.lift)
+    let y = -tall * 0.5 + rise * tall * 0.035
+    let z = ramp(0.0, 1.0, b.pull) * tall * 0.22 + rise * tall * 0.04
+    // The middle of the spine, so that the book fills its slot whatever its turn.
+    let mid = x + thick * 0.5 * c
+    let eye = s.eye()
+    out.add(0, look.soft, Strip {
+        left: math.Vec3.new(x - thick * 0.25, -tall * 0.5 - 1.0, z + tall * 0.16), right: math.Vec3.new(x + thick * c + wide * d + thick * 0.25, -tall * 0.5 - 1.0, z + tall * 0.16),
+        up: math.Vec3.new(0.0, 0.0, -tall * 0.36),
+    }, Paint { cover: 1.0, alpha: 0.42 * (1.0 - rise * 0.35) })
+    let (lx, lz) = spun(mid, z, a, -thick * 0.5, 0.0)
+    let (rx, rz) = spun(mid, z, a, thick * 0.5, 0.0)
+    let (ex, ez) = spun(mid, z, a, thick * 0.5, -wide)
+    // The back cover, for books right of the eye.
+    let (bx, bz) = spun(mid, z, a, -thick * 0.5, -wide)
+    if (eye.far - lz) * -d + (0.0 - lx) * -c > 0.0 {
+        out.add(0, look.flat, upright(bx, bz, lx, lz, y, tall), Paint { tint: b.tint.mix(tint_from_rgb(0x000000), 0.55), cover: 1.0 })
+    }
+    // The spine turns away as the cover comes round.
+    if (eye.far - lz) * c + (0.0 - lx) * -d > 0.0 {
+        let face = upright(lx, lz, rx, rz, y, tall)
+        let lit = 0.35 + 0.65 * c
+        face.shade0 = lit
+        face.shade1 = lit
+        out.add(s.art(i, ART_SPINE), look.flat, face, Paint {})
+    }
+    if (eye.far - rz) * d + (0.0 - rx) * c <= 0.0 { return }
+    if b.leaf <= 0.0 {
+        let face = upright(rx, rz, ex, ez, y, tall)
+        let lit = 0.45 + 0.55 * d
+        face.shade0 = lit
+        face.shade1 = lit
+        out.add(s.art(i, ART_COVER), look.flat, face, Paint {})
+        return
+    }
+    s.draw_open(mut out, look, i, rx, rz, y)
+}
+
+/// How far leaf `n` has turned, 0 to 1. The cover is number 0 and goes first.
+priv fn leaf_turn(leaf: f32, n: u32) -> f32 { ramp(n.to_f32() * 0.11, 0.62 + n.to_f32() * 0.125, leaf) }
+
+/// Light on a sheet at angle `a`, `u` of the way from the fold. It darkens towards the fold.
+priv fn leaf_shade(a: f32, u: f32) -> f32 {
+    let deep = (1.0 - u * 2.2).max(0.0)
+    0.82 + 0.18 * a.cos().abs() - 0.24 * deep * deep
+}
+
+/// Draws a sheet hinged at (x, z) that has turned `t` of the way from right to left, bent by the air.
+priv fn hinged(mut out: Sheets, image: u32, style: u32, x: f32, z: f32, y: f32, wide: f32, tall: f32, t: f32, stiff: f32, look: Paint) {
+    let n = LEAF_BANDS.to_f32()
+    let turned = t * TURN * 0.485
+    let flutter = (t * TURN * 0.5).sin() * (1.0 - stiff)
+    let ds = wide / n
+    let (px, pz) = (x, z)
+    // A sheet that has gone over is seen from behind, where its text starts at the outer edge.
+    let back = t > 0.5
+    for i in 0..LEAF_BANDS {
+        let (u0, u1) = (i.to_f32() / n, (i + 1).to_f32() / n)
+        let a = turned - flutter * ((u0 + u1) * 0.75 - 0.35)
+        let (qx, qz) = (px + a.cos() * ds, (pz + a.sin() * ds).max(z))
+        let strip = upright(px, pz, qx, qz, y, tall)
+        strip.u0 = if back { 1.0 - u0 } else { u0 }
+        strip.u1 = if back { 1.0 - u1 } else { u1 }
+        strip.shade0 = leaf_shade(turned - flutter * (u0 * 1.5 - 0.35), u0)
+        strip.shade1 = leaf_shade(turned - flutter * (u1 * 1.5 - 0.35), u1)
+        out.add(image, style, strip, look)
+        px = qx
+        pz = qz
+    }
+}
+
+priv fn Shelf.draw_open(s: Shelf, mut out: Sheets, look: Bindery, i: u32, x: f32, z: f32, y: f32) {
+    let b = s.books[i.to_u64()]
+    let tall = s.tall()
+    let wide = tall * BOOK_SHAPE
+    let paper = tint_from_rgb(0xf1e6d4)
+    let (low, page_tall, page_wide) = (y + tall * 0.018, tall * 0.964, wide * 0.965)
+    let board = Paint { tint: b.tint.mix(tint_from_rgb(0x000000), 0.3), cover: 1.0 }
+    let plain = Paint { tint: paper, cover: 1.0 }
+    // The right side: the board, the block of pages and the page that gets written.
+    out.add(0, look.flat, upright(x, z - 3.0, x + wide, z - 3.0, y, tall), board)
+    hinged(mut out, 0, look.flat, x, z, low, page_wide, page_tall, 0.0, 1.0, plain)
+    if b.ink > 0.0 {
+        out.add(s.art(i, ART_PAGE), look.inked, upright(x, z, x + page_wide, z, low, page_tall), Paint { written: b.ink * 1.02 })
+    }
+    for k in 0..LEAVES {
+        let n = LEAVES - k
+        let t = leaf_turn(b.leaf, n)
+        if t <= 0.5 { hinged(mut out, 0, look.flat, x, z + 1.0, low, page_wide, page_tall, t, 0.0, plain) }
+    }
+    let cover = leaf_turn(b.leaf, 0)
+    if cover <= 0.5 {
+        hinged(mut out, s.art(i, ART_COVER), look.flat, x, z + 2.0, y, wide, tall, cover, 1.0, Paint {})
+        return
+    }
+    // The left side, from the bottom up: the cover's inside, then the leaves in the order they came.
+    hinged(mut out, 0, look.flat, x, z, y, wide, tall, cover, 1.0, board)
+    for n in 1..LEAVES + 1 {
+        let t = leaf_turn(b.leaf, n)
+        if t <= 0.5 { continue }
+        hinged(mut out, 0, look.flat, x, z + n.to_f32(), low, page_wide, page_tall, t, 0.0, plain)
+        if n == LEAVES { hinged(mut out, s.art(i, ART_PLATE), look.flat, x, z + n.to_f32(), low, page_wide, page_tall, t, 0.0, Paint {}) }
+    }
+}
+
+/// When a book whose slot begins at `x` is drawn: later the nearer it is to the middle, and last when it is out.
+priv fn Shelf.rank(s: Shelf, i: u32, x: f32) -> f32 {
+    let b = s.books[i.to_u64()]
+    let out: f32 = if b.pull > 0.0 { 1.0e6 * (1.0 + b.leaf + b.pull * 0.5) } else { 0.0 }
+    out - (x + b.thick * s.tall() * 0.5).abs()
+}
+
+pub fn Shelf.frame(mut s: Shelf, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    s.stage.w = css_w
+    s.stage.h = css_h
+    f.size(css_w, css_h, dpr * s.stage.pace.scale())
+    if !s.stage.uploaded { f.sheet_shaders() }
+    let out = Sheets.new()
+    let look = Bindery {
+        flat: out.style(SheetStyle {}), soft: out.style(SheetStyle { soft: 1.8 }), inked: out.style(SheetStyle { lines: BOOK_LINES }),
+    }
+    let slots = s.slots()
+    let from = s.origin(slots)
+    let n = s.stage.cards
+    // From both ends to the middle, where nothing is hidden, and books that are out over the others.
+    let order: Vec<u32> = []
+    for i in 0..n { order.push(i) }
+    let ranks: Vec<f32> = []
+    for i in 0..n { ranks.push(s.rank(i, from + slots[i.to_u64()])) }
+    for i in 1..order.len() {
+        let j = i
+        while j > 0 && ranks[order[j - 1].to_u64()] > ranks[order[j].to_u64()] {
+            let t = order[j]
+            order[j] = order[j - 1]
+            order[j - 1] = t
+            j -= 1
+        }
+    }
+    for k in 0..order.len() { s.draw_book(mut out, look, order[k], from + slots[order[k].to_u64()]) }
+    f.target(SCENE, FORMAT_HDR, TARGET_SMOOTH, 1, 0)
+    f.sheet_styles(out, css_w, css_h, s.eye())
+    f.instances(1, out.floats.clone())
+    f.pass(SCENE, s.stage.base.r, s.stage.base.g, s.stage.base.b, 1.0)
+    f.draw_sheets(out, 1)
+    f.lay(STYLE_UNIFORMS)
+    f.to_vec()
+}

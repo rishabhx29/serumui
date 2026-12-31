@@ -1,0 +1,98 @@
+/// Blood flood: blood pours down a staircase, and when it has run off, the words it printed stay on the steps.
+namespace serumui.gpu
+
+const FLOOD_PIXELS: f32 = 1300000.0
+/// Way down over one tread and one riser.
+const STEP_WAY: f32 = 1.8
+/// Length of the flood along the steps, and seconds it takes to pass by itself.
+const FLOOD_LENGTH: f32 = 5.5
+const FLOOD_SECONDS: f32 = 10.0
+/// Seconds the finished words stay before the next one.
+const FLOOD_REST: f32 = 5.0
+
+pub struct Flood {
+    pub field: Field,
+    /// Faces with a word on them: a tread, a riser, a tread and so on.
+    pub faces: u32,
+    /// 0..1 through one flood, for playing by itself.
+    pub run: f32,
+    pub rest: f32,
+    /// Set by a page that scrolls the flood itself.
+    pub scrubbed: bool,
+    pub goal: f32,
+    /// Whether an earlier flood has printed the words already.
+    pub printed: bool,
+    pub uploaded: bool,
+    priv pace: Pace,
+}
+
+pub fn Flood.new() -> Flood {
+    // Halfway, so a still picture shows both the flood and what it leaves.
+    Flood { field: Field.new(3.0), faces: 6, run: 0.5, rest: 0.0, scrubbed: false, goal: 0.0, printed: false, uploaded: false, pace: Pace {} }
+}
+
+pub fn Flood.advance(mut b: Flood, dt: f32, p: Pointer) {
+    b.pace.tick(dt)
+    let step = clamp_step(dt)
+    b.field.advance(step, p)
+    if b.scrubbed {
+        b.run = ease_to(b.run, b.goal, 8.0, step)
+        return
+    }
+    if b.run < 1.0 {
+        b.run = (b.run + step / FLOOD_SECONDS).min(1.0)
+        b.rest = 0.0
+        return
+    }
+    b.printed = true
+    b.rest += step
+    if b.rest >= FLOOD_REST { b.start() }
+}
+
+/// Sends a new flood down. One that has only begun goes on.
+pub fn Flood.start(mut b: Flood) {
+    if b.scrubbed || b.run < 0.15 { return }
+    b.printed = b.printed || b.run > 0.95
+    b.run = 0.0
+    b.rest = 0.0
+}
+
+/// Takes the flood to a place in 0..1. The page moves it from then on.
+pub fn Flood.scrub(mut b: Flood, to: f32) {
+    if !b.scrubbed { b.run = to }
+    b.scrubbed = true
+    b.printed = false
+    b.goal = to.max(0.0).min(1.0)
+}
+
+/// How far down the steps the front is: from above the first word until the end has passed the last one.
+pub fn Flood.front(b: Flood) -> f32 {
+    let way = b.faces.to_f32() * 0.5 * STEP_WAY
+    -3.6 + b.run * (way + FLOOD_LENGTH + 10.5)
+}
+
+pub fn Flood.frame(b: Flood, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    let scale = dpr.min((FLOOD_PIXELS / (css_w * css_h).max(1.0)).sqrt()) * b.pace.scale()
+    f.size(css_w, css_h, scale)
+    if !b.uploaded {
+        f.cover_pipeline(1, 0, "${FLOOD_GLSL}${NOISE_GLSL}${FLOOD_MAIN_GLSL}", "${FLOOD_WGSL}${NOISE_WGSL}${FLOOD_MAIN_WGSL}")
+    }
+    let base = b.field.base
+    let dark = base.r * 0.3 + base.g * 0.6 + base.b * 0.1 < 0.5
+    let way = b.faces.to_f32() * 0.5 * STEP_WAY
+    // High enough for every word, and wide enough for the longest on a narrow screen.
+    let tall = (1.02 * way + 1.9).max(6.4 * css_h / css_w.max(1.0))
+    let u: Vec<f32> = []
+    push4(mut u, css_w, css_h, scale, wrap_time(b.field.time))
+    push4(mut u, b.front(), FLOOD_LENGTH, if b.printed { 1.0 } else { 0.0 }, 1.0)
+    push4(mut u, way * 0.5, tall, (b.field.x - 0.5) * 0.16 * b.field.hover, (b.field.y - 0.5) * -0.1 * b.field.hover)
+    push4(mut u, b.faces.to_f32(), 1.0, if dark { 1.0 } else { 0.0 }, 0.0)
+    push_tint(mut u, base)
+    push_tint(mut u, b.field.accent)
+    push_tint(mut u, if dark { b.field.light } else { tint_from_rgb(0xfff4ec) })
+    f.uniforms(1, u)
+    f.pass(CANVAS, base.r, base.g, base.b, 1.0)
+    f.cover(1, 1, [HOST_IMAGE, 0, 0, 0])
+    f.to_vec()
+}

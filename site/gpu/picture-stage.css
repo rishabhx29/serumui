@@ -1,0 +1,182 @@
+/* The stage the picture components draw on, and the few words that lie over it. */
+.picture-stage { position: relative; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; }
+.picture-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; outline: none; }
+.picture-stage:has(.picture-canvas:focus-visible)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--accent, #e02424); pointer-events: none;
+}
+.picture-voice { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.picture-title, .picture-count {
+  position: absolute; left: 0; right: 0; z-index: 1; margin: 0; text-align: center; pointer-events: none;
+  color: var(--stage-ink, currentColor); transition: opacity 0.35s, translate 0.35s;
+}
+.picture-title { top: 4.5%; font-size: clamp(16px, 2.2vw, 22px); font-weight: 500; letter-spacing: -0.02em; }
+.picture-count { bottom: 5%; font-size: 13px; font-variant-numeric: tabular-nums; opacity: 0.72; }
+.picture-chip, .picture-close {
+  position: absolute; z-index: 2; border: 0; border-radius: 999px; padding: 9px 16px; font: 500 13px/1 inherit; font-family: inherit;
+  background: var(--stage-ink, #fff); color: var(--stage-page, #000);
+}
+.picture-chip { left: 0; top: 0; pointer-events: none; scale: 0; transition: scale 0.28s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.picture-chip.on { scale: 1; }
+.picture-close { top: 4.5%; right: 4%; min-height: 40px; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; }
+.picture-close.on { opacity: 1; visibility: visible; }
+.picture-close:focus-visible { outline: 2px solid var(--accent, #e02424); outline-offset: 3px; }
+.picture-rate {
+  position: absolute; z-index: 1; right: 0; bottom: 11.5%; width: 124px; translate: 0 50%; display: flex; align-items: baseline; gap: 5px; pointer-events: none;
+  color: var(--accent, #e02424); font-variant-numeric: tabular-nums;
+}
+.picture-rate b { font-size: 38px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+.picture-rate span { font-size: 12px; opacity: 0.8; }
+.picture-stage.is-fallback::before {
+  content: "This preview needs WebGPU or WebGL2"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; opacity: 0.7;
+}
+@media (hover: none) { .picture-chip { display: none; } }
+@media (prefers-reduced-motion: reduce) { .picture-title, .picture-count, .picture-chip, .picture-close { transition: none; } }
+
+/* The words beside the moon dial. A narrow stage puts them under it. */
+.picture-stage > .dial-words {
+  position: absolute; z-index: 1; pointer-events: none; color: var(--stage-ink, currentColor);
+  left: calc(var(--unit, 560px) * 0.86); right: 5%; top: 50%; translate: 0 -50%;
+}
+.picture-stage:has(> .dial-words) { container-type: inline-size; }
+.dial-words p { margin: 0; }
+.dial-number { font-size: 13px; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; opacity: 0.65; }
+.dial-words .dial-title { margin: 14px 0; font-size: clamp(30px, 6.4cqw, 76px); font-weight: 500; letter-spacing: -0.035em; line-height: 1; }
+.dial-text { max-width: 34ch; font-size: 15px; line-height: 1.5; opacity: 0.72; }
+.dial-words.on > p { animation: dial-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.dial-words.on > p:nth-child(2) { animation-delay: 0.05s; }
+.dial-words.on > p:nth-child(3) { animation-delay: 0.1s; }
+@keyframes dial-in { from { opacity: 0; translate: 0 14px; } }
+@container (max-width: 639px) {
+  .picture-stage > .dial-words { left: 0; right: 0; top: auto; bottom: 0; translate: none; padding: 56px 20px 18px; background: linear-gradient(to top, var(--stage-page, #000) calc(100% - 56px), transparent); }
+  .dial-words .dial-title { margin: 6px 0; font-size: 28px; }
+  .dial-text { font-size: 13px; }
+}
+
+/* The blood mixer: the dish and its panel. */
+.mixer { display: grid; grid-template-columns: minmax(0, 1fr) 296px; color: var(--stage-ink, currentColor); font-size: 13px; }
+.mixer-dish { min-height: 0; cursor: grab; }
+.mixer-dish .picture-canvas { touch-action: none; }
+.mixer-dish.is-held .picture-canvas { cursor: grabbing !important; }
+.mixer-panel { display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 18px 24px 18px 4px; min-width: 0; }
+.mixer-swatch { flex: 0 1 132px; min-height: 48px; border-radius: 14px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent); }
+.mixer-row, .mixer-kinds { display: flex; gap: 6px; }
+.mixer-panel button, .mixer-hex {
+  font: inherit; font-weight: 500; color: inherit; min-height: 38px; padding: 0 12px; border-radius: 10px; min-width: 0;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent;
+}
+.mixer-panel button { cursor: pointer; flex: 1 1 auto; transition: background-color 0.15s, scale 0.15s; }
+.mixer-panel button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 9%, transparent); }
+.mixer-panel button:active:not(:disabled) { scale: 0.97; }
+.mixer-panel button:disabled { opacity: 0.4; cursor: default; }
+.mixer-panel :focus-visible { outline: 2px solid var(--accent, #e02424); outline-offset: 2px; }
+.mixer-kinds button { padding: 0 4px; }
+.mixer-kinds button[aria-pressed="true"] { background: var(--stage-ink, #fff); color: var(--stage-page, #000); }
+.mixer-hex { flex: 1 1 0; width: 0; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.mixer-hex[aria-invalid="true"] { border-color: var(--accent, #e02424); }
+.mixer-light { display: flex; align-items: center; gap: 12px; }
+.mixer-light input { flex: 1; min-width: 0; margin: 0; height: 26px; accent-color: var(--picked, #c4101d); }
+.mixer-shades { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; }
+.mixer-panel .mixer-shades button { min-height: 32px; padding: 0; border-radius: 6px; border: 0; }
+@media (max-width: 720px) {
+  .mixer { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .mixer-panel { padding: 0 16px 14px; gap: 8px; }
+  .mixer-swatch { flex-basis: 40px; min-height: 40px; }
+}
+
+/* The vein player's controls. The vein itself is drawn. */
+.vein-bar { position: absolute; z-index: 1; inset: auto 0 0; height: 96px; color: #fff; font-size: 13px; }
+.vein-bar input[type="range"] { appearance: none; margin: 0; background: none; cursor: pointer; }
+.vein-seek { position: absolute; left: 26px; right: 26px; width: calc(100% - 52px); top: 4px; height: 36px; opacity: 0; }
+.vein-bar:has(.vein-seek:focus-visible)::before { content: ""; position: absolute; inset: 6px 14px auto; height: 32px; border-radius: 999px; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+.vein-chip {
+  position: absolute; bottom: 92px; left: 0; translate: -50% 4px; padding: 5px 9px; border-radius: 8px; background: rgb(0 0 0 / 0.72);
+  font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 0.15s, translate 0.15s;
+}
+.vein-chip.on { opacity: 1; translate: -50% 0; }
+.vein-row { position: absolute; inset: auto 18px 10px; display: flex; align-items: center; gap: 4px; }
+.vein-row button {
+  display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: inherit;
+  font: inherit; font-weight: 500; cursor: pointer; transition: background-color 0.15s, scale 0.15s;
+}
+.vein-row button:hover, .vein-rates button[aria-pressed="true"] { background: rgb(255 255 255 / 0.16); }
+.vein-row button:active { scale: 0.94; }
+.vein-row :focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.vein-time { margin-left: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vein-grow { flex: 1; }
+.vein-rates { display: flex; gap: 2px; }
+.vein-volume { width: 78px; height: 24px; --at: 100%; border-radius: 4px; }
+.vein-volume::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--accent, #e02424) var(--at), rgb(255 255 255 / 0.28) var(--at)); }
+.vein-volume::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: #fff; }
+.vein-volume::-moz-range-track { height: 4px; border-radius: 4px; background: rgb(255 255 255 / 0.28); }
+.vein-volume::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--accent, #e02424); }
+.vein-volume::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+@media (max-width: 560px) { .vein-volume { display: none; } .vein-time { margin-left: 4px; } .vein-rates button { min-width: 34px; padding: 0 4px; } .vein-row { inset-inline: 8px; } }
+@media (prefers-reduced-motion: reduce) { .dial-words.on > p { animation: none; } .mixer-panel button, .vein-row button, .vein-chip { transition: none; } }
+
+/* The name over a mitosis picture. Its foot stands where the picture begins. */
+.cell-words { position: absolute; z-index: 1; left: 0; bottom: 0; max-width: 240px; pointer-events: none; color: var(--stage-ink, currentColor); }
+.cell-words p { margin: 0; }
+.cell-number { font-size: 11px; letter-spacing: 0.1em; font-variant-numeric: tabular-nums; opacity: 0.6; }
+.cell-words .cell-title { margin: 4px 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+.cell-text { font-size: 13px; line-height: 1.4; opacity: 0.72; }
+.cell-words.on > p { animation: dial-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.cell-words.on > p:nth-child(2) { animation-delay: 0.04s; }
+.cell-words.on > p:nth-child(3) { animation-delay: 0.08s; }
+
+/* The places a heart is joined to. */
+.organs { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+.organs.on { opacity: 1; }
+.organ {
+  position: absolute; left: 0; top: 0; width: 58px; height: 58px; padding: 0; border-radius: 50%; display: grid; place-items: center; pointer-events: auto; cursor: pointer;
+  color: var(--stage-ink, currentColor); background: color-mix(in srgb, var(--accent, #e02424) 14%, var(--stage-page, #000)); font: inherit;
+  border: 1px solid color-mix(in srgb, var(--accent, #e02424) 60%, transparent); transition: background-color 0.3s, border-color 0.3s, color 0.3s, scale 0.2s;
+}
+.organ:hover { scale: 1.06; }
+.organ:active { scale: 0.96; }
+.organ:focus-visible { outline: 2px solid var(--accent, #e02424); outline-offset: 3px; }
+.organ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.organ span { position: absolute; top: calc(100% + 7px); left: 50%; translate: -50% 0; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.organ[aria-pressed="false"] {
+  background: var(--stage-page, #000); border: 1px dashed color-mix(in srgb, var(--stage-ink, currentColor) 45%, transparent);
+  color: color-mix(in srgb, var(--stage-ink, currentColor) 62%, var(--stage-page, #000));
+}
+.organ[aria-pressed="false"] span { text-decoration: line-through; }
+.organ-rate { position: absolute; left: 0; right: 0; bottom: 5%; margin: 0; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; color: var(--stage-ink, currentColor); opacity: 0.72; }
+
+/* The drip plan. The tube and the vessels are drawn behind its list. */
+.drip { overflow: auto; color: var(--stage-ink, currentColor); }
+.drip-inner { max-width: 760px; min-height: 100%; margin: 0 auto; box-sizing: border-box; padding: 26px 20px 30px 12px; }
+.drip-list, .drip-parts { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; }
+.drip-row { display: flex; align-items: center; gap: 8px; border-radius: 10px; padding-right: 10px; min-height: 48px; }
+.drip-part .drip-row { min-height: 40px; }
+.drip-parts { padding: 2px 0 6px 40px; }
+.drip-turn { flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.drip-part .drip-turn { height: 40px; }
+.drip-turn[aria-disabled="true"] { cursor: not-allowed; }
+.drip-turn:focus-visible, .drip-name:focus-visible { outline: 2px solid var(--accent, #e02424); outline-offset: -2px; }
+.drip-name { flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; transition: opacity 0.3s; }
+.drip-part .drip-name { font-size: 14px; font-weight: 400; }
+.drip-name:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
+.drip-word { flex: 0 0 auto; max-width: 42%; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; background: color-mix(in srgb, currentColor 9%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drip-word:empty { display: none; }
+.drip-part .drip-word { background: none; opacity: 0.7; }
+.drip-row[data-status="working"] .drip-word, .drip-row[data-status="stuck"] .drip-word { background: color-mix(in srgb, var(--accent, #e02424) 24%, transparent); opacity: 1; }
+.drip-row[data-status="done"] .drip-name { text-decoration: line-through; text-decoration-color: var(--accent, #e02424); opacity: 0.62; }
+.drip-row.is-blocked .drip-name { opacity: 0.6; }
+.drip-row.no { animation: drip-no 0.4s; }
+@keyframes drip-no { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
+.drip-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.65, 0.3, 0.95); }
+.drip-fold.on { grid-template-rows: 1fr; }
+.drip-body { overflow: hidden; min-height: 0; opacity: 0; transition: opacity 0.25s; }
+.drip-fold.on > .drip-body { opacity: 1; }
+.drip-text, .drip-tools { margin: 0 12px 8px 58px; font-size: 13px; line-height: 1.5; opacity: 0.72; }
+.drip-tools { display: flex; flex-wrap: wrap; gap: 6px; opacity: 1; }
+.drip-tools span { padding: 2px 8px; border-radius: 6px; font-size: 11.5px; background: color-mix(in srgb, currentColor 9%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .cell-words.on > p, .drip-row.no { animation: none; }
+  .organs, .organ, .drip-fold, .drip-body, .drip-name { transition: none; }
+}
+.organ span { text-shadow: 0 0 6px var(--stage-page, #000), 0 0 3px var(--stage-page, #000); }
+
+/* What lies over a picture waits until there is one. */
+.picture-stage:not(.is-drawn) > :is(.dial-words, .cell-words, .organs, .organ-rate) { opacity: 0; }

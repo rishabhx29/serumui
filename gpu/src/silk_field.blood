@@ -1,0 +1,307 @@
+/// Silk field: folds of lit cloth that part around the pointer and ripple on click.
+///
+/// Two steps. The cloth's height and slope are worked out once at a third of the size, where such soft shapes lose nothing.
+/// The full-size step then lights it, and can afford shadows, creases and threads because reading height is cheap.
+namespace serumui.gpu
+
+const FOLDS: u32 = 2
+const PIPE_FOLDS: u32 = 1
+const PIPE_LIGHT: u32 = 2
+
+const SILK_GLSL: str = """
+layout(std140) uniform Globals {
+  vec4 view;
+  vec4 pointer;
+  vec4 pulse[4];
+  vec4 base;
+  vec4 accent;
+  vec4 light;
+} g;
+vec2 plane(vec2 uv) { return (uv - 0.5) * g.view.xy / min(g.view.x, g.view.y); }
+"""
+
+const SILK_WGSL: str = """
+struct Globals {
+  view: vec4f, pointer: vec4f, pulse: array<vec4f, 4>, base: vec4f, accent: vec4f, light: vec4f,
+}
+@group(0) @binding(0) var<uniform> g: Globals;
+fn plane(uv: vec2f) -> vec2f { return (uv - 0.5) * g.view.xy / min(g.view.x, g.view.y); }
+"""
+
+const FOLDS_GLSL: str = """
+float cloth(vec2 p) {
+  vec2 away = p - plane(g.pointer.xy);
+  float near = exp(-dot(away, away) * 9.0) * g.pointer.z;
+  p += away * near * 0.55;
+  float ring = 0.0;
+  for (int i = 0; i < 4; i++) {
+    if (g.pulse[i].w <= 0.0) continue;
+    float d = length(p - plane(g.pulse[i].xy));
+    float r = d - g.pulse[i].z * 0.85;
+    ring += sin(r * 26.0) * exp(-r * r * 38.0) * g.pulse[i].w * smoothstep(0.0, 0.16, d);
+  }
+  // Stretch along one diagonal so the folds hang like cloth instead of pooling.
+  vec2 q = mat2(0.82, 0.57, -0.57, 0.82) * p;
+  q = vec2(q.x * 2.7, q.y * 0.95 + g.view.z * 0.05);
+  float a = 0.85;
+  for (int i = 0; i < 4; i++) {
+    float k = float(i);
+    q += a * sin(q.yx * (0.95 + k * 0.55) + vec2(g.view.z * 0.21 + k * 1.7, g.view.z * -0.16 + k * 2.3));
+    a *= 0.58;
+  }
+  float broad = sin(q.x * 1.7 + q.y * 0.6);
+  float fine = sin(q.x * 4.3 - q.y * 1.1 + broad * 1.4);
+  return 0.5 + 0.34 * broad + 0.13 * fine + ring * 0.10 + near * 0.12;
+}
+
+void main() {
+  vec2 p = plane(v_uv);
+  float e = 0.003;
+  float h = cloth(p);
+  o_color = vec4(h, (cloth(p + vec2(e, 0.0)) - h) / e, (cloth(p + vec2(0.0, e)) - h) / e, 1.0);
+}
+"""
+
+const FOLDS_WGSL: str = """
+fn cloth(at: vec2f) -> f32 {
+  let t = g.view.z;
+  var p = at;
+  let away = p - plane(g.pointer.xy);
+  let near = exp(-dot(away, away) * 9.0) * g.pointer.z;
+  p += away * near * 0.55;
+  var ring = 0.0;
+  for (var i = 0; i < 4; i++) {
+    if (g.pulse[i].w <= 0.0) { continue; }
+    let d = length(p - plane(g.pulse[i].xy));
+    let r = d - g.pulse[i].z * 0.85;
+    ring += sin(r * 26.0) * exp(-r * r * 38.0) * g.pulse[i].w * smoothstep(0.0, 0.16, d);
+  }
+  var q = mat2x2f(0.82, 0.57, -0.57, 0.82) * p;
+  q = vec2f(q.x * 2.7, q.y * 0.95 + t * 0.05);
+  var a = 0.85;
+  for (var i = 0; i < 4; i++) {
+    let k = f32(i);
+    q += a * sin(q.yx * (0.95 + k * 0.55) + vec2f(t * 0.21 + k * 1.7, t * -0.16 + k * 2.3));
+    a *= 0.58;
+  }
+  let broad = sin(q.x * 1.7 + q.y * 0.6);
+  let fine = sin(q.x * 4.3 - q.y * 1.1 + broad * 1.4);
+  return 0.5 + 0.34 * broad + 0.13 * fine + ring * 0.10 + near * 0.12;
+}
+
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  let p = plane(in.uv);
+  let e = 0.003;
+  let h = cloth(p);
+  return vec4f(h, (cloth(p + vec2f(e, 0.0)) - h) / e, (cloth(p + vec2f(0.0, e)) - h) / e, 1.0);
+}
+"""
+
+const LIGHT_GLSL: str = """
+const float DEEP = 0.52;
+const vec2 THREAD = vec2(0.82, -0.57);
+
+// Height at a step across the cloth from here.
+float height(vec2 step_) {
+  vec2 d = step_ * min(g.view.x, g.view.y) / g.view.xy;
+  return textureLod(t0, v_tex + d, 0.0).r;
+}
+
+// Stretched highlight of a satin weave: sharp across the threads, long along them (Burley, Heitz).
+float satin(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, float at, float ab) {
+  vec3 h = normalize(l + v);
+  float nl = max(dot(n, l), 0.0);
+  float nv = max(dot(n, v), 0.02);
+  vec3 k = vec3(ab * dot(t, h), at * dot(b, h), at * ab * max(dot(n, h), 0.0));
+  float w = at * ab / max(dot(k, k), 1e-6);
+  float d = at * ab * w * w * 0.31831;
+  float s = 0.5 / (nl * length(vec3(at * dot(t, v), ab * dot(b, v), nv)) + nv * length(vec3(at * dot(t, l), ab * dot(b, l), nl)) + 1e-4);
+  return d * min(s, 4.0) * nl;
+}
+
+// Soft glow of fibres standing up at grazing angles (Estevez and Kulla 2017).
+float fuzz(vec3 n, vec3 v, vec3 l, float rough) {
+  float nh = dot(n, normalize(l + v));
+  float nl = max(dot(n, l), 0.0);
+  float nv = max(dot(n, v), 0.02);
+  float s = pow(max(1.0 - nh * nh, 0.0078), 0.5 / rough);
+  return (2.0 + 1.0 / rough) * s * 0.159155 / (4.0 * (nl + nv - nl * nv)) * nl;
+}
+
+void main() {
+  vec2 p = plane(v_uv);
+  vec3 cloth = texture(t0, v_tex).rgb;
+  vec2 slope = cloth.yz * DEEP;
+
+  // Threads, fading out before they get finer than the pixels can show.
+  float size = length(fwidth(p));
+  float show = 1.0 - smoothstep(0.0006, 0.0014, size);
+  float across = dot(p, vec2(0.57, 0.82)) * 760.0 + cloth.x * 90.0;
+  slope += vec2(0.57, 0.82) * sin(across) * 0.05 * show;
+
+  vec3 n = normalize(vec3(-slope, 1.0));
+  vec3 t = normalize(vec3(THREAD, dot(slope, THREAD)));
+  vec3 b = cross(n, t);
+  vec3 v = normalize(vec3(-p * 0.35, 1.6));
+  vec3 key = normalize(vec3(-0.55, 0.58, 0.60));
+  vec3 rim = normalize(vec3(0.80, -0.35, 0.42));
+
+  // Folds between here and the light cast soft shadows; higher ground all round makes a crease.
+  float block = 0.0;
+  float crease = 0.0;
+  float jitter = ign(gl_FragCoord.xy);
+  for (int i = 0; i < 6; i++) {
+    float k = (float(i) + 0.5 + jitter * 0.5) * 0.034;
+    block = max(block, (height(key.xy * k) - cloth.x) * DEEP - k * key.z * 0.62);
+    float a = float(i) * 1.0472 + jitter * 0.5;
+    crease += max(height(vec2(cos(a), sin(a)) * 0.075) - cloth.x, 0.0);
+  }
+  float open = 1.0 / (1.0 + crease * 2.2);
+  float lit = 1.0 - smoothstep(0.0, 0.15, block);
+
+  vec3 dye = to_light(g.accent.rgb);
+  vec3 lamp = max(to_light(g.light.rgb), vec3(0.75));
+  vec3 gleam = mix(dye, lamp, 0.24);
+  float wrap = max((dot(n, key) + 0.22) / 1.22, 0.0);
+  vec3 c = dye * (0.045 + 0.50 * wrap * wrap * mix(0.35, 1.0, lit)) * open;
+  c += dye * dye * 0.30 * max(dot(n, rim), 0.0) * open;
+  c += gleam * lamp * satin(n, t, b, v, key, 0.50, 0.19) * 0.62 * lit * open;
+  c += lamp * satin(n, t, b, v, key, 0.26, 0.075) * 0.13 * lit;
+  c += gleam * satin(n, t, b, v, rim, 0.50, 0.20) * 0.34 * open;
+  c += mix(dye, lamp, 0.12) * fuzz(n, v, rim, 0.42) * 0.38 * open;
+
+  float edge = 1.0 - 0.86 * smoothstep(0.42, 1.22, length(v_uv - 0.5) * 1.55);
+  o_color = vec4(fold(c * edge), edge);
+}
+"""
+
+const LIGHT_WGSL: str = """
+const DEEP = 0.52;
+const THREAD = vec2f(0.82, -0.57);
+
+fn height(tex: vec2f, step_: vec2f) -> f32 {
+  let d = step_ * min(g.view.x, g.view.y) / g.view.xy;
+  return textureSampleLevel(t0, samp, tex + vec2f(d.x, -d.y), 0.0).r;
+}
+
+fn satin(n: vec3f, t: vec3f, b: vec3f, v: vec3f, l: vec3f, at: f32, ab: f32) -> f32 {
+  let h = normalize(l + v);
+  let nl = max(dot(n, l), 0.0);
+  let nv = max(dot(n, v), 0.02);
+  let k = vec3f(ab * dot(t, h), at * dot(b, h), at * ab * max(dot(n, h), 0.0));
+  let w = at * ab / max(dot(k, k), 1e-6);
+  let d = at * ab * w * w * 0.31831;
+  let s = 0.5 / (nl * length(vec3f(at * dot(t, v), ab * dot(b, v), nv)) + nv * length(vec3f(at * dot(t, l), ab * dot(b, l), nl)) + 1e-4);
+  return d * min(s, 4.0) * nl;
+}
+
+fn fuzz(n: vec3f, v: vec3f, l: vec3f, rough: f32) -> f32 {
+  let nh = dot(n, normalize(l + v));
+  let nl = max(dot(n, l), 0.0);
+  let nv = max(dot(n, v), 0.02);
+  let s = pow(max(1.0 - nh * nh, 0.0078), 0.5 / rough);
+  return (2.0 + 1.0 / rough) * s * 0.159155 / (4.0 * (nl + nv - nl * nv)) * nl;
+}
+
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  let p = plane(in.uv);
+  let cloth = textureSampleLevel(t0, samp, in.tex, 0.0).rgb;
+  var slope = cloth.yz * DEEP;
+
+  let size = length(fwidth(p));
+  let show = 1.0 - smoothstep(0.0006, 0.0014, size);
+  let across = dot(p, vec2f(0.57, 0.82)) * 760.0 + cloth.x * 90.0;
+  slope += vec2f(0.57, 0.82) * sin(across) * 0.05 * show;
+
+  let n = normalize(vec3f(-slope, 1.0));
+  let t = normalize(vec3f(THREAD, dot(slope, THREAD)));
+  let b = cross(n, t);
+  let v = normalize(vec3f(-p * 0.35, 1.6));
+  let key = normalize(vec3f(-0.55, 0.58, 0.60));
+  let rim = normalize(vec3f(0.80, -0.35, 0.42));
+
+  var block = 0.0;
+  var crease = 0.0;
+  let jitter = ign(in.position.xy);
+  for (var i = 0; i < 6; i++) {
+    let k = (f32(i) + 0.5 + jitter * 0.5) * 0.034;
+    block = max(block, (height(in.tex, key.xy * k) - cloth.x) * DEEP - k * key.z * 0.62);
+    let a = f32(i) * 1.0472 + jitter * 0.5;
+    crease += max(height(in.tex, vec2f(cos(a), sin(a)) * 0.075) - cloth.x, 0.0);
+  }
+  let open = 1.0 / (1.0 + crease * 2.2);
+  let lit = 1.0 - smoothstep(0.0, 0.15, block);
+
+  let dye = to_light(g.accent.rgb);
+  let lamp = max(to_light(g.light.rgb), vec3f(0.75));
+  let gleam = mix(dye, lamp, 0.24);
+  let wrap = max((dot(n, key) + 0.22) / 1.22, 0.0);
+  var c = dye * (0.045 + 0.50 * wrap * wrap * mix(0.35, 1.0, lit)) * open;
+  c += dye * dye * 0.30 * max(dot(n, rim), 0.0) * open;
+  c += gleam * lamp * satin(n, t, b, v, key, 0.50, 0.19) * 0.62 * lit * open;
+  c += lamp * satin(n, t, b, v, key, 0.26, 0.075) * 0.13 * lit;
+  c += gleam * satin(n, t, b, v, rim, 0.50, 0.20) * 0.34 * open;
+  c += mix(dye, lamp, 0.12) * fuzz(n, v, rim, 0.42) * 0.38 * open;
+
+  let edge = 1.0 - 0.86 * smoothstep(0.42, 1.22, length(in.uv - 0.5) * 1.55);
+  return vec4f(fold(c * edge), edge);
+}
+"""
+
+pub struct Silk {
+    pub field: Field,
+    /// False until the browser holds the compiled shader, and again after it loses the GPU.
+    pub uploaded: bool,
+    pub pace: Pace,
+}
+
+pub fn Silk.new() -> Silk { Silk { field: Field.new(6.0), uploaded: false, pace: Pace {} } }
+
+pub fn Silk.advance(mut s: Silk, dt: f32, p: Pointer) {
+    s.pace.tick(dt)
+    s.field.advance(dt, p)
+}
+
+priv fn push4(mut out: Vec<f32>, a: f32, b: f32, c: f32, d: f32) {
+    out.push(a)
+    out.push(b)
+    out.push(c)
+    out.push(d)
+}
+
+priv fn push_tint(mut out: Vec<f32>, t: Tint) { push4(mut out, t.r, t.g, t.b, 1.0) }
+
+/// The uniform block, in the order both shaders declare it.
+priv fn Silk.globals(s: Silk, css_w: f32, css_h: f32) -> Vec<f32> {
+    let f = s.field
+    let u: Vec<f32> = []
+    push4(mut u, css_w, css_h, f.time.to_f32(), 0.0)
+    push4(mut u, f.x, f.y, f.hover, 0.0)
+    let pulses = f.pulse_uniform()
+    for i in 0..pulses.len() { u.push(pulses[i]) }
+    push_tint(mut u, f.base)
+    push_tint(mut u, f.accent)
+    push_tint(mut u, f.light)
+    u
+}
+
+/// One frame. The first also carries the shader.
+pub fn Silk.frame(s: Silk, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    f.size(css_w, css_h, dpr * s.pace.scale())
+    if !s.uploaded {
+        f.cover_pipeline(PIPE_FOLDS, 0, "${SILK_GLSL}${FOLDS_GLSL}", "${SILK_WGSL}${FOLDS_WGSL}")
+        f.cover_pipeline(PIPE_LIGHT, 0, "${SILK_GLSL}${LIGHT_GLSL}", "${SILK_WGSL}${LIGHT_WGSL}")
+        f.post_shaders()
+    }
+    let globals = s.globals(css_w, css_h)
+    f.uniforms(1, globals)
+    f.target(FOLDS, FORMAT_HDR, 0, 3, 0)
+    f.target(SCENE, FORMAT_HDR, 0, 1, 0)
+    f.pass(FOLDS, 0.0, 0.0, 0.0, 0.0)
+    f.cover(PIPE_FOLDS, 1, NO_TEXTURES)
+    f.pass(SCENE, 0.0, 0.0, 0.0, 0.0)
+    f.cover(PIPE_LIGHT, 1, [FOLDS, 0, 0, 0])
+    f.finish(s.field.base, 0.05)
+    f.to_vec()
+}

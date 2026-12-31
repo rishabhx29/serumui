@@ -1,0 +1,128 @@
+/// WebAssembly exports for the mitosis row. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("mitosis_open")
+pub fn mitosis_open() -> u64 { std.hot.box_new<Mitosis>(Mitosis.new()) }
+
+@export("mitosis_close")
+pub fn mitosis_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Mitosis>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("mitosis_tint")
+pub fn mitosis_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return }
+    m.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+}
+
+/// Says how many there are, 1 to 16.
+@export("mitosis_cards")
+pub fn mitosis_cards(h: u64, count: u32) {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return }
+    m.stage.set_cards(count)
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+}
+
+/// Less motion, for people who asked for it.
+@export("mitosis_calm")
+pub fn mitosis_calm(h: u64, on: u32) {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return }
+    m.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+}
+
+@export("mitosis_advance")
+pub fn mitosis_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return }
+    m.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+}
+
+/// Moves by `count`. Negative goes back.
+@export("mitosis_step")
+pub fn mitosis_step(h: u64, count: f32) {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return }
+    m.row.step(count)
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+}
+
+/// A click, 0..1 across and up the canvas.
+@export("mitosis_pulse")
+pub fn mitosis_pulse(h: u64, x: f32, y: f32) {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return }
+    m.tap(x, y)
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+}
+
+/// Says whether a hand holds it.
+@export("mitosis_hold")
+pub fn mitosis_hold(h: u64, held: u32) {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return }
+    if held != 0 { m.row.grab() } else { m.row.release() }
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+}
+
+/// Follows a hand that moved by CSS pixels in `dt` seconds.
+@export("mitosis_drag")
+pub fn mitosis_drag(h: u64, dx: f32, _dy: f32, dt: f32) {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return }
+    m.drag(dx, dt)
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+}
+
+/// A turn of the wheel, in CSS pixels.
+@export("mitosis_nudge")
+pub fn mitosis_nudge(h: u64, pixels: f32) {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return }
+    m.nudge(pixels)
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("mitosis_reset")
+pub fn mitosis_reset(h: u64) {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return }
+    m.stage.uploaded = false
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("mitosis_busy")
+pub fn mitosis_busy(h: u64) -> u32 {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return 0u32 }
+    let busy = m.busy()
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// The named picture in the low byte, 512 while the pointer is over one.
+@export("mitosis_index")
+pub fn mitosis_index(h: u64) -> u32 {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return 0u32 }
+    let state = m.state()
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+    state
+}
+
+/// Where the name goes, as `Mitosis.corner` says.
+@export("mitosis_corner")
+pub fn mitosis_corner(h: u64) -> u32 {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return 0u32 }
+    let value = m.corner()
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+    value
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("mitosis_frame")
+pub fn mitosis_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(m) = std.hot.try_box_take<Mitosis>(h) else { return 0u32 }
+    let bytes = m.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { m.stage.uploaded = true }
+    let _ = std.hot.try_box_put<Mitosis>(h, move m)
+    n.to_u32()
+}

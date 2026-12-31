@@ -1,0 +1,222 @@
+/// Blood deck: pages stand one behind another in a pool of blood. The front one tips over, bends like paper,
+/// slaps down, sends rings across the pool and slowly sinks. Going back pulls it out again.
+namespace serumui.gpu
+
+/// Width of a page over its height.
+pub const DECK_SHAPE: f32 = 1.6
+/// Pages that stand behind the front one.
+const DECK_DEEP: i32 = 5
+const DECK_BANDS: u32 = 14
+/// Pages lying down fade out over this many steps.
+const DECK_SINK: f32 = 2.6
+/// Seconds until a ring is gone.
+const DECK_RING: f32 = 3.2
+/// Where in its fall a page meets the pool.
+const DECK_SLAP: f32 = 0.8
+
+/// A ring on the pool: where it began, seconds since, and how strong.
+@derive(Copy)
+pub struct Ring { pub x: f32, pub z: f32, pub age: f32, pub force: f32 }
+
+pub struct Deck {
+    pub stage: Stage,
+    pub row: Glide,
+    pub rings: [Ring; 4],
+    priv next: u64,
+    priv clock: f32,
+}
+
+pub fn Deck.new() -> Deck {
+    Deck {
+        stage: Stage.new(), row: Glide.new(), rings: [Ring { x: 0.0, z: 0.0, age: DECK_RING, force: 0.0 }; 4],
+        next: 0, clock: 0.0,
+    }
+}
+
+pub fn Deck.set_calm(mut d: Deck, on: bool) {
+    d.stage.calm = on
+    if on { for i in 0..4u64 { d.rings[i].force = 0.0 } }
+}
+
+/// Height of a page.
+pub fn Deck.tall(d: Deck) -> f32 {
+    let share: f32 = if d.stage.w < 480.0 { 0.78 } else { 0.62 }
+    (d.stage.w * share / DECK_SHAPE).min(d.stage.h * 0.42).min(560.0).max(40.0)
+}
+
+/// The level of the pool, where every page has its bottom edge.
+priv fn Deck.level(d: Deck) -> f32 { -d.tall() * 0.2 }
+
+pub fn Deck.eye(d: Deck) -> Eye { Eye { y: d.level() + d.tall() * 2.1, far: d.tall() * 5.2 } }
+
+/// Which page is in front, 0 to `cards - 1`.
+pub fn Deck.index(d: Deck) -> u32 { wrap_card(d.row.at.round().to_i32(), d.stage.cards) }
+
+/// Drops something on the pool at a place in CSS pixels.
+pub fn Deck.ring(mut d: Deck, x: f32, z: f32, force: f32) {
+    if d.stage.calm { return }
+    d.rings[d.next] = Ring { x, z, age: 0.0, force }
+    d.next = (d.next + 1) % 4
+}
+
+/// Where the pool is under a point, 0..1 across and up the stage.
+priv fn Deck.pool_at(d: Deck, x: f32, y: f32) -> Option<(f32, f32)> {
+    let (px, py) = d.stage.spot(x, y)
+    let e = d.eye()
+    if e.y - py < 1.0 { return .None }
+    let t = (e.y - d.level()) / (e.y - py)
+    .Some((t * px, e.far * (1.0 - t)))
+}
+
+/// A click turns to the next page. A click on the pool in front of the pages only touches the blood.
+pub fn Deck.tap(mut d: Deck, x: f32, y: f32) {
+    let (_, py) = d.stage.spot(x, y)
+    if py < d.level() {
+        if d.pool_at(x, y) is .Some((px, pz)) { d.ring(px, pz, 0.8) }
+        return
+    }
+    d.row.step(1.0)
+}
+
+/// Pulling down tips the front page, as does pulling left.
+pub fn Deck.drag(mut d: Deck, dx: f32, dy: f32, dt: f32) {
+    d.row.drag((if dy.abs() > dx.abs() { dy } else { -dx * 0.7 }) / (d.tall() * 1.1), dt)
+}
+
+pub fn Deck.nudge(mut d: Deck, pixels: f32) { d.row.nudge(pixels / 240.0) }
+
+pub fn Deck.busy(d: Deck) -> bool {
+    if d.row.busy() { return true }
+    for i in 0..4u64 { if d.rings[i].age < DECK_RING && d.rings[i].force > 0.0 { return true } }
+    false
+}
+
+pub fn Deck.advance(mut d: Deck, dt: f32, p: Pointer) {
+    d.stage.pace.tick(dt)
+    d.stage.pointer = p
+    let step = clamp_step(dt)
+    if step == 0.0 { return }
+    if !d.stage.calm { d.clock += step }
+    for i in 0..4u64 { d.rings[i].age = (d.rings[i].age + step).min(DECK_RING) }
+    let before = d.row.at
+    d.row.advance(step, if d.stage.calm { 40.0 } else { 3.0 })
+    // Every page that passed the surface on the way makes a ring, on its way down or up.
+    let (was, now) = ((before - DECK_SLAP).floor(), (d.row.at - DECK_SLAP).floor())
+    if was != now {
+        let speed = ((d.row.at - before).abs() / step).min(3.0)
+        let down = now > was
+        d.ring(0.0, d.tall() * (if down { 0.62 } else { 0.9 }), if down { 0.5 + speed * 0.4 } else { 0.45 })
+    }
+}
+
+/// How a page that has fallen `t` of the way lies: its points from the bottom edge to the top, as (height, nearness, angle).
+/// The free edge trails behind while it falls and flattens on the pool.
+pub fn deck_curve(t: f32, tall: f32) -> Vec<(f32, f32, f32)> {
+    let quarter = TURN * 0.25
+    let k = (t / DECK_SLAP).max(0.0).min(1.0)
+    let lead = quarter * k * k * (2.2 - 1.2 * k)
+    // Air holds the free edge back most in the middle of the fall.
+    let trail = -1.15 * (k * TURN * 0.5).sin() * (0.35 + 0.65 * k)
+    // The slap runs through the paper once and is gone.
+    let after = ((t - DECK_SLAP) / (1.0 - DECK_SLAP)).max(0.0).min(1.0)
+    let hop = 0.16 * (after * TURN * 0.5).sin() * (1.0 - after)
+    let out: Vec<(f32, f32, f32)> = []
+    let (y, z) = (0.0f32, 0.0f32)
+    let ds = tall / DECK_BANDS.to_f32()
+    for i in 0..DECK_BANDS + 1 {
+        let s = i.to_f32() / DECK_BANDS.to_f32()
+        let a = (lead + trail * s * s - hop * (1.0 - s) * 2.0).max(0.0)
+        out.push((y.max(0.0), z, a))
+        y += ds * a.cos()
+        z += ds * a.sin()
+    }
+    out
+}
+
+/// The deck moves up late in the fall, once the page is out of the way.
+priv fn deck_forward(at: f32) -> f32 {
+    let whole = at.floor()
+    whole + ramp(0.28, 0.88, at - whole)
+}
+
+priv fn Deck.page(d: Deck, mut s: Sheets, style: u32, card: i32, t: f32, z: f32, look: Paint) {
+    let tall = d.tall()
+    let wide = tall * DECK_SHAPE
+    let curve = deck_curve(t, tall)
+    let floor = d.level() + (if t >= 1.0 { 0.0f32 } else { 0.6 })
+    let across = math.Vec3.new(wide, 0.0, 0.0)
+    let n = DECK_BANDS.to_f32()
+    for i in 0..DECK_BANDS.to_u64() {
+        let (y0, z0, a0) = curve[i]
+        let (y1, z1, a1) = curve[i + 1]
+        s.add(HOST_IMAGE + wrap_card(card, d.stage.cards), style, Strip {
+            left: math.Vec3.new(-wide * 0.5, floor + y0, z + z0), right: math.Vec3.new(-wide * 0.5, floor + y1, z + z1),
+            up: across, u0: i.to_f32() / n, u1: (i + 1).to_f32() / n,
+            shade0: 1.0 - 0.3 * (a0 * 2.0).sin().max(0.0), shade1: 1.0 - 0.3 * (a1 * 2.0).sin().max(0.0),
+        }, look)
+    }
+}
+
+pub fn Deck.frame(mut d: Deck, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    d.stage.w = css_w
+    d.stage.h = css_h
+    f.size(css_w, css_h, dpr * d.stage.pace.scale())
+    if !d.stage.uploaded {
+        f.sheet_shaders()
+        f.cover_pipeline(1, PIPE_BLEND, "${POOL_GLSL}${POOL_MAIN_GLSL}", "${POOL_WGSL}${POOL_MAIN_WGSL}")
+    }
+    let tall = d.tall()
+    let at = d.row.at
+    let gore = d.stage.accent.mix(tint_from_rgb(0x000000), 0.62)
+    let standing = Sheets.new()
+    let look = SheetStyle { w: tall * DECK_SHAPE, h: tall, radius: 5.0, turned: true, rim: 0.16 }
+    let page = standing.style(look)
+    let lying = Sheets.new()
+    let _ = lying.style(look)
+    let front = at.floor().to_i32()
+    let moved = deck_forward(at)
+    for i in 0..4i32 {
+        let card = front - 4 + i
+        let gone = at - card.to_f32() - 1.0
+        if gone < 0.0 || gone >= DECK_SINK { continue }
+        let left = 1.0 - gone / DECK_SINK
+        // It soaks through first and goes under last.
+        d.page(mut lying, page, card, 1.0, 0.0, Paint { tint: gore, cover: 1.0 - left * left * 0.92, alpha: ramp(0.0, 0.5, left) })
+    }
+    for i in 0..DECK_DEEP {
+        let card = front + DECK_DEEP - i
+        let deep = card.to_f32() - moved
+        let alpha = ramp(0.0, 1.0, DECK_DEEP.to_f32() - deep)
+        if alpha <= 0.0 { continue }
+        let dim = (deep * 0.06).max(0.0).min(0.6)
+        d.page(mut standing, page, card, 0.0, -deep.max(0.0) * tall * 0.25,
+            Paint { tint: d.stage.base, cover: dim, alpha })
+    }
+    d.page(mut standing, page, front, at - at.floor(), 0.0, Paint {})
+
+    let eye = d.eye()
+    f.target(IMAGE, FORMAT_HDR, 0, 2, 0)
+    f.target(SCENE, FORMAT_HDR, TARGET_SMOOTH, 1, 0)
+    f.sheet_styles(standing, css_w, css_h, eye)
+    let pool: Vec<f32> = [css_w, css_h, d.level(), d.clock, 0.0, eye.y, eye.far, 0.0,
+        tall * 0.12, tall * DECK_SHAPE * 0.76, tall * 1.36, 0.0]
+    push_tint(mut pool, gore)
+    push_tint(mut pool, d.stage.light)
+    for i in 0..4u64 {
+        let r = d.rings[i]
+        push4(mut pool, r.x, r.z, r.age, r.force * (1.0 - r.age / DECK_RING))
+    }
+    f.uniforms(1, pool)
+    f.instances(1, standing.mirrored(d.level()))
+    f.instances(2, standing.floats.clone())
+    f.instances(3, lying.floats.clone())
+    f.pass(IMAGE, 0.0, 0.0, 0.0, 0.0)
+    f.draw_sheets(standing, 1)
+    f.pass(SCENE, d.stage.base.r, d.stage.base.g, d.stage.base.b, 1.0)
+    f.cover(1, 1, [IMAGE, 0, 0, 0])
+    f.draw_sheets(lying, 3)
+    f.draw_sheets(standing, 2)
+    f.lay(1)
+    f.to_vec()
+}

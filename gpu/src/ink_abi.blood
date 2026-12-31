@@ -1,0 +1,67 @@
+/// WebAssembly exports for the ink scenes. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("ink_open")
+pub fn ink_open() -> u64 { std.hot.box_new<Ink>(Ink.new()) }
+
+@export("ink_close")
+pub fn ink_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Ink>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets palette slot 0 (base), 1 (accent) or 2 (light) from `0xRRGGBB`.
+@export("ink_tint")
+pub fn ink_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(k) = std.hot.try_box_take<Ink>(h) else { return }
+    if slot == 0 { k.field.base = tint_from_rgb(rgb) }
+    if slot == 1 { k.field.accent = tint_from_rgb(rgb) }
+    if slot == 2 { k.field.light = tint_from_rgb(rgb) }
+    let _ = std.hot.try_box_put<Ink>(h, move k)
+}
+
+/// 0 is ink in water, 1 the storm.
+@export("ink_select")
+pub fn ink_select(h: u64, index: u32) {
+    let .Some(k) = std.hot.try_box_take<Ink>(h) else { return }
+    let storm = index == 1
+    if storm != k.storm {
+        k.storm = storm
+        k.uploaded = false
+    }
+    let _ = std.hot.try_box_put<Ink>(h, move k)
+}
+
+/// Moves time and the pointer on. `x` and `y` are 0..1 with y up.
+@export("ink_advance")
+pub fn ink_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(k) = std.hot.try_box_take<Ink>(h) else { return }
+    k.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Ink>(h, move k)
+}
+
+@export("ink_pulse")
+pub fn ink_pulse(h: u64, x: f32, y: f32) {
+    let .Some(k) = std.hot.try_box_take<Ink>(h) else { return }
+    if std.f32.is_finite(x) && std.f32.is_finite(y) { k.strike(x, y) }
+    let _ = std.hot.try_box_put<Ink>(h, move k)
+}
+
+/// Tells the ink that the browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("ink_reset")
+pub fn ink_reset(h: u64) {
+    let .Some(k) = std.hot.try_box_take<Ink>(h) else { return }
+    k.uploaded = false
+    let _ = std.hot.try_box_put<Ink>(h, move k)
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("ink_frame")
+pub fn ink_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(k) = std.hot.try_box_take<Ink>(h) else { return 0u32 }
+    let bytes = k.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { k.uploaded = true }
+    let _ = std.hot.try_box_put<Ink>(h, move k)
+    n.to_u32()
+}

@@ -1,0 +1,68 @@
+/// Eclipse: a black heart wrapped in an engraved disk of blood. `dive` falls into it and comes out on the next page.
+namespace serumui.gpu
+
+const ECLIPSE_PIXELS: f32 = 1800000.0
+/// How much larger the hole is at the end of the fall. Enough to fill a wide screen.
+const DIVE_ZOOM: f32 = 3.5
+/// Lean of the disk away from the viewer, and its roll, at the top of the page.
+const LEAN: f32 = 0.27
+const ROLL: f32 = 0.227
+
+pub struct Eclipse {
+    pub field: Field,
+    /// Colour of the page on the other side.
+    pub door: Tint,
+    /// 0..1, how hard a held pointer feeds it.
+    pub feed: f32,
+    pub held: bool,
+    /// Where the fall should be, 0..1, and where it is.
+    pub goal: f32,
+    pub dive: f32,
+    /// Middle of the hole, from the middle of the canvas in canvas heights.
+    pub at_x: f32,
+    pub at_y: f32,
+    pub uploaded: bool,
+    priv pace: Pace,
+}
+
+pub fn Eclipse.new() -> Eclipse {
+    Eclipse {
+        field: Field.new(7.0), door: tint_from_rgb(0x060607), feed: 0.0, held: false, goal: 0.0, dive: 0.0,
+        at_x: 0.0, at_y: 0.02, uploaded: false, pace: Pace {},
+    }
+}
+
+pub fn Eclipse.advance(mut e: Eclipse, dt: f32, p: Pointer) {
+    e.pace.tick(dt)
+    let step = clamp_step(dt)
+    e.field.advance(step * (1.0 + 2.6 * e.feed), p)
+    e.feed = ease_to(e.feed, if e.held { 1.0f32 } else { 0.0f32 }, if e.held { 1.6f32 } else { 0.9f32 }, step)
+    e.dive = ease_to(e.dive, e.goal, 9.0, step)
+}
+
+pub fn Eclipse.frame(e: Eclipse, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    let scale = dpr.min((ECLIPSE_PIXELS / (css_w * css_h).max(1.0)).sqrt()) * e.pace.scale()
+    f.size(css_w, css_h, scale)
+    if !e.uploaded {
+        f.cover_pipeline(1, 0, "${ECLIPSE_GLSL}${NOISE_GLSL}${ECLIPSE_MAIN_GLSL}", "${ECLIPSE_WGSL}${NOISE_WGSL}${ECLIPSE_MAIN_WGSL}")
+    }
+    let d = e.dive
+    let zoom = (DIVE_ZOOM * d * d * (0.35 + 0.65 * d)).exp()
+    // The camera climbs over the disk while it falls, so the rings open into a tunnel.
+    let climb = (d * 1.5).min(1.0)
+    let rise = climb * climb * (3.0 - 2.0 * climb)
+    let steer = 1.0 - rise
+    let u: Vec<f32> = []
+    push4(mut u, css_w, css_h, scale, wrap_time(e.field.time))
+    push4(mut u, (e.field.x * 2.0 - 1.0) * e.field.hover, (e.field.y * 2.0 - 1.0) * e.field.hover, e.feed, d)
+    push4(mut u, zoom, LEAN + (0.97 - LEAN) * rise + (e.field.y - 0.5) * 0.07 * e.field.hover * steer, ROLL - 0.9 * d, 150.0 * (1.0 - 0.45 * d))
+    push4(mut u, e.at_x * steer, e.at_y * steer, 0.0, 0.0)
+    push_tint(mut u, e.field.accent)
+    push_tint(mut u, e.field.light)
+    push_tint(mut u, e.door)
+    f.uniforms(1, u)
+    f.pass(CANVAS, 0.0, 0.0, 0.0, 1.0)
+    f.cover(1, 1, NO_TEXTURES)
+    f.to_vec()
+}

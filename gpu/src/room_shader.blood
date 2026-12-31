@@ -1,0 +1,451 @@
+/// Shaders for lit objects in a photo studio: area lights, clear coat, coloured glass, metal, soft shadows
+/// and a polished floor. The GLSL and WGSL say the same thing line for line.
+namespace serumui.gpu
+
+/// `sun` looks from the key light. `body` is a ball round the main object: centre and radius.
+/// `base.w` is how bright the page is.
+const ROOM_GLSL_BLOCK: str = """
+layout(std140) uniform Globals {
+  mat4 view_proj;
+  mat4 sun;
+  vec4 eye;
+  vec4 key;
+  vec4 base;
+  vec4 accent;
+  vec4 light;
+  vec4 body;
+} g;
+"""
+
+const SOLID_VERT_HEAD: str = """
+#version 300 es
+layout(location = 0) in vec3 a_pos;
+layout(location = 1) in vec4 a_normal;
+layout(location = 2) in vec4 a_row0;
+layout(location = 3) in vec4 a_row1;
+layout(location = 4) in vec4 a_row2;
+layout(location = 5) in vec4 a_color;
+layout(location = 6) in vec4 a_material;
+"""
+
+const SOLID_VERT_BODY: str = """
+out vec3 v_world;
+out vec4 v_normal;
+flat out vec4 v_color;
+flat out vec4 v_material;
+void main() {
+  vec4 p = vec4(a_pos, 1.0);
+  vec3 w = vec3(dot(a_row0, p), dot(a_row1, p), dot(a_row2, p));
+  vec3 n = vec3(dot(a_row0.xyz, a_normal.xyz), dot(a_row1.xyz, a_normal.xyz), dot(a_row2.xyz, a_normal.xyz));
+  // A mirrored object is lit where the real one stands.
+  float flip = a_material.z;
+  v_world = vec3(w.x, w.y * flip, w.z);
+  v_normal = vec4(n.x, n.y * flip, n.z, a_normal.w);
+  v_color = a_color;
+  v_material = a_material;
+  gl_Position = g.view_proj * vec4(w, 1.0);
+  gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
+}
+"""
+
+const SUN_VERT_BODY: str = """
+out float v_depth;
+void main() {
+  vec4 p = vec4(a_pos, 1.0);
+  gl_Position = g.sun * vec4(dot(a_row0, p), dot(a_row1, p), dot(a_row2, p), 1.0);
+  v_depth = gl_Position.z;
+  gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
+}
+"""
+
+const SUN_FRAG: str = """
+#version 300 es
+precision highp float;
+in float v_depth;
+out vec4 o_color;
+void main() { o_color = vec4(v_depth, 0.0, 0.0, 1.0); }
+"""
+
+const ROOM_GLSL: str = """
+in vec3 v_world;
+in vec4 v_normal;
+flat in vec4 v_color;
+flat in vec4 v_material;
+out vec4 o_color;
+
+const vec3 STRIP_AT = vec3(-4.4, 2.3, 1.8);
+const vec3 RIM_AT = vec3(3.6, 1.8, -3.6);
+const vec3 EDGE_AT = vec3(-2.6, 2.6, -4.2);
+
+vec3 glare() { return max(to_light(g.light.rgb), vec3(0.75)); }
+
+// A rounded, glowing panel seen along `r` from `p`. A rough surface sees it blurred and dimmer.
+float panel(vec3 p, vec3 r, vec3 at, vec2 size, float rough) {
+  vec3 n = normalize(g.body.xyz - at);
+  float d = -dot(r, n);
+  if (d < 0.001) return 0.0;
+  float t = dot(p - at, n) / d;
+  vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), n));
+  vec3 q = p + r * t - at;
+  vec2 s = vec2(dot(q, u), dot(q, cross(n, u)));
+  float blur = 0.025 + rough * rough * t * 0.9;
+  vec2 e = abs(s) - size + 0.22;
+  float edge = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 0.22;
+  vec2 k = s / size;
+  float spread = size.x * size.y / ((size.x + blur * 0.6) * (size.y + blur * 0.6));
+  return (1.0 - smoothstep(-blur, blur, edge)) * spread * (1.0 - 0.45 * min(dot(k, k), 1.0)) * smoothstep(0.0, 0.12, d);
+}
+
+// Light that arrives from direction `r`.
+vec3 studio(vec3 p, vec3 r, float rough) {
+  vec3 page = to_light(g.base.rgb);
+  vec3 c = page * mix(0.22, 0.55, smoothstep(-0.25, 0.6, r.y)) + glare() * (0.012 + 0.16 * smoothstep(-0.15, 0.95, r.y));
+  c += to_light(g.accent.rgb) * 0.10 * (1.0 - smoothstep(-0.5, 0.25, r.y));
+  c += glare() * 7.5 * panel(p, r, g.body.xyz + g.key.xyz * 4.6, vec2(1.75, 0.95), rough);
+  c += glare() * 5.0 * panel(p, r, STRIP_AT, vec2(0.46, 2.2), rough);
+  c += glare() * 3.5 * panel(p, r, EDGE_AT, vec2(0.30, 1.9), rough);
+  c += to_light(g.accent.rgb) * 9.0 * panel(p, r, RIM_AT, vec2(0.9, 1.9), rough);
+  // Small things near the main object mirror it.
+  vec3 to = g.body.xyz - p;
+  float along = dot(to, r);
+  float gap = length(to - r * along) / g.body.w;
+  float hit = (1.0 - smoothstep(0.75, 1.0 + rough, gap)) * step(0.0, along) * smoothstep(1.02, 1.12, length(to) / g.body.w);
+  return mix(c, to_light(g.accent.rgb) * 0.22, hit);
+}
+
+float form(vec3 p, vec3 n, vec3 at, float area) {
+  vec3 to = at - p;
+  float d2 = dot(to, to);
+  return area * max((dot(n, to) / sqrt(d2) + 0.25) / 1.25, 0.0) / (d2 + area);
+}
+
+// How much of the key light reaches `p`. Shadows sharpen where the object is close.
+float sun(vec3 p, vec3 n, int taps, float width, vec2 pixel) {
+  vec4 s = g.sun * vec4(p + n * 0.025, 1.0);
+  vec2 uv = s.xy * 0.5 + 0.5;
+  if (abs(s.x) > 0.98 || abs(s.y) > 0.98) return 1.0;
+  float turn = ign(pixel) * 6.2831853;
+  if (width == 0.0) {
+    float near = 0.0;
+    float count = 0.001;
+    for (int i = 0; i < 6; i++) {
+      float a = float(i) * 2.3999632 + turn;
+      float z = textureLod(t3, uv + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 6.0) * 0.045, 0.0).r;
+      if (z < s.z - 0.003) { near += z; count += 1.0; }
+    }
+    if (count < 1.0) return 1.0;
+    width = clamp((s.z - near / count) * 0.16, 0.003, 0.05);
+  }
+  float open = 0.0;
+  for (int i = 0; i < taps; i++) {
+    float a = float(i) * 2.3999632 + turn;
+    float z = textureLod(t3, uv + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / float(taps)) * width, 0.0).r;
+    open += step(s.z - 0.003, z);
+  }
+  return open / float(taps);
+}
+"""
+
+const SOLID_GLSL: str = """
+// Share of light a rough surface mirrors, for base reflectance x and grazing glow y (Karis 2014).
+vec2 gloss(float rough, float ndv) {
+  vec4 r = rough * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+  float a = min(r.x * r.x, exp2(-9.28 * ndv)) * r.x + r.y;
+  return vec2(-1.04, 1.04) * a + r.zw;
+}
+
+void main() {
+  vec3 n = normalize(v_normal.xyz);
+  // Normals that change within a pixel count as roughness, so small bright things do not sparkle.
+  vec3 dx = dFdx(n);
+  vec3 dy = dFdy(n);
+  float bend = min(0.5 * (dot(dx, dx) + dot(dy, dy)), 0.18);
+  float flip = v_material.z;
+  vec3 v = normalize(vec3(g.eye.x, g.eye.y * flip, g.eye.z) - v_world);
+  float ndv = clamp(dot(n, v), 0.02, 1.0);
+  vec3 r = reflect(-v, n);
+  vec3 albedo = to_light(v_color.rgb);
+  float metal = v_material.x;
+  float kind = v_material.w;
+  float alpha = v_color.a * v_color.a;
+  float rough = sqrt(sqrt(min(alpha * alpha + bend, 1.0)));
+  float open = v_normal.w * mix(0.55, 1.0, smoothstep(-0.05, 0.75, v_world.y + n.y * 0.3));
+
+  float lit = sun(v_world, n, 8, 0.008, gl_FragCoord.xy);
+  vec3 page = to_light(g.base.rgb);
+  vec3 fill = page * (0.42 + 0.22 * n.y) + glare() * (0.02 + 0.42 * form(v_world, n, STRIP_AT, 2.8) + 0.3 * form(v_world, n, EDGE_AT, 1.5));
+  fill += to_light(g.accent.rgb) * 2.4 * form(v_world, n, RIM_AT, 6.8);
+  vec3 wash = fill * open + glare() * g.key.w * max(dot(n, g.key.xyz), 0.0) * lit;
+
+  vec3 f0 = mix(vec3(0.04), albedo, metal);
+  vec2 ab = gloss(rough, ndv);
+  vec3 mirror = f0 * ab.x + ab.y;
+  // Light that bounces twice inside a rough surface comes back too.
+  mirror *= 1.0 + f0 * (1.0 / (ab.x + ab.y) - 1.0);
+  float hidden = clamp(pow(ndv + open, exp2(-16.0 * rough - 1.0)) - 1.0 + open, 0.0, 1.0);
+  vec3 c = albedo * (1.0 - metal) * wash + studio(v_world, r, rough) * mirror * hidden;
+
+  if (kind > 1.5) {
+    // Glass: bend in, lose colour on the way through, bend out, and see the studio beyond.
+    vec3 inside = refract(-v, n, 1.0 / 1.42);
+    float depth = 2.0 * max(-dot(inside, n), 0.0) * g.body.w * 0.72;
+    vec3 far = v_world + inside * depth;
+    vec3 back = normalize(far - g.body.xyz);
+    vec3 leave = refract(inside, -back, 1.42);
+    if (dot(leave, leave) < 0.01) leave = reflect(inside, -back);
+    vec3 stain = exp(-(vec3(1.04) - albedo) * depth * 2.1);
+    vec3 through = studio(far, leave, 0.16) * stain * 1.5;
+    // Light from behind gathers at the far side, as in a real drop.
+    float gather = pow(max(dot(inside, g.key.xyz) * 0.5 + 0.5, 0.0), 3.0) * 0.5 + pow(1.0 - ndv, 2.0) * 0.35;
+    c = through + albedo * (wash * 0.30 + glare() * gather * 0.55);
+  }
+  if (kind > 0.5) {
+    float f = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
+    c = c * (1.0 - f) + studio(v_world, r, sqrt(sqrt(min(0.00002 + bend, 1.0)))) * f * mix(hidden, 1.0, 0.3) * 3.4;
+  }
+  c += albedo * v_material.y * mix(0.35, 1.15, ndv * ndv);
+  // The floor's mirror image fades with height.
+  float keep = flip < 0.0 ? exp(-max(v_world.y, 0.0) * 0.55) : 1.0;
+  o_color = vec4(fold(c) * keep, keep);
+}
+"""
+
+const FLOOR_GLSL: str = """
+void main() {
+  float d = length(v_world.xz);
+  vec3 v = normalize(g.eye.xyz - v_world);
+  float edge = 1.0 - smoothstep(2.6, 6.5, d);
+  float pale = g.base.w;
+  float lit = sun(v_world, vec3(0.0, 1.0, 0.0), 12, 0.0, gl_FragCoord.xy);
+
+  // The mirror image blurs with the height it shows: where the mirrored ray meets the middle of the scene.
+  vec2 screen = gl_FragCoord.xy / vec2(textureSize(t0, 0)) * 0.5;
+  vec3 r = reflect(-v, vec3(0.0, 1.0, 0.0));
+  vec2 ahead = normalize(g.eye.xz);
+  float high = max(-dot(v_world.xz, ahead) / min(dot(r.xz, ahead), -0.05), 0.0) * r.y;
+  float soft = clamp(sqrt(high) * 1.5, 0.0, 2.0);
+  vec4 near = texture(t0, screen);
+  vec4 mid = texture(t1, screen);
+  vec4 wide = texture(t2, screen);
+  vec4 image = soft < 1.0 ? mix(near, mid, soft) : mix(mid, wide, soft - 1.0);
+  float shine = mix(0.36, 0.90, pow(1.0 - max(v.y, 0.0), 3.0)) * edge;
+
+  // The ball's own soft dark patch under the object, then the key light's shadow.
+  vec3 to = g.body.xyz - v_world;
+  float under = pow(g.body.w, 2.0) * to.y / pow(dot(to, to), 1.5);
+  float shade = clamp(under * 0.40 + (1.0 - lit) * 0.42, 0.0, 0.9) * edge * mix(0.35, 1.0, pale);
+  vec3 pool = to_light(g.accent.rgb) * 0.045 * exp(-d * d * 0.42) + glare() * 0.013 * exp(-d * d * 0.20) * lit;
+  float tint = 0.16 * exp(-d * d * 0.34) * pale;
+  vec3 c = pool * edge * (1.0 - pale) * (1.0 - under * 0.4) + to_light(g.accent.rgb) * tint;
+  vec4 ground = vec4(fold(c), clamp(shade + tint, 0.0, 1.0));
+  image *= shine;
+  o_color = vec4(image.rgb + ground.rgb * (1.0 - image.a * 0.6), image.a + ground.a * (1.0 - image.a));
+}
+"""
+
+const ROOM_WGSL_BLOCK: str = """
+struct Globals {
+  view_proj: mat4x4f, sun: mat4x4f, eye: vec4f, key: vec4f, base: vec4f, accent: vec4f, light: vec4f, body: vec4f,
+}
+@group(0) @binding(0) var<uniform> g: Globals;
+
+struct In {
+  @location(0) pos: vec3f,
+  @location(1) normal: vec4f,
+  @location(2) row0: vec4f,
+  @location(3) row1: vec4f,
+  @location(4) row2: vec4f,
+  @location(5) color: vec4f,
+  @location(6) material: vec4f,
+}
+
+struct Out {
+  @builtin(position) position: vec4f,
+  @location(0) world: vec3f,
+  @location(1) normal: vec4f,
+  @location(2) @interpolate(flat) color: vec4f,
+  @location(3) @interpolate(flat) material: vec4f,
+}
+
+"""
+
+const ROOM_WGSL_VERT: str = """
+@vertex fn vs(in: In) -> Out {
+  let p = vec4f(in.pos, 1.0);
+  let w = vec3f(dot(in.row0, p), dot(in.row1, p), dot(in.row2, p));
+  let n = vec3f(dot(in.row0.xyz, in.normal.xyz), dot(in.row1.xyz, in.normal.xyz), dot(in.row2.xyz, in.normal.xyz));
+  let flip = in.material.z;
+  return Out(g.view_proj * vec4f(w, 1.0), vec3f(w.x, w.y * flip, w.z), vec4f(n.x, n.y * flip, n.z, in.normal.w), in.color, in.material);
+}
+"""
+
+const ROOM_WGSL: str = """
+const STRIP_AT = vec3f(-4.4, 2.3, 1.8);
+const RIM_AT = vec3f(3.6, 1.8, -3.6);
+const EDGE_AT = vec3f(-2.6, 2.6, -4.2);
+
+fn glare() -> vec3f { return max(to_light(g.light.rgb), vec3f(0.75)); }
+
+fn panel(p: vec3f, r: vec3f, at: vec3f, size: vec2f, rough: f32) -> f32 {
+  let n = normalize(g.body.xyz - at);
+  let d = -dot(r, n);
+  if (d < 0.001) { return 0.0; }
+  let t = dot(p - at, n) / d;
+  let u = normalize(cross(vec3f(0.0, 1.0, 0.0), n));
+  let q = p + r * t - at;
+  let s = vec2f(dot(q, u), dot(q, cross(n, u)));
+  let blur = 0.025 + rough * rough * t * 0.9;
+  let e = abs(s) - size + 0.22;
+  let edge = length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - 0.22;
+  let k = s / size;
+  let spread = size.x * size.y / ((size.x + blur * 0.6) * (size.y + blur * 0.6));
+  return (1.0 - smoothstep(-blur, blur, edge)) * spread * (1.0 - 0.45 * min(dot(k, k), 1.0)) * smoothstep(0.0, 0.12, d);
+}
+
+fn studio(p: vec3f, r: vec3f, rough: f32) -> vec3f {
+  let page = to_light(g.base.rgb);
+  let red = to_light(g.accent.rgb);
+  var c = page * mix(0.22, 0.55, smoothstep(-0.25, 0.6, r.y)) + glare() * (0.012 + 0.16 * smoothstep(-0.15, 0.95, r.y));
+  c += red * 0.10 * (1.0 - smoothstep(-0.5, 0.25, r.y));
+  c += glare() * 7.5 * panel(p, r, g.body.xyz + g.key.xyz * 4.6, vec2f(1.75, 0.95), rough);
+  c += glare() * 5.0 * panel(p, r, STRIP_AT, vec2f(0.46, 2.2), rough);
+  c += glare() * 3.5 * panel(p, r, EDGE_AT, vec2f(0.30, 1.9), rough);
+  c += red * 9.0 * panel(p, r, RIM_AT, vec2f(0.9, 1.9), rough);
+  let to = g.body.xyz - p;
+  let along = dot(to, r);
+  let gap = length(to - r * along) / g.body.w;
+  let hit = (1.0 - smoothstep(0.75, 1.0 + rough, gap)) * step(0.0, along) * smoothstep(1.02, 1.12, length(to) / g.body.w);
+  return mix(c, red * 0.22, hit);
+}
+
+fn form(p: vec3f, n: vec3f, at: vec3f, area: f32) -> f32 {
+  let to = at - p;
+  let d2 = dot(to, to);
+  return area * max((dot(n, to) / sqrt(d2) + 0.25) / 1.25, 0.0) / (d2 + area);
+}
+
+fn sun(p: vec3f, n: vec3f, taps: i32, fixed_width: f32, pixel: vec2f) -> f32 {
+  let s = g.sun * vec4f(p + n * 0.025, 1.0);
+  let uv = vec2f(s.x * 0.5 + 0.5, 0.5 - s.y * 0.5);
+  if (abs(s.x) > 0.98 || abs(s.y) > 0.98) { return 1.0; }
+  let turn = ign(pixel) * 6.2831853;
+  var width = fixed_width;
+  if (width == 0.0) {
+    var near = 0.0;
+    var count = 0.001;
+    for (var i = 0; i < 6; i++) {
+      let a = f32(i) * 2.3999632 + turn;
+      let z = textureSampleLevel(t3, samp, uv + vec2f(cos(a), -sin(a)) * sqrt((f32(i) + 0.5) / 6.0) * 0.045, 0.0).r;
+      if (z < s.z - 0.003) { near += z; count += 1.0; }
+    }
+    if (count < 1.0) { return 1.0; }
+    width = clamp((s.z - near / count) * 0.16, 0.003, 0.05);
+  }
+  var open = 0.0;
+  for (var i = 0; i < taps; i++) {
+    let a = f32(i) * 2.3999632 + turn;
+    let z = textureSampleLevel(t3, samp, uv + vec2f(cos(a), -sin(a)) * sqrt((f32(i) + 0.5) / f32(taps)) * width, 0.0).r;
+    open += step(s.z - 0.003, z);
+  }
+  return open / f32(taps);
+}
+"""
+
+const SOLID_WGSL: str = """
+fn gloss(rough: f32, ndv: f32) -> vec2f {
+  let r = rough * vec4f(-1.0, -0.0275, -0.572, 0.022) + vec4f(1.0, 0.0425, 1.04, -0.04);
+  let a = min(r.x * r.x, exp2(-9.28 * ndv)) * r.x + r.y;
+  return vec2f(-1.04, 1.04) * a + r.zw;
+}
+
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  let n = normalize(in.normal.xyz);
+  let dx = dpdx(n);
+  let dy = dpdy(n);
+  let bend = min(0.5 * (dot(dx, dx) + dot(dy, dy)), 0.18);
+  let flip = in.material.z;
+  let v = normalize(vec3f(g.eye.x, g.eye.y * flip, g.eye.z) - in.world);
+  let ndv = clamp(dot(n, v), 0.02, 1.0);
+  let r = reflect(-v, n);
+  let albedo = to_light(in.color.rgb);
+  let metal = in.material.x;
+  let kind = in.material.w;
+  let alpha = in.color.a * in.color.a;
+  let rough = sqrt(sqrt(min(alpha * alpha + bend, 1.0)));
+  let open = in.normal.w * mix(0.55, 1.0, smoothstep(-0.05, 0.75, in.world.y + n.y * 0.3));
+
+  let lit = sun(in.world, n, 8, 0.008, in.position.xy);
+  let page = to_light(g.base.rgb);
+  var fill = page * (0.42 + 0.22 * n.y) + glare() * (0.02 + 0.42 * form(in.world, n, STRIP_AT, 2.8) + 0.3 * form(in.world, n, EDGE_AT, 1.5));
+  fill += to_light(g.accent.rgb) * 2.4 * form(in.world, n, RIM_AT, 6.8);
+  let wash = fill * open + glare() * g.key.w * max(dot(n, g.key.xyz), 0.0) * lit;
+
+  let f0 = mix(vec3f(0.04), albedo, metal);
+  let ab = gloss(rough, ndv);
+  var mirror = f0 * ab.x + ab.y;
+  mirror *= 1.0 + f0 * (1.0 / (ab.x + ab.y) - 1.0);
+  let hidden = clamp(pow(ndv + open, exp2(-16.0 * rough - 1.0)) - 1.0 + open, 0.0, 1.0);
+  var c = albedo * (1.0 - metal) * wash + studio(in.world, r, rough) * mirror * hidden;
+
+  if (kind > 1.5) {
+    let inside = refract(-v, n, 1.0 / 1.42);
+    let depth = 2.0 * max(-dot(inside, n), 0.0) * g.body.w * 0.72;
+    let far = in.world + inside * depth;
+    let back = normalize(far - g.body.xyz);
+    var leave = refract(inside, -back, 1.42);
+    if (dot(leave, leave) < 0.01) { leave = reflect(inside, -back); }
+    let stain = exp(-(vec3f(1.04) - albedo) * depth * 2.1);
+    let through = studio(far, leave, 0.16) * stain * 1.5;
+    let gather = pow(max(dot(inside, g.key.xyz) * 0.5 + 0.5, 0.0), 3.0) * 0.5 + pow(1.0 - ndv, 2.0) * 0.35;
+    c = through + albedo * (wash * 0.30 + glare() * gather * 0.55);
+  }
+  if (kind > 0.5) {
+    let f = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
+    c = c * (1.0 - f) + studio(in.world, r, sqrt(sqrt(min(0.00002 + bend, 1.0)))) * f * mix(hidden, 1.0, 0.3) * 3.4;
+  }
+  c += albedo * in.material.y * mix(0.35, 1.15, ndv * ndv);
+  let keep = select(1.0, exp(-max(in.world.y, 0.0) * 0.55), flip < 0.0);
+  return vec4f(fold(c) * keep, keep);
+}
+"""
+
+const FLOOR_WGSL: str = """
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  let d = length(in.world.xz);
+  let v = normalize(g.eye.xyz - in.world);
+  let edge = 1.0 - smoothstep(2.6, 6.5, d);
+  let pale = g.base.w;
+  let lit = sun(in.world, vec3f(0.0, 1.0, 0.0), 12, 0.0, in.position.xy);
+
+  let screen = in.position.xy / vec2f(textureDimensions(t0)) * 0.5;
+  let r = reflect(-v, vec3f(0.0, 1.0, 0.0));
+  let ahead = normalize(g.eye.xz);
+  let high = max(-dot(in.world.xz, ahead) / min(dot(r.xz, ahead), -0.05), 0.0) * r.y;
+  let soft = clamp(sqrt(high) * 1.5, 0.0, 2.0);
+  let near = textureSampleLevel(t0, samp, screen, 0.0);
+  let mid = textureSampleLevel(t1, samp, screen, 0.0);
+  let wide = textureSampleLevel(t2, samp, screen, 0.0);
+  var image = select(mix(mid, wide, soft - 1.0), mix(near, mid, soft), soft < 1.0);
+  let shine = mix(0.36, 0.90, pow(1.0 - max(v.y, 0.0), 3.0)) * edge;
+
+  let to = g.body.xyz - in.world;
+  let under = pow(g.body.w, 2.0) * to.y / pow(dot(to, to), 1.5);
+  let shade = clamp(under * 0.40 + (1.0 - lit) * 0.42, 0.0, 0.9) * edge * mix(0.35, 1.0, pale);
+  let pool = to_light(g.accent.rgb) * 0.045 * exp(-d * d * 0.42) + glare() * 0.013 * exp(-d * d * 0.20) * lit;
+  let tint = 0.16 * exp(-d * d * 0.34) * pale;
+  let c = pool * edge * (1.0 - pale) * (1.0 - under * 0.4) + to_light(g.accent.rgb) * tint;
+  let ground = vec4f(fold(c), clamp(shade + tint, 0.0, 1.0));
+  image *= shine;
+  return vec4f(image.rgb + ground.rgb * (1.0 - image.a * 0.6), image.a + ground.a * (1.0 - image.a));
+}
+"""
+
+const SUN_WGSL: str = """
+struct Seen { @builtin(position) position: vec4f, @location(0) depth: f32 }
+@vertex fn vs(in: In) -> Seen {
+  let p = vec4f(in.pos, 1.0);
+  let s = g.sun * vec4f(dot(in.row0, p), dot(in.row1, p), dot(in.row2, p), 1.0);
+  return Seen(s, s.z);
+}
+@fragment fn fs(in: Seen) -> @location(0) vec4f { return vec4f(in.depth, 0.0, 0.0, 1.0); }
+"""

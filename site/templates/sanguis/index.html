@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sanguis</title>
+    <meta name="description" content="A page that runs on Blood." />
+    <meta name="theme-color" content="#080506" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Grenze+Gotisch:wght@100..900&display=swap" />
+    <link rel="stylesheet" href="../../gpu/blood-glass.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="mark" href="#fall">Sanguis</a>
+      <a class="skip" href="#finale">Skip the fall</a>
+    </header>
+
+    <main>
+      <section class="fall" id="fall">
+        <div class="pin">
+          <canvas class="scene" data-scene="eclipse" role="img" aria-label="A black hole wrapped in a disk of blood"></canvas>
+          <h1 class="title" data-shift>Everything alive<br />runs on blood.</h1>
+          <p class="hint" data-shift>Scroll to fall in. Hold to feed it.</p>
+          <p class="whisper">So does this page.</p>
+        </div>
+      </section>
+
+      <section class="flood" id="flood">
+        <div class="pin">
+          <canvas class="scene" data-scene="flood" role="img" aria-label="Blood pours down a staircase and leaves words on the steps"></canvas>
+          <h2 class="sr">No garbage collector. No lifetimes to write. Just Blood.</h2>
+          <p class="note">Blood works out who owns each piece of memory while it compiles. Nothing has to clean up after it.</p>
+        </div>
+      </section>
+
+      <section class="says">
+        <p class="fill">You just fell through a hole and stood in a flood. Both were drawn by one small file of compiled Blood, on your graphics card, while you scrolled.</p>
+      </section>
+
+      <section class="organs" id="organs">
+        <div class="pin">
+          <h2 class="organs-title">One heart,<br />many bodies</h2>
+          <div class="rail">
+            <figure class="organ tall"><canvas data-scene="silk" role="img" aria-label="Folds of red silk"></canvas><figcaption>Skin</figcaption></figure>
+            <figure class="organ wide"><canvas data-scene="relic" role="img" aria-label="A lacquered drop ringed by beads"></canvas><figcaption>Heart</figcaption></figure>
+            <figure class="organ"><canvas data-scene="arcs" role="img" aria-label="Glossy black rings catching red light"></canvas><figcaption>Vessel</figcaption></figure>
+            <figure class="organ wide"><canvas data-scene="storm" role="img" aria-label="A storm printed in dots"></canvas><figcaption>Nerve</figcaption></figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="finale" id="finale">
+        <p class="ghost" aria-hidden="true">Sanguis</p>
+        <h2 class="finale-title">Go on. Press it.</h2>
+        <p class="copied" role="status">It copies the command that teaches your coding agent Blood.</p>
+        <button class="press" type="button"><span>Take some Blood</span></button>
+        <div class="pool" aria-hidden="true"></div>
+      </section>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

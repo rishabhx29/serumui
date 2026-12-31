@@ -1,0 +1,64 @@
+/// WebAssembly exports for the chrome arcs. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("arcs_open")
+pub fn arcs_open() -> u64 { std.hot.box_new<Arcs>(Arcs.new()) }
+
+@export("arcs_close")
+pub fn arcs_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Arcs>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets palette slot 1 (accent) or 2 (light) from `0xRRGGBB`. The base stays black, like the chrome.
+@export("arcs_tint")
+pub fn arcs_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(a) = std.hot.try_box_take<Arcs>(h) else { return }
+    if slot == 1 { a.accent = tint_from_rgb(rgb) }
+    if slot == 2 { a.light = tint_from_rgb(rgb) }
+    let _ = std.hot.try_box_put<Arcs>(h, move a)
+}
+
+/// 0 is the palette, 1 bare chrome.
+@export("arcs_select")
+pub fn arcs_select(h: u64, index: u32) {
+    let .Some(a) = std.hot.try_box_take<Arcs>(h) else { return }
+    a.blood = index == 0
+    let _ = std.hot.try_box_put<Arcs>(h, move a)
+}
+
+/// Sets flow speed, ring density and streak strength. 1 is normal for each.
+@export("arcs_tune")
+pub fn arcs_tune(h: u64, speed: f32, rings: f32, strength: f32) {
+    let .Some(a) = std.hot.try_box_take<Arcs>(h) else { return }
+    if std.f32.is_finite(speed) { a.speed = speed.max(0.0).min(8.0) }
+    if std.f32.is_finite(rings) { a.rings = rings.max(0.1).min(8.0) }
+    if std.f32.is_finite(strength) { a.strength = strength.max(0.0).min(4.0) }
+    let _ = std.hot.try_box_put<Arcs>(h, move a)
+}
+
+@export("arcs_advance")
+pub fn arcs_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(a) = std.hot.try_box_take<Arcs>(h) else { return }
+    a.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Arcs>(h, move a)
+}
+
+/// Tells the arcs that the browser dropped its GPU objects, so the next frame sends the shader again.
+@export("arcs_reset")
+pub fn arcs_reset(h: u64) {
+    let .Some(a) = std.hot.try_box_take<Arcs>(h) else { return }
+    a.uploaded = false
+    let _ = std.hot.try_box_put<Arcs>(h, move a)
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("arcs_frame")
+pub fn arcs_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(a) = std.hot.try_box_take<Arcs>(h) else { return 0u32 }
+    let bytes = a.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { a.uploaded = true }
+    let _ = std.hot.try_box_put<Arcs>(h, move a)
+    n.to_u32()
+}

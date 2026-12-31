@@ -1,0 +1,64 @@
+/// A camera that circles a point, turns with the hand and coasts to a stop.
+namespace serumui.gpu
+
+const ORBIT_FRICTION: f32 = 3.2
+const ORBIT_DRIFT: f32 = 0.16
+const PITCH_LO: f32 = 0.04
+const PITCH_HI: f32 = 1.25
+
+@derive(Copy)
+pub struct Orbit {
+    pub yaw: f32,
+    pub pitch: f32,
+    pub distance: f32,
+    pub center: math.Vec3,
+    pub fov: f32,
+    /// Radians per second left over from the last push.
+    pub spin: f32,
+    pub tilt: f32,
+}
+
+pub fn Orbit.new(distance: f32, center: math.Vec3) -> Orbit {
+    Orbit { yaw: 0.6, pitch: 0.3, distance, center, fov: 0.62, spin: 0.0, tilt: 0.0 }
+}
+
+/// Turns by an angle in radians that took `dt` seconds, and remembers the speed.
+pub fn Orbit.turn(mut o: Orbit, yaw: f32, pitch: f32, dt: f32) {
+    if !std.f32.is_finite(yaw) || !std.f32.is_finite(pitch) { return }
+    o.yaw += yaw
+    o.pitch = (o.pitch + pitch).max(PITCH_LO).min(PITCH_HI)
+    if dt > 0.0 {
+        o.spin = ease_to(o.spin, (yaw / dt).max(-9.0).min(9.0), 24.0, dt)
+        o.tilt = ease_to(o.tilt, (pitch / dt).max(-6.0).min(6.0), 24.0, dt)
+    }
+}
+
+/// Coasts, then drifts slowly round. A held camera does neither.
+pub fn Orbit.advance(mut o: Orbit, dt: f32, held: bool) {
+    let step = clamp_step(dt)
+    let drift = if held { 0.0f32 } else { ORBIT_DRIFT }
+    if !held {
+        o.yaw += (o.spin + drift) * step
+        o.pitch = (o.pitch + o.tilt * step).max(PITCH_LO).min(PITCH_HI)
+    }
+    // A hand that stops moving soon has no speed left to throw.
+    let friction = if held { 12.0f32 } else { ORBIT_FRICTION }
+    o.spin = ease_to(o.spin, 0.0, friction, step)
+    o.tilt = ease_to(o.tilt, 0.0, friction, step)
+    // Keeps the angle small, so it stays precise after hours.
+    if o.yaw > TURN { o.yaw -= TURN }
+    if o.yaw < -TURN { o.yaw += TURN }
+}
+
+pub fn Orbit.eye(o: Orbit) -> math.Vec3 {
+    let flat = o.pitch.cos() * o.distance
+    o.center.add(math.Vec3.new(o.yaw.sin() * flat, o.pitch.sin() * o.distance, o.yaw.cos() * flat))
+}
+
+/// View and projection for clip depth 0..1. A narrow canvas steps back so the width still fits.
+pub fn Orbit.view_projection(o: Orbit, aspect: f32) -> math.Mat4 {
+    let a = if aspect > 0.0 { aspect } else { 1.0f32 }
+    let fov = if a < 1.0 { 2.0 * ((o.fov * 0.5).tan() / a).atan() } else { o.fov }
+    let view = math.Mat4.look_at_rh(o.eye(), o.center, math.Vec3.new(0.0, 1.0, 0.0))
+    math.Mat4.perspective_rh_zo(fov, a, 0.1, 60.0).mul(view)
+}

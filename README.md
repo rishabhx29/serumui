@@ -143,7 +143,7 @@ serumui.components.data_grid(
 
 ---
 
-## Component Catalog (151)
+## Component Catalog (151 native + 26 browser)
 
 Interactive previews, live palette switching, and full `.blood` source are available on [**serumui.pages.dev**](https://serumui.pages.dev/site/#/components/featured).
 
@@ -165,6 +165,15 @@ Interactive previews, live palette switching, and full `.blood` source are avail
 | **Keyboard** | 1 | `mechanical_keyboard` |
 | **Typography** | 1 | `kbd` |
 | **Shaders** | 30 | `ghost_fibers`, `balatro`, `ferrofluid`, `galaxy`, `molten_metal`, `liquid_chrome`, `topography`, `crt_warp`, `holo_mosaic`, `radar`, `light_rays`, `light_tunnel`, `prismatic_burst`, `light_pillar`, `liquid_ether`, `prism`, `iridescence`, `silk`, `lightning`, `plasma_wave`, `magic_rings`, `dark_veil`, `grid_scan`, `acid_squares`, `heatwave`, `sliced_waves`, `pixel_blast`, `flux_lines`, `splash_cursor`, `aurora` |
+
+### Browser Components (26)
+
+These live in the separate `gpu/` and `motion/` packages and render in the browser through WebGPU/WebGL2. They are kept out of the 151 native count and are not part of the copy-paste registry.
+
+| Category | Count | Components |
+|---|---:|---|
+| **Shader components** (`gpu/`, `site/gpu`) | 22 | `silk_field`, `relic_scene`, `warp_carousel`, `chrome_arcs`, `ink_field`, `ink_storm`, `eclipse`, `blood_flood`, `blood_glass`, `blood_vials`, `lens_carousel`, `pulse_reel`, `blood_deck`, `double_helix`, `blood_library`, `moon_dial`, `blood_mixer`, `vein_player`, `clot_code`, `mitosis_row`, `circulation`, `drip_plan` |
+| **Motion** (`motion/`, `site/motion`) | 4 | `timeline_reveal`, `smooth_scroll`, `drag_snap`, `layout_shuffle` |
 
 ---
 
@@ -207,11 +216,15 @@ serumui/
 │   ├── motion.blood          # Shared spring presets
 │   └── components/           # 151 registry components across .blood files
 ├── gallery/                  # Native Blood gallery app (serum.gallery.main)
+├── gpu/                      # serumui.gpu — 22 browser shader components (Blood → WebAssembly)
+├── motion/                   # serumui.motion — 4 browser motion components (pure Blood)
 ├── registry/
 │   ├── add.py                # CLI installer
 │   ├── openapi.json          # OpenAPI 3.1 spec
 │   └── r/                    # Per-component JSON manifests
 ├── site/                     # Interactive web showcase deployed to Cloudflare Pages
+├── shade/                    # Shader CLI and scenes
+├── templates/                # Starter app templates
 ├── registry.json             # Master registry index
 ├── llms.txt                  # Coding-agent index
 └── package.blood             # Blood package manifest (name: "serumui")

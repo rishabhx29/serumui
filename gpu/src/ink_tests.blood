@@ -1,0 +1,63 @@
+namespace serumui.gpu
+
+const INK_AWAY: Pointer = Pointer { x: 0.5, y: 0.5, inside: false }
+
+test "lightning strikes by itself in the storm only, and never flashes fast" {
+    let calm = Ink.new()
+    let storm = Ink.new()
+    storm.storm = true
+    let quiet: f32 = 9.0
+    let last: u32 = 0
+    for _ in 0..3600 {
+        calm.advance(1.0 / 60.0, INK_AWAY)
+        storm.advance(1.0 / 60.0, INK_AWAY)
+        quiet += 1.0 / 60.0
+        if storm.strikes != last {
+            assert quiet > 3.9
+            quiet = 0.0
+            last = storm.strikes
+        }
+    }
+    assert calm.strikes == 0
+    assert storm.strikes >= 7 && storm.strikes <= 15
+}
+
+test "quick clicks make waves but do not restart the flash" {
+    let k = Ink.new()
+    k.advance(0.1, INK_AWAY)
+    k.advance(0.1, INK_AWAY)
+    k.strike(0.2, 0.3)
+    assert k.flash.age == 0.0 && k.flash.x == 0.2
+    k.advance(0.1, INK_AWAY)
+    k.strike(0.9, 0.9)
+    assert k.flash.x == 0.2 && k.flash.age > 0.0
+    assert k.strikes == 2
+}
+
+test "moving stirs the water and it settles again" {
+    let k = Ink.new()
+    k.advance(1.0 / 60.0, Pointer { x: 0.1, y: 0.5, inside: true })
+    assert k.stir == 0.0
+    k.advance(1.0 / 60.0, Pointer { x: 0.6, y: 0.5, inside: true })
+    assert k.stir > 0.9
+    for _ in 0..60 { k.advance(1.0 / 60.0, Pointer { x: 0.6, y: 0.5, inside: true }) }
+    assert k.stir == 0.0
+}
+
+test "an ink shader is sent once, after a loss, and when the scene changes" {
+    let h = ink_open()
+    let room: [u8; 65536] = [0; 65536]
+    let first = ink_frame(h, 640.0, 360.0, 1.0, mut room)
+    let next = ink_frame(h, 640.0, 360.0, 1.0, mut room)
+    assert first > 8000 && first <= 65536 && next < 500
+    ink_reset(h)
+    ink_pulse(h, std.f32.sqrt(-1.0), 0.5)
+    assert ink_frame(h, 640.0, 360.0, 1.0, mut room) == first
+    ink_select(h, 0)
+    assert ink_frame(h, 640.0, 360.0, 1.0, mut room) == next
+    ink_select(h, 1)
+    assert ink_frame(h, 640.0, 360.0, 1.0, mut room) > 8000
+    assert ink_frame(h, 640.0, 360.0, 1.0, mut room) == next
+    assert ink_close(h) == 1
+    assert ink_frame(h, 640.0, 360.0, 1.0, mut room) == 0
+}

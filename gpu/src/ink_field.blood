@@ -1,0 +1,292 @@
+/// Ink: palette-coloured ink drifting in dark water, or a printed storm of it. After the hero and storm scenes of blood-web.
+namespace serumui.gpu
+
+/// Most pixels to draw. The water is soft and needs few, the storm is made of dots and needs them all.
+const WATER_PIXELS: f32 = 1400000.0
+const STORM_PIXELS: f32 = 3000000.0
+/// Pointer travel, in canvases, that stirs the water fully.
+const STIR_GAIN: f32 = 2.2
+const STIR_DECAY: f32 = 1.6
+/// Shortest time between two flashes. Under three a second is safe for people with photosensitive epilepsy.
+const FLASH_REST: f32 = 0.5
+const FLASH_LIFE: f32 = 2.4
+/// Distance the wave of a click runs, in canvas diagonals.
+const WAVE_REACH: f32 = 0.85
+
+pub struct Ink {
+    pub field: Field,
+    /// The storm instead of the water.
+    pub storm: bool,
+    pub stir: f32,
+    priv last: Pointer,
+    /// Where the lightning is, and seconds since it struck.
+    pub flash: Pulse,
+    /// Seconds until the next strike that comes by itself.
+    pub wait: f32,
+    pub strikes: u32,
+    /// Whether the host has the shader of the current scene. Clear it after changing `storm`.
+    pub uploaded: bool,
+    priv pace: Pace,
+}
+
+pub fn Ink.new() -> Ink {
+    Ink {
+        // Late enough that a still frame shows ink that has spread.
+        field: Field.new(40.0), storm: false, stir: 0.0, last: Pointer { x: 0.5, y: 0.5, inside: false },
+        flash: Pulse { x: 0.68, y: 0.82, age: 0.35 }, wait: 3.0, strikes: 0, uploaded: false, pace: Pace {},
+    }
+}
+
+/// An even spread of numbers in 0..1, the same on every run.
+priv fn scatter(n: u32, salt: f32) -> f32 {
+    let v = n.to_f32() * 0.618034 + salt
+    v - v.floor()
+}
+
+pub fn Ink.advance(mut k: Ink, dt: f32, p: Pointer) {
+    k.pace.tick(dt)
+    let step = clamp_step(dt)
+    if p.inside && k.last.inside {
+        let (dx, dy) = (p.x - k.last.x, p.y - k.last.y)
+        k.stir = (k.stir + (dx * dx + dy * dy).sqrt() * STIR_GAIN).min(1.0)
+    }
+    k.last = p
+    k.stir = (k.stir - step * STIR_DECAY).max(0.0)
+    k.field.advance(step, p)
+    k.flash.age = (k.flash.age + step).min(FLASH_LIFE)
+    if !k.storm { return }
+    k.wait -= step
+    if k.wait <= 0.0 { k.strike(0.1 + 0.8 * scatter(k.strikes, 0.37), 0.55 + 0.4 * scatter(k.strikes, 0.81)) }
+}
+
+/// Drops ink, or brings down lightning, at a place in 0..1 with y up.
+pub fn Ink.strike(mut k: Ink, x: f32, y: f32) {
+    k.field.pulse(x, y)
+    k.stir = 1.0
+    k.strikes += 1
+    k.wait = 4.0 + 4.0 * scatter(k.strikes, 0.13)
+    if k.flash.age >= FLASH_REST { k.flash = Pulse { x: x.max(0.0).min(1.0), y: y.max(0.0).min(1.0), age: 0.0 } }
+}
+
+/// `amount` of `over` on `under`.
+priv fn blend(under: Tint, over: Tint, amount: f32) -> Tint {
+    Tint {
+        r: under.r + (over.r - under.r) * amount, g: under.g + (over.g - under.g) * amount,
+        b: under.b + (over.b - under.b) * amount,
+    }
+}
+
+pub fn Ink.frame(mut k: Ink, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    let most = if k.storm { STORM_PIXELS } else { WATER_PIXELS }
+    let scale = dpr.min((most / (css_w * css_h).max(1.0)).sqrt()) * k.pace.scale()
+    f.size(css_w, css_h, scale)
+    let pipe: u32 = if k.storm { 2 } else { 1 }
+    if !k.uploaded {
+        if k.storm {
+            f.cover_pipeline(pipe, 0, "${INK_GLSL}${NOISE_GLSL}${STORM_GLSL}", "${INK_WGSL}${NOISE_WGSL}${STORM_WGSL}")
+        } else {
+            f.cover_pipeline(pipe, 0, "${INK_GLSL}${NOISE_GLSL}${WATER_GLSL}", "${INK_WGSL}${NOISE_WGSL}${WATER_WGSL}")
+        }
+    }
+    let base = k.field.base
+    // Paper soaks ink up, so on a light page the thin parts stay pale instead of dark.
+    let dark = base.r * 0.3 + base.g * 0.6 + base.b * 0.1 < 0.5
+    let u: Vec<f32> = []
+    push4(mut u, css_w, css_h, scale, wrap_time(k.field.time))
+    push4(mut u, k.field.x * css_w, (1.0 - k.field.y) * css_h, k.field.hover, k.stir)
+    let left = 1.0 - k.flash.age / FLASH_LIFE
+    push4(mut u, k.flash.x * css_w, (1.0 - k.flash.y) * css_h, (-3.2 * k.flash.age).exp() * left, if dark { 0.0 } else { 1.0 })
+    push_tint(mut u, base)
+    push_tint(mut u, blend(base, k.field.accent, if dark { 0.16 } else { 0.22 }))
+    push_tint(mut u, blend(base, k.field.accent, if dark { 0.4 } else { 0.5 }))
+    push_tint(mut u, k.field.accent)
+    push_tint(mut u, k.field.light)
+    let reach = (css_w * css_w + css_h * css_h).sqrt() * WAVE_REACH
+    let waves = k.field.pulse_uniform()
+    for i in 0..PULSES {
+        let done = waves[i * 4 + 2] / PULSE_LIFE
+        let back = 1.0 - done
+        push4(mut u, waves[i * 4] * css_w, (1.0 - waves[i * 4 + 1]) * css_h, reach * (1.0 - back * back), waves[i * 4 + 3])
+    }
+    f.uniforms(1, u)
+    f.pass(CANVAS, base.r, base.g, base.b, 1.0)
+    f.cover(pipe, 1, NO_TEXTURES)
+    f.to_vec()
+}
+
+/// Seconds as the shaders take them. They repeat after an hour, before single precision gets coarse.
+priv fn wrap_time(t: f64) -> f32 { (t - (t / 3600.0).floor() * 3600.0).to_f32() }
+
+/// Uniforms that both scenes use. Lengths are in CSS pixels with y down.
+/// `flash` is the lightning's place and strength, then 1 on a light page. `waves` are place, radius and strength.
+const INK_GLSL: str = """
+layout(std140) uniform Globals {
+  vec4 view; vec4 ptr; vec4 flash; vec4 base; vec4 deep; vec4 mid; vec4 hot; vec4 bone; vec4 waves[4];
+} g;
+"""
+
+/// Hashes and noise for any scene.
+const NOISE_GLSL: str = """
+uint hashu(vec2 p) {
+  uint n = (uint(int(p.x)) * 1597334677u) ^ (uint(int(p.y)) * 3812015801u);
+  n = (n ^ (n >> 15u)) * 2246822519u;
+  n = (n ^ (n >> 13u)) * 3266489917u;
+  return n ^ (n >> 16u);
+}
+float hash1(vec2 p) { return float(hashu(p) >> 8u) / 16777216.0; }
+vec2 hashg(vec2 p) {
+  uint n = hashu(p);
+  return vec2(float(n & 65535u), float(n >> 16u)) * (2.0 / 65535.0) - 1.0;
+}
+
+// Value noise, 0..1.
+float vn(vec2 p) {
+  vec2 i = floor(p), f = p - i, w = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash1(i), hash1(i + vec2(1.0, 0.0)), w.x), mix(hash1(i + vec2(0.0, 1.0)), hash1(i + vec2(1.0, 1.0)), w.x), w.y);
+}
+
+// Gradient noise about -1..1, then its slope.
+vec3 gnd(vec2 p) {
+  vec2 i = floor(p), f = p - i;
+  vec2 w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0), dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+  vec2 ga = hashg(i), gb = hashg(i + vec2(1.0, 0.0)), gc = hashg(i + vec2(0.0, 1.0)), gd = hashg(i + vec2(1.0, 1.0));
+  float va = dot(ga, f), vb = dot(gb, f - vec2(1.0, 0.0)), vc = dot(gc, f - vec2(0.0, 1.0)), vd = dot(gd, f - vec2(1.0, 1.0));
+  float k = va - vb - vc + vd;
+  return vec3(va + w.x * (vb - va) + w.y * (vc - va) + w.x * w.y * k,
+    ga + w.x * (gb - ga) + w.y * (gc - ga) + w.x * w.y * (ga - gb - gc + gd) + dw * (w.yx * k + vec2(vb, vc) - va));
+}
+"""
+
+const INK_WGSL: str = """
+struct Globals {
+  view: vec4f, ptr_: vec4f, flash: vec4f, base: vec4f, deep: vec4f, mid: vec4f, hot: vec4f, bone: vec4f, waves: array<vec4f, 4>,
+}
+@group(0) @binding(0) var<uniform> g: Globals;
+"""
+
+const NOISE_WGSL: str = """
+fn hashu(p: vec2f) -> u32 {
+  var n = (bitcast<u32>(i32(p.x)) * 1597334677u) ^ (bitcast<u32>(i32(p.y)) * 3812015801u);
+  n = (n ^ (n >> 15u)) * 2246822519u;
+  n = (n ^ (n >> 13u)) * 3266489917u;
+  return n ^ (n >> 16u);
+}
+fn hash1(p: vec2f) -> f32 { return f32(hashu(p) >> 8u) / 16777216.0; }
+fn hashg(p: vec2f) -> vec2f {
+  let n = hashu(p);
+  return vec2f(f32(n & 65535u), f32(n >> 16u)) * (2.0 / 65535.0) - 1.0;
+}
+fn vn(p: vec2f) -> f32 {
+  let i = floor(p);
+  let f = p - i;
+  let w = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash1(i), hash1(i + vec2f(1.0, 0.0)), w.x), mix(hash1(i + vec2f(0.0, 1.0)), hash1(i + vec2f(1.0, 1.0)), w.x), w.y);
+}
+fn gnd(p: vec2f) -> vec3f {
+  let i = floor(p);
+  let f = p - i;
+  let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+  let ga = hashg(i);
+  let gb = hashg(i + vec2f(1.0, 0.0));
+  let gc = hashg(i + vec2f(0.0, 1.0));
+  let gd = hashg(i + vec2f(1.0, 1.0));
+  let va = dot(ga, f);
+  let vb = dot(gb, f - vec2f(1.0, 0.0));
+  let vc = dot(gc, f - vec2f(0.0, 1.0));
+  let vd = dot(gd, f - vec2f(1.0, 1.0));
+  let k = va - vb - vc + vd;
+  return vec3f(va + w.x * (vb - va) + w.y * (vc - va) + w.x * w.y * k,
+    ga + w.x * (gb - ga) + w.y * (gc - ga) + w.x * w.y * (ga - gb - gc + gd) + dw * (w.yx * k + vec2f(vb, vc) - va));
+}
+"""
+
+/// Ink in water: slow sheets of it, pushed aside by the pointer and by the wave of each click.
+const WATER_GLSL: str = """
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, g.view.y * g.view.z - gl_FragCoord.y) / g.view.z;
+  float t = g.view.w, stir = g.ptr.w;
+  vec2 dp = p - g.ptr.xy;
+  float close = exp(-dot(dp, dp) / (0.05 * min(g.view.x, g.view.y) * min(g.view.x, g.view.y))) * g.ptr.z;
+  vec2 push = dp * close * (0.2 + 0.5 * stir);
+  float swell = 0.0, drop = 0.0;
+  float ragged = gnd(p / 260.0 + t * 0.03).x * 70.0 + gnd(p / 74.0 - t * 0.05).x * 26.0 + gnd(p / 23.0 + 4.0).x * 9.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 w = g.waves[i];
+    vec2 q = p - w.xy;
+    float r = max(length(q), 1.0);
+    float o = (r + ragged - w.z) / (80.0 + 0.16 * w.z);
+    float ring = exp(-o * o) * w.w;
+    push += q / r * 54.0 * ring;
+    swell += ring;
+    float core = max(0.0, r + ragged * 0.6) / (30.0 + 0.2 * w.z);
+    drop += exp(-core * core) * w.w * smoothstep(0.0, 40.0, w.z);
+  }
+  vec2 s = (p - push) / 900.0;
+  // Twice folded by the curl of a slow flow, which draws the ink out into curls and threads.
+  vec3 c1 = gnd(s * 1.5 + vec2(t * 0.021, -t * 0.013));
+  vec2 s1 = s + 0.34 * vec2(c1.z, -c1.y);
+  vec3 c2 = gnd(s1 * 3.3 + vec2(7.3, t * 0.03));
+  vec2 s2 = s1 + 0.1 * vec2(c2.z, -c2.y);
+  float m = 0.5 + 0.62 * gnd(s2 * vec2(1.9, 1.3) + vec2(2.1, -t * 0.012)).x + 0.3 * gnd(s2 * 4.1 + 9.0).x
+    + 0.14 * gnd(s2 * 9.3 + vec2(3.0, t * 0.04)).x;
+  float pool = smoothstep(0.4, 0.86, m);
+  float thread = 1.0 - smoothstep(0.0, 0.11, abs(gnd(s2 * 3.1 + vec2(1.7, 5.2)).x));
+  float ink = clamp(pool * (0.8 + 0.3 * close + 0.6 * swell) + thread * thread * 0.24 * smoothstep(0.25, 0.6, m) + 0.55 * drop, 0.0, 1.0);
+
+  vec3 col = mix(to_light(g.base.rgb), to_light(g.deep.rgb), smoothstep(0.0, 0.55, ink));
+  col = mix(col, to_light(g.mid.rgb), smoothstep(0.5, 1.0, ink) * 0.8);
+  col = mix(col, to_light(g.hot.rgb), clamp(swell * pool * 0.35 + drop * (0.2 + 0.5 * pool) + close * ink * (0.06 + 0.2 * stir), 0.0, 0.75));
+  // Where the sheet turns over it catches a little light.
+  vec2 slope = vec2(dFdx(m), dFdy(m)) * g.view.z * 150.0;
+  float sheen = pow(clamp(dot(normalize(vec3(-slope, 1.0)), normalize(vec3(-0.45, 0.6, 0.55))), 0.0, 1.0), 10.0);
+  col += to_light(g.hot.rgb) * sheen * ink * (1.0 - g.flash.w) * 0.3;
+  o_color = vec4(clamp(to_screen(col) + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 0.0, 1.0), 1.0);
+}
+"""
+
+const WATER_WGSL: str = """
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  let p = in.position.xy / g.view.z;
+  let t = g.view.w;
+  let stir = g.ptr_.w;
+  let dp = p - g.ptr_.xy;
+  let small = min(g.view.x, g.view.y);
+  let close = exp(-dot(dp, dp) / (0.05 * small * small)) * g.ptr_.z;
+  var push = dp * close * (0.2 + 0.5 * stir);
+  var swell = 0.0;
+  var drop = 0.0;
+  let ragged = gnd(p / 260.0 + t * 0.03).x * 70.0 + gnd(p / 74.0 - t * 0.05).x * 26.0 + gnd(p / 23.0 + 4.0).x * 9.0;
+  for (var i = 0; i < 4; i++) {
+    let w = g.waves[i];
+    let q = p - w.xy;
+    let r = max(length(q), 1.0);
+    let o = (r + ragged - w.z) / (80.0 + 0.16 * w.z);
+    let ring = exp(-o * o) * w.w;
+    push += q / r * 54.0 * ring;
+    swell += ring;
+    let core = max(0.0, r + ragged * 0.6) / (30.0 + 0.2 * w.z);
+    drop += exp(-core * core) * w.w * smoothstep(0.0, 40.0, w.z);
+  }
+  let s = (p - push) / 900.0;
+  let c1 = gnd(s * 1.5 + vec2f(t * 0.021, -t * 0.013));
+  let s1 = s + 0.34 * vec2f(c1.z, -c1.y);
+  let c2 = gnd(s1 * 3.3 + vec2f(7.3, t * 0.03));
+  let s2 = s1 + 0.1 * vec2f(c2.z, -c2.y);
+  let m = 0.5 + 0.62 * gnd(s2 * vec2f(1.9, 1.3) + vec2f(2.1, -t * 0.012)).x + 0.3 * gnd(s2 * 4.1 + 9.0).x
+    + 0.14 * gnd(s2 * 9.3 + vec2f(3.0, t * 0.04)).x;
+  let pool = smoothstep(0.4, 0.86, m);
+  let thread = 1.0 - smoothstep(0.0, 0.11, abs(gnd(s2 * 3.1 + vec2f(1.7, 5.2)).x));
+  let ink = clamp(pool * (0.8 + 0.3 * close + 0.6 * swell) + thread * thread * 0.24 * smoothstep(0.25, 0.6, m) + 0.55 * drop, 0.0, 1.0);
+
+  var col = mix(to_light(g.base.rgb), to_light(g.deep.rgb), smoothstep(0.0, 0.55, ink));
+  col = mix(col, to_light(g.mid.rgb), smoothstep(0.5, 1.0, ink) * 0.8);
+  col = mix(col, to_light(g.hot.rgb), clamp(swell * pool * 0.35 + drop * (0.2 + 0.5 * pool) + close * ink * (0.06 + 0.2 * stir), 0.0, 0.75));
+  // Y runs down here and up in GLSL.
+  let slope = vec2f(dpdx(m), -dpdy(m)) * g.view.z * 150.0;
+  let sheen = pow(clamp(dot(normalize(vec3f(-slope, 1.0)), normalize(vec3f(-0.45, 0.6, 0.55))), 0.0, 1.0), 10.0);
+  col += to_light(g.hot.rgb) * sheen * ink * (1.0 - g.flash.w) * 0.3;
+  return vec4f(clamp(to_screen(col) + (ign(in.position.xy) - 0.5) / 255.0, vec3f(0.0), vec3f(1.0)), 1.0);
+}
+"""

@@ -1,0 +1,154 @@
+/// WebAssembly exports for the blood mixer. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("mixer_open")
+pub fn mixer_open() -> u64 { std.hot.box_new<Mixer>(Mixer.new()) }
+
+@export("mixer_close")
+pub fn mixer_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Mixer>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("mixer_tint")
+pub fn mixer_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+/// Less motion, for people who asked for it.
+@export("mixer_calm")
+pub fn mixer_calm(h: u64, on: u32) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+@export("mixer_advance")
+pub fn mixer_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+/// Says whether a hand holds the dish. It takes the drop nearest to the pointer.
+@export("mixer_hold")
+pub fn mixer_hold(h: u64, held: u32) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.hold(held != 0)
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+/// Gives the picked drop a colour from `0xRRGGBB`.
+@export("mixer_put")
+pub fn mixer_put(h: u64, rgb: u32) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.put(rgb)
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+/// Lightness of the picked drop, 0 to 1.
+@export("mixer_light")
+pub fn mixer_light(h: u64, light: f32) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.set_light(light)
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+/// Picks a drop.
+@export("mixer_pick")
+pub fn mixer_pick(h: u64, i: u32) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.pick(i)
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+/// Moves the picked drop by a share of the dish.
+@export("mixer_shift")
+pub fn mixer_shift(h: u64, dx: f32, dy: f32) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.shift(dx, dy)
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+/// Lets another drop fall, up to 5.
+@export("mixer_add")
+pub fn mixer_add(h: u64) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.add()
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+/// Takes the picked drop out. The last one stays.
+@export("mixer_remove")
+pub fn mixer_remove(h: u64) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.drop_picked()
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("mixer_reset")
+pub fn mixer_reset(h: u64) {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return }
+    m.stage.uploaded = false
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("mixer_busy")
+pub fn mixer_busy(h: u64) -> u32 {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return 0u32 }
+    let busy = m.busy()
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// Drops in the low byte, the picked one in the next, 65536 while a hand holds it.
+@export("mixer_index")
+pub fn mixer_index(h: u64) -> u32 {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return 0u32 }
+    let state = m.state()
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+    state
+}
+
+/// `0xRRGGBB` of a drop.
+@export("mixer_rgb")
+pub fn mixer_rgb(h: u64, i: u32) -> u32 {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return 0u32 }
+    let value = m.rgb(i)
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+    value
+}
+
+/// `0xRRGGBB` of step `k`, 0 to 10, on the picked colour's scale from light to dark.
+@export("mixer_shade")
+pub fn mixer_shade(h: u64, k: u32) -> u32 {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return 0u32 }
+    let value = m.shade(k)
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+    value
+}
+
+/// Lightness of the picked drop in thousandths.
+@export("mixer_lightness")
+pub fn mixer_lightness(h: u64) -> u32 {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return 0u32 }
+    let value = (m.drops[m.picked].light * 1000.0).round().to_u32()
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+    value
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("mixer_frame")
+pub fn mixer_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(m) = std.hot.try_box_take<Mixer>(h) else { return 0u32 }
+    let bytes = m.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { m.stage.uploaded = true }
+    let _ = std.hot.try_box_put<Mixer>(h, move m)
+    n.to_u32()
+}

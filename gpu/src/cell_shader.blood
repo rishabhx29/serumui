@@ -1,0 +1,87 @@
+/// Shader for the cells of `Code`: round and dented while loose, dark and almost square once set.
+namespace serumui.gpu
+
+const CELL_GLSL_BLOCK: str = """
+layout(std140) uniform Globals { vec4 view; vec4 base; vec4 accent; vec4 light; } g;
+"""
+
+/// `a_row0` is the middle, half the size and the angle. `a_row1` is how flat it is seen, how far it has set,
+/// how round its corners stay, and a random number.
+const CELL_GLSL_VERT: str = """
+layout(location = 0) in vec3 a_pos;
+layout(location = 2) in vec4 a_row0;
+layout(location = 3) in vec4 a_row1;
+out vec2 v_at;
+flat out vec4 v_cell;
+flat out float v_px;
+void main() {
+  float room = 1.0 + 1.5 / a_row0.z;
+  vec2 p = a_pos.xy * room;
+  vec2 q = vec2(p.x, p.y * a_row1.x) * a_row0.z;
+  float c = cos(a_row0.w);
+  float s = sin(a_row0.w);
+  vec2 at = a_row0.xy + vec2(q.x * c - q.y * s, q.x * s + q.y * c);
+  gl_Position = vec4(at / (g.view.xy * 0.5), 0.5, 1.0);
+  v_at = p;
+  v_cell = a_row1;
+  v_px = 1.0 / a_row0.z;
+}
+"""
+
+const CELL_GLSL_FRAG: str = """
+in vec2 v_at;
+flat in vec4 v_cell;
+flat in float v_px;
+out vec4 o_color;
+void main() {
+  float round = mix(1.0, mix(0.02, 0.5, v_cell.z), v_cell.y);
+  vec2 e = abs(v_at) - 1.0 + round;
+  float d = length(max(e, vec2(0.0))) + min(max(e.x, e.y), 0.0) - round;
+  float a = 1.0 - smoothstep(-v_px * 0.7, v_px * 0.7, d);
+  if (a < 0.004) { discard; }
+  float r = length(v_at);
+  float dent = exp(-r * r * 5.0);
+  float rim = smoothstep(0.35, 0.8, r) * (1.0 - smoothstep(0.8, 1.05, r));
+  vec3 loose = g.accent.rgb * (0.72 + 0.34 * v_cell.w) * (1.0 - dent * 0.42) + g.light.rgb * rim * max(v_at.y - v_at.x * 0.6, 0.0) * 0.26;
+  vec3 set = g.accent.rgb * 0.42 * (1.0 + (0.16 * v_at.y + 0.2 * v_cell.w - 0.1) * v_cell.z);
+  o_color = vec4(mix(loose, set, v_cell.y), 1.0) * a;
+}
+"""
+
+const CELL_WGSL: str = """
+struct Globals { view: vec4f, base: vec4f, accent: vec4f, light: vec4f }
+@group(0) @binding(0) var<uniform> g: Globals;
+struct In {
+  @location(0) pos: vec3f,
+  @location(2) row0: vec4f,
+  @location(3) row1: vec4f,
+}
+struct Out {
+  @builtin(position) position: vec4f,
+  @location(0) at: vec2f,
+  @location(1) @interpolate(flat) cell: vec4f,
+  @location(2) @interpolate(flat) px: f32,
+}
+@vertex fn vs(v: In) -> Out {
+  let room = 1.0 + 1.5 / v.row0.z;
+  let p = v.pos.xy * room;
+  let q = vec2f(p.x, p.y * v.row1.x) * v.row0.z;
+  let c = cos(v.row0.w);
+  let s = sin(v.row0.w);
+  let at = v.row0.xy + vec2f(q.x * c - q.y * s, q.x * s + q.y * c);
+  return Out(vec4f(at / (g.view.xy * 0.5), 0.5, 1.0), p, v.row1, 1.0 / v.row0.z);
+}
+@fragment fn fs(in: Out) -> @location(0) vec4f {
+  let corner = mix(1.0, mix(0.02, 0.5, in.cell.z), in.cell.y);
+  let e = abs(in.at) - 1.0 + corner;
+  let d = length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - corner;
+  let a = 1.0 - smoothstep(-in.px * 0.7, in.px * 0.7, d);
+  if (a < 0.004) { discard; }
+  let r = length(in.at);
+  let dent = exp(-r * r * 5.0);
+  let rim = smoothstep(0.35, 0.8, r) * (1.0 - smoothstep(0.8, 1.05, r));
+  let loose = g.accent.rgb * (0.72 + 0.34 * in.cell.w) * (1.0 - dent * 0.42) + g.light.rgb * rim * max(in.at.y - in.at.x * 0.6, 0.0) * 0.26;
+  let done = g.accent.rgb * 0.42 * (1.0 + (0.16 * in.at.y + 0.2 * in.cell.w - 0.1) * in.cell.z);
+  return vec4f(mix(loose, done, in.cell.y), 1.0) * a;
+}
+"""

@@ -1,0 +1,119 @@
+/// WebAssembly exports for the pulse reel. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("reel_open")
+pub fn reel_open() -> u64 { std.hot.box_new<Reel>(Reel.new()) }
+
+@export("reel_close")
+pub fn reel_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Reel>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a colour from `0xRRGGBB`: 0 is the page, 1 the accent, 2 the light.
+@export("reel_tint")
+pub fn reel_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return }
+    r.stage.tint(slot, rgb)
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+}
+
+/// Says how many there are, 1 to 16.
+@export("reel_cards")
+pub fn reel_cards(h: u64, count: u32) {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return }
+    r.stage.set_cards(count)
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+}
+
+/// Less motion, for people who asked for it.
+@export("reel_calm")
+pub fn reel_calm(h: u64, on: u32) {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return }
+    r.set_calm(on != 0)
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+}
+
+@export("reel_advance")
+pub fn reel_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return }
+    r.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+}
+
+/// Moves by `count`. Negative goes back.
+@export("reel_step")
+pub fn reel_step(h: u64, count: f32) {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return }
+    r.row.step(count)
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+}
+
+/// A click, 0..1 across and up the canvas.
+@export("reel_pulse")
+pub fn reel_pulse(h: u64, x: f32, y: f32) {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return }
+    r.tap(x, y)
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+}
+
+/// Says whether a hand holds it.
+@export("reel_hold")
+pub fn reel_hold(h: u64, held: u32) {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return }
+    if held != 0 { r.row.grab() } else { r.row.release() }
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+}
+
+/// Follows a hand that moved by CSS pixels in `dt` seconds.
+@export("reel_drag")
+pub fn reel_drag(h: u64, dx: f32, _dy: f32, dt: f32) {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return }
+    r.drag(dx, dt)
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+}
+
+/// A turn of the wheel, in CSS pixels.
+@export("reel_nudge")
+pub fn reel_nudge(h: u64, pixels: f32) {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return }
+    r.nudge(pixels)
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+}
+
+/// The browser dropped its GPU objects, so the next frame sends the shaders again.
+@export("reel_reset")
+pub fn reel_reset(h: u64) {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return }
+    r.stage.uploaded = false
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+}
+
+/// Returns 1 while there is something to draw. The host stops asking for frames when it is 0.
+@export("reel_busy")
+pub fn reel_busy(h: u64) -> u32 {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return 0u32 }
+    let busy = r.busy()
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// The picture in front in the low byte, 512 while the pointer is over one, and beats a minute from bit 16 up.
+@export("reel_index")
+pub fn reel_index(h: u64) -> u32 {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return 0u32 }
+    let state = r.state()
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+    state
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("reel_frame")
+pub fn reel_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(r) = std.hot.try_box_take<Reel>(h) else { return 0u32 }
+    let bytes = r.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { r.stage.uploaded = true }
+    let _ = std.hot.try_box_put<Reel>(h, move r)
+    n.to_u32()
+}

@@ -1,0 +1,126 @@
+namespace serumui.gpu
+
+priv fn close_to(a: f32, b: f32) -> bool { (a - b).abs() < 0.0005f32 }
+
+priv fn away() -> Pointer { Pointer { x: 0.0f32, y: 0.0f32, inside: false } }
+
+test "a step ignores nan and negative time and caps long sleeps" {
+    assert clamp_step(0.0f32 / 0.0f32) == 0.0f32
+    assert clamp_step(-1.0f32) == 0.0f32
+    assert clamp_step(0.016f32) == 0.016f32
+    assert clamp_step(30.0f32) == MAX_STEP
+}
+
+test "pointer easing does not depend on the frame rate" {
+    let once = Field.new(0.0)
+    let many = Field.new(0.0)
+    let p = Pointer { x: 1.0f32, y: 0.0f32, inside: true }
+    once.advance(0.08f32, p)
+    for _ in 0..8 { many.advance(0.01f32, p) }
+    assert close_to(once.x, many.x)
+    assert close_to(once.hover, many.hover)
+    assert once.x > 0.5f32 && once.x < 1.0f32
+}
+
+test "a pointer that leaves keeps its place and fades" {
+    let f = Field.new(0.0)
+    f.advance(0.1f32, Pointer { x: 1.0f32, y: 1.0f32, inside: true })
+    let (x, hover) = (f.x, f.hover)
+    f.advance(0.1f32, away())
+    assert f.x == x
+    assert f.hover < hover
+}
+
+test "a fifth pulse replaces the oldest" {
+    let f = Field.new(0.0)
+    for i in 0..5 {
+        f.pulse(i.to_f32(), 0.0f32)
+        f.advance(0.05f32, away())
+    }
+    let u = f.pulse_uniform()
+    assert u[0] == 4.0f32
+    assert u[4] == 1.0f32
+    assert u[3] > u[7]
+}
+
+test "a pulse fades to exactly nothing" {
+    let f = Field.new(0.0)
+    f.pulse(0.5f32, 0.5f32)
+    assert f.pulse_uniform()[3] == 1.0f32
+    for _ in 0..40 { f.advance(0.1f32, away()) }
+    assert f.pulse_uniform()[3] == 0.0f32
+}
+
+test "tint unpacks channels and ignores high bits" {
+    let t = tint_from_rgb(0xffff0080u32)
+    assert t.r == 1.0f32
+    assert t.g == 0.0f32
+    assert close_to(t.b, 0.50196f32)
+}
+
+test "the shader travels once and again after a reset" {
+    let h = silk_open()
+    let out: Vec<u8> = Vec.filled(65536, 0u8)
+    let first = silk_frame(h, 320.0f32, 180.0f32, 1.0f32, mut out)
+    let second = silk_frame(h, 320.0f32, 180.0f32, 1.0f32, mut out)
+    silk_reset(h)
+    let third = silk_frame(h, 320.0f32, 180.0f32, 1.0f32, mut out)
+    assert out[0] == 'S' && out[1] == 'G' && out[2] == 'F' && out[3] == '1'
+    assert first > second + 1000u32
+    assert third == first
+    assert silk_close(h) == 1u32
+}
+
+test "a small buffer is reported and the shader is not lost" {
+    let h = silk_open()
+    let tiny: Vec<u8> = Vec.filled(8, 7u8)
+    let need = silk_frame(h, 320.0f32, 180.0f32, 1.0f32, mut tiny)
+    assert need > 8u32
+    assert tiny[0] == 7u8
+    let out: Vec<u8> = Vec.filled(need.to_u64(), 0u8)
+    assert silk_frame(h, 320.0f32, 180.0f32, 1.0f32, mut out) == need
+    assert silk_close(h) == 1u32
+}
+
+test "a closed handle is harmless" {
+    let h = silk_open()
+    assert silk_close(h) == 1u32
+    assert silk_close(h) == 0u32
+    let out: Vec<u8> = Vec.filled(64, 0u8)
+    silk_pulse(h, 0.5f32, 0.5f32)
+    assert silk_frame(h, 10.0f32, 10.0f32, 1.0f32, mut out) == 0u32
+}
+
+priv fn run(mut p: Pace, dt: f32, windows: u32) {
+    for _ in 0..windows * 45 { p.tick(dt) }
+}
+
+test "pixels drop when that helps and come back when there is room" {
+    let p = Pace {}
+    run(mut p, 0.016, 4)
+    assert p.scale() == 1.0
+    run(mut p, 0.030, 1)
+    assert p.scale() == 0.8
+    run(mut p, 0.024, 1)
+    assert p.scale() == 0.64
+    run(mut p, 0.016, 1)
+    assert p.scale() == 0.64
+    run(mut p, 0.016, 60)
+    assert p.scale() == 1.0
+}
+
+test "pixels stay when something other than the GPU is slow" {
+    let p = Pace {}
+    run(mut p, 0.033, 1)
+    assert p.scale() == 0.8
+    run(mut p, 0.033, 5)
+    assert p.scale() == 1.0
+}
+
+test "stalls and bad times do not count as slow frames" {
+    let p = Pace {}
+    run(mut p, 0.9, 3)
+    run(mut p, 0.0 / 0.0, 3)
+    run(mut p, -1.0, 3)
+    assert p.scale() == 1.0
+}

@@ -1,0 +1,260 @@
+/// Warp carousel: cards that turn over as they pass, seen through a lens that melts the outer ones into colour.
+/// The host paints the cards. This works out where they are and how they move.
+namespace serumui.gpu
+
+pub const WARP_CARDS_MAX: u32 = 12
+const WARP_EYE: f32 = 734.0
+const CARD_HALF: f32 = 128.0
+/// Beyond this many places from the front a card is out of sight.
+const REACH: f32 = 2.05
+/// Stage units a drag needs to move one card.
+const DRAG_UNITS: f32 = 300.0
+const SPIN_SECONDS: f32 = 3.6
+const FADE_SECONDS: f32 = 0.45
+const SETTLE: motion.Spring = motion.Spring { duration: 0.8, bounce: 0.12 }
+
+@derive(Copy)
+pub enum Ride {
+    Rest
+    /// Turning to `Warp.to` on a clock.
+    Spin
+    /// Springing to `Warp.to` after a drag.
+    Spring
+    Held
+    /// Cross-fading from `Warp.start`, for people who asked for less motion.
+    Fade
+}
+
+/// Where a card stands: sideways, away from the eye, and turned by `turn` radians.
+@derive(Copy)
+pub struct Pose { pub x: f32, pub away: f32, pub turn: f32 }
+
+pub struct Warp {
+    pub base: Tint,
+    pub cards: u32,
+    pub glow: [Tint; 12],
+    /// The card in front, counted without wrapping. In between, two share the front.
+    pub at: f32,
+    pub to: f32,
+    pub ride: Ride,
+    pub autoplay: bool,
+    pub calm: bool,
+    pub uploaded: bool,
+    pub pace: Pace,
+    priv start: f32,
+    priv clock: f32,
+    priv speed: f32,
+    /// Seconds since the hand last moved, and until the next turn by itself.
+    priv idle: f32,
+    priv wait: f32,
+    /// Stage units per CSS pixel, from the last frame.
+    priv unit: f32,
+    /// CSS width of the last frame.
+    priv width: f32,
+}
+
+pub fn Warp.new() -> Warp {
+    Warp {
+        base: tint_from_rgb(0x060607), cards: 5, glow: [tint_from_rgb(0xe02424); 12], at: 0.0, to: 0.0, ride: .Rest,
+        autoplay: true, calm: false, uploaded: false, pace: Pace {},
+        start: 0.0, clock: 0.0, speed: 0.0, idle: 0.0, wait: 0.6, unit: 1.0, width: 0.0,
+    }
+}
+
+/// A curve from `a` to `b` over 0..1 that leaves at slope `da` and arrives at slope `db`.
+priv fn curve(t: f32, a: f32, da: f32, b: f32, db: f32) -> f32 {
+    let u = 1.0 - t
+    (1.0 + 2.0 * t) * u * u * a + t * u * u * da + t * t * (3.0 - 2.0 * t) * b - t * t * u * db
+}
+
+/// The pose `q` places from the front. One place away a card shows its back; two places away it has left.
+pub fn warp_pose(q: f32) -> Pose {
+    let side: f32 = if q < 0.0 { -1.0 } else { 1.0 }
+    let u = q.abs()
+    if u <= 1.0 {
+        let turn = TURN * 0.5 * curve(u, 0.0, 1.15, 1.0, 0.0)
+        return Pose { x: side * curve(u, 0.0, 300.0, 398.0, 330.0), away: curve(u, 0.0, 0.0, 355.0, 0.0), turn: side * turn }
+    }
+    let v = u - 1.0
+    Pose { x: side * (398.0 + 330.0 * v + 216.0 * v * v), away: 355.0, turn: side * TURN * 0.5 }
+}
+
+/// How a turn unfolds over 0..1: a quick start and a long, soft landing.
+pub fn warp_ease(t: f32) -> f32 {
+    let u = 1.0 - t.max(0.0).min(1.0)
+    let run = 1.0 - u * u * u * u.sqrt()
+    let k = (t / 0.14).max(0.0).min(1.0)
+    run * k * (2.0 - k)
+}
+
+/// The shortest way from place `at` to `card` on a ring of `count`.
+priv fn ring_gap(card: f32, at: f32, count: f32) -> f32 {
+    let d = card - at
+    d - (d / count + 0.5).floor() * count
+}
+
+/// Which card is in front, 0 to `cards - 1`.
+pub fn Warp.index(w: Warp) -> u32 {
+    let n = w.cards.to_f32()
+    let k = (w.to + 0.5).floor()
+    let i = (k - (k / n).floor() * n).to_u32()
+    if i < w.cards { i } else { 0 }
+}
+
+/// Turns by `count` cards. Negative goes back.
+pub fn Warp.step(mut w: Warp, count: f32) {
+    if !std.f32.is_finite(count) || w.ride is .Held { return }
+    w.start = w.at
+    w.to = (w.to + count).round()
+    w.clock = 0.0
+    w.speed = 0.0
+    w.wait = SPIN_SECONDS
+    if w.calm {
+        w.at = w.to
+        w.ride = .Fade
+    } else {
+        w.ride = .Spin
+    }
+}
+
+/// A click at `x`, 0..1 across the stage. On the front card it does nothing.
+pub fn Warp.tap(mut w: Warp, x: f32) {
+    let units = (x - 0.5) * w.width * w.unit
+    if units > 168.0 { w.step(1.0) }
+    if units < -168.0 { w.step(-1.0) }
+}
+
+pub fn Warp.grab(mut w: Warp) {
+    w.ride = .Held
+    w.speed = 0.0
+    w.idle = 0.0
+}
+
+/// Follows a hand that moved `dx` CSS pixels in `dt` seconds.
+pub fn Warp.drag(mut w: Warp, dx: f32, dt: f32) {
+    if !(w.ride is .Held) || !std.f32.is_finite(dx) { return }
+    let moved = -dx * w.unit / DRAG_UNITS
+    w.at += moved
+    w.speed = ease_to(w.speed, moved / dt.max(0.004), 60.0, dt.max(0.004))
+    w.idle = 0.0
+}
+
+/// Lets go. A throw carries on to the card it was heading for.
+pub fn Warp.release(mut w: Warp) {
+    if !(w.ride is .Held) { return }
+    if w.idle > 0.08 { w.speed = 0.0 }
+    w.to = (w.at + w.speed * 0.16).round()
+    w.wait = SPIN_SECONDS
+    w.ride = if w.calm { .Rest } else { .Spring }
+    if w.calm { w.at = w.to }
+}
+
+/// True while there is something to draw, now or soon.
+pub fn Warp.busy(w: Warp) -> bool { !(w.ride is .Rest) || (w.autoplay && !w.calm) }
+
+pub fn Warp.advance(mut w: Warp, dt: f32) {
+    w.pace.tick(dt)
+    let step = clamp_step(dt)
+    w.clock += step
+    w.idle += step
+    match w.ride {
+        .Rest => {}
+        .Held => {}
+        .Spin => {
+            w.at = w.start + (w.to - w.start) * warp_ease(w.clock / SPIN_SECONDS)
+            if w.clock >= SPIN_SECONDS { w.rest() }
+        }
+        .Spring => {
+            let v = motion.Value { x: w.at, v: w.speed, to: w.to }
+            let moving = motion.advance(mut v, SETTLE, step, 0.0005)
+            w.at = v.x
+            w.speed = v.v
+            if !moving { w.rest() }
+        }
+        .Fade => { if w.clock >= FADE_SECONDS { w.rest() } }
+    }
+    if w.autoplay && !w.calm && w.ride is .Rest {
+        w.wait -= step
+        if w.wait <= 0.0 { w.step(2.0) }
+    }
+}
+
+/// Stops on the card in front, and winds the count back so it stays exact after hours.
+priv fn Warp.rest(mut w: Warp) {
+    let n = w.cards.to_f32()
+    w.to -= (w.to / n).floor() * n
+    w.at = w.to
+    w.speed = 0.0
+    w.ride = .Rest
+    w.wait = w.wait.min(0.05)
+}
+
+/// Uniforms for the view from place `at`, drawn at strength `alpha`, and the images it needs.
+pub fn Warp.uniforms_at(w: Warp, at: f32, px_w: f32, px_h: f32, unit: f32, alpha: f32) -> (Vec<f32>, [u32; 4]) {
+    let near: [f32; 4] = [99.0; 4]
+    let which: [u32; 4] = [0; 4]
+    for c in 0..w.cards {
+        let q = ring_gap(c.to_f32(), at, w.cards.to_f32())
+        if q.abs() > REACH { continue }
+        // Keeps the four closest to the front in order, which is also nearest to the eye first.
+        let (hold, card) = (q, c)
+        for i in 0..4u64 {
+            if hold.abs() < near[i].abs() {
+                let (a, b) = (near[i], which[i])
+                near[i] = hold
+                which[i] = card
+                hold = a
+                card = b
+            }
+        }
+    }
+    let u: Vec<f32> = []
+    let bands: Vec<f32> = []
+    let tones: Vec<f32> = []
+    let images: [u32; 4] = [0; 4]
+    push4(mut u, px_w, px_h, unit, alpha)
+    for i in 0..4u64 {
+        if near[i].abs() > REACH {
+            push4(mut u, 0.0, 0.0, 1.0, 0.0)
+            push4(mut bands, 0.0, 1.0, 0.0, 0.0)
+            push_tint(mut tones, w.base)
+            continue
+        }
+        let p = warp_pose(near[i])
+        push4(mut u, p.x, p.away, p.turn.cos(), p.turn.sin())
+        // A card that faces us lights a band above and below, as wide as it looks.
+        let shrink = WARP_EYE / (WARP_EYE + p.away)
+        let facing = p.turn.cos().max(0.0)
+        push4(mut bands, p.x * shrink, (CARD_HALF * 1.12 * shrink * facing).max(8.0), (facing * 1.6).min(1.0), 1.0)
+        push_tint(mut tones, w.glow[which[i].to_u64()])
+        images[i] = HOST_IMAGE + which[i]
+    }
+    for i in 0..bands.len() { u.push(bands[i]) }
+    for i in 0..tones.len() { u.push(tones[i]) }
+    push_tint(mut u, w.base)
+    (u, images)
+}
+
+/// One frame, straight to the canvas: the cards bring their own colours, so nothing regrades them.
+pub fn Warp.frame(mut w: Warp, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    let scale = dpr * w.pace.scale()
+    f.size(css_w, css_h, scale)
+    if !w.uploaded {
+        f.cover_pipeline(1, 0, WARP_GLSL, WARP_WGSL)
+        f.cover_pipeline(2, PIPE_BLEND, WARP_GLSL, WARP_WGSL)
+    }
+    let unit = (css_w / 720.0).min(css_h / 440.0).max(0.01)
+    w.unit = 1.0 / unit
+    w.width = css_w
+    let (now, images) = w.uniforms_at(w.at, css_w * scale, css_h * scale, unit * scale, 1.0)
+    f.uniforms(1, now)
+    // The old view is always sent, so its shader is ready before the first fade needs it.
+    let left = if w.ride is .Fade { 1.0 - (w.clock / FADE_SECONDS).min(1.0) } else { 0.0f32 }
+    let (old, old_images) = w.uniforms_at(w.start, css_w * scale, css_h * scale, unit * scale, left * left * (3.0 - 2.0 * left))
+    f.uniforms(2, old)
+    f.pass(CANVAS, w.base.r, w.base.g, w.base.b, 1.0)
+    f.cover(1, 1, images)
+    if left > 0.0 || !w.uploaded { f.cover(2, 2, old_images) }
+    f.to_vec()
+}

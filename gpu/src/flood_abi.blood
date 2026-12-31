@@ -1,0 +1,72 @@
+/// WebAssembly exports for the blood flood. The host is `site/gpu/serum-gpu.js`.
+namespace serumui.gpu
+
+@export("flood_open")
+pub fn flood_open() -> u64 { std.hot.box_new<Flood>(Flood.new()) }
+
+@export("flood_close")
+pub fn flood_close(h: u64) -> u32 {
+    if std.hot.try_box_drop<Flood>(h) { 1u32 } else { 0u32 }
+}
+
+/// Sets a palette slot from `0xRRGGBB`: 0 base, 1 accent, 2 light.
+@export("flood_tint")
+pub fn flood_tint(h: u64, slot: u32, rgb: u32) {
+    let .Some(b) = std.hot.try_box_take<Flood>(h) else { return }
+    if slot == 0 { b.field.base = tint_from_rgb(rgb) }
+    if slot == 1 { b.field.accent = tint_from_rgb(rgb) }
+    if slot == 2 { b.field.light = tint_from_rgb(rgb) }
+    let _ = std.hot.try_box_put<Flood>(h, move b)
+}
+
+/// Moves time and the pointer on. `x` and `y` are 0..1 with y up.
+@export("flood_advance")
+pub fn flood_advance(h: u64, dt: f32, x: f32, y: f32, inside: u32) {
+    let .Some(b) = std.hot.try_box_take<Flood>(h) else { return }
+    b.advance(dt, Pointer { x, y, inside: inside != 0 })
+    let _ = std.hot.try_box_put<Flood>(h, move b)
+}
+
+/// Tells it that the browser dropped its GPU objects, so the next frame sends the shader again.
+@export("flood_reset")
+pub fn flood_reset(h: u64) {
+    let .Some(b) = std.hot.try_box_take<Flood>(h) else { return }
+    b.uploaded = false
+    let _ = std.hot.try_box_put<Flood>(h, move b)
+}
+
+/// Sends a new flood down.
+@export("flood_pulse")
+pub fn flood_pulse(h: u64, _x: f32, _y: f32) {
+    let .Some(b) = std.hot.try_box_take<Flood>(h) else { return }
+    b.start()
+    let _ = std.hot.try_box_put<Flood>(h, move b)
+}
+
+/// Takes the flood to a place in 0..1, for a page that scrolls it.
+@export("flood_scrub")
+pub fn flood_scrub(h: u64, to: f32) {
+    let .Some(b) = std.hot.try_box_take<Flood>(h) else { return }
+    if std.f32.is_finite(to) { b.scrub(to) }
+    let _ = std.hot.try_box_put<Flood>(h, move b)
+}
+
+/// How many faces have a word. The image holds one row for each.
+@export("flood_faces")
+pub fn flood_faces(h: u64, count: u32) {
+    let .Some(b) = std.hot.try_box_take<Flood>(h) else { return }
+    b.faces = if count < 1 { 1 } else if count > 16 { 16 } else { count }
+    let _ = std.hot.try_box_put<Flood>(h, move b)
+}
+
+/// Writes one frame into `out` and returns its length, or 0 for a dead handle.
+/// A length above `out.len()` means nothing was written: call again with that much room.
+@export("flood_frame")
+pub fn flood_frame(h: u64, css_w: f32, css_h: f32, dpr: f32, mut out: [u8]) -> u32 {
+    let .Some(b) = std.hot.try_box_take<Flood>(h) else { return 0u32 }
+    let bytes = b.frame(css_w, css_h, dpr)
+    let n = bytes.len()
+    if copy_frame(bytes, mut out) { b.uploaded = true }
+    let _ = std.hot.try_box_put<Flood>(h, move b)
+    n.to_u32()
+}

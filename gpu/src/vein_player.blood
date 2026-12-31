@@ -1,0 +1,129 @@
+/// Vein player: a film whose time line is a vein. Blood runs along it as fast as the film plays and it swells under the pointer.
+/// Paused, the colour drains out of the picture. Played, it rises again.
+namespace serumui.gpu
+
+/// Seconds for the picture to drain and to fill.
+const VEIN_DRAIN: f32 = 2.6
+const VEIN_FILL: f32 = 0.9
+/// Seconds until a ring on the picture is gone.
+const VEIN_RING: f32 = 1.6
+/// Where the vein lies, in CSS pixels from the sides and from the bottom.
+pub const VEIN_SIDE: f32 = 26.0
+pub const VEIN_LEVEL: f32 = 74.0
+
+pub struct Vein {
+    pub stage: Stage,
+    /// Width of the film over its height.
+    pub shape: f32,
+    pub time: f32,
+    pub length: f32,
+    pub playing: bool,
+    pub rate: f32,
+    /// 0 when the picture is drained, 1 when it is full.
+    pub full: f32,
+    /// How far the blood has run.
+    pub run: f32,
+    /// Where the pointer is along the vein, 0 to 1, and how much it swells there.
+    pub finger: f32,
+    pub over: bool,
+    pub swell: f32,
+    priv shown: f32,
+    priv clock: f32,
+    priv beat: f32,
+    priv ring_x: f32,
+    priv ring_y: f32,
+    priv ring_age: f32,
+}
+
+pub fn Vein.new() -> Vein {
+    Vein {
+        stage: Stage.new(), shape: 1.7778, time: 0.0, length: 0.0, playing: false, rate: 1.0, full: 0.0, run: 0.0,
+        finger: 0.0, over: false, swell: 0.0, shown: 0.0, clock: 0.0, beat: 0.0, ring_x: 0.0, ring_y: 0.0, ring_age: VEIN_RING,
+    }
+}
+
+pub fn Vein.set_calm(mut v: Vein, on: bool) { v.stage.calm = on }
+
+pub fn Vein.set_film(mut v: Vein, wide: f32, tall: f32) {
+    if std.f32.is_finite(wide) && std.f32.is_finite(tall) && wide > 0.0 && tall > 0.0 { v.shape = wide / tall }
+}
+
+/// Where the film is, in seconds. A length that is not known yet counts as none.
+pub fn Vein.set_time(mut v: Vein, time: f32, length: f32) {
+    v.length = if std.f32.is_finite(length) { length.max(0.0) } else { 0.0f32 }
+    v.time = if std.f32.is_finite(time) { time.max(0.0).min(v.length) } else { 0.0f32 }
+}
+
+pub fn Vein.set_playing(mut v: Vein, on: bool, rate: f32) {
+    v.playing = on
+    if std.f32.is_finite(rate) { v.rate = rate.max(0.0).min(4.0) }
+}
+
+/// The pointer is over the vein at `x`, 0 to 1 along it, or has left it.
+pub fn Vein.touch(mut v: Vein, x: f32, over: bool) {
+    if std.f32.is_finite(x) { v.finger = x.max(0.0).min(1.0) }
+    v.over = over
+}
+
+/// Sends a ring over the picture from a place 0..1 across and up.
+pub fn Vein.tap(mut v: Vein, x: f32, y: f32) {
+    if v.stage.calm { return }
+    v.ring_x = x
+    v.ring_y = y
+    v.ring_age = 0.0
+}
+
+/// How much of the film has played, 0 to 1.
+pub fn Vein.part(v: Vein) -> f32 { if v.length > 0.0 { (v.time / v.length).min(1.0) } else { 0.0 } }
+
+/// Goes on until the picture has drained and everything lies still.
+pub fn Vein.busy(v: Vein) -> bool {
+    let goal: f32 = if v.playing { 1.0 } else { 0.0 }
+    v.playing || v.full != goal || v.ring_age < VEIN_RING || (v.shown - v.part()).abs() > 0.0005
+        || (v.swell - (if v.over { 1.0f32 } else { 0.0 })).abs() > 0.004
+}
+
+pub fn Vein.advance(mut v: Vein, dt: f32, p: Pointer) {
+    v.stage.pace.tick(dt)
+    v.stage.pointer = p
+    let step = clamp_step(dt)
+    if step == 0.0 { return }
+    let goal: f32 = if v.over { 1.0 } else { 0.0 }
+    v.ring_age = (v.ring_age + step).min(VEIN_RING)
+    if v.stage.calm {
+        v.full = if v.playing { 1.0 } else { 0.0 }
+        v.shown = v.part()
+        v.swell = goal
+        return
+    }
+    v.clock += step
+    v.full = if v.playing { (v.full + step / VEIN_FILL).min(1.0) } else { (v.full - step / VEIN_DRAIN).max(0.0) }
+    if v.playing {
+        v.run += step * v.rate
+        v.beat = (v.beat + step * (0.7 + 0.5 * v.rate)) % 1.0
+    }
+    v.swell += (goal - v.swell) * (1.0 - (-11.0 * step).exp())
+    v.shown += (v.part() - v.shown) * (1.0 - (-16.0 * step).exp())
+}
+
+/// The push of a heartbeat at `t`, 0 to 1 through it: two knocks close together.
+pub fn heart_push(t: f32) -> f32 { hill(t, 0.12, 0.05) + hill(t, 0.32, 0.06) * 0.6 }
+
+pub fn Vein.frame(mut v: Vein, css_w: f32, css_h: f32, dpr: f32) -> Vec<u8> {
+    let f = Frame.new()
+    v.stage.w = css_w
+    v.stage.h = css_h
+    f.size(css_w, css_h, dpr * v.stage.pace.scale())
+    if !v.stage.uploaded { f.cover_pipeline(1, 0, "${VEIN_GLSL}${VEIN_MAIN_GLSL}", "${VEIN_WGSL}${VEIN_MAIN_WGSL}") }
+    let g: Vec<f32> = [css_w, css_h, v.clock, v.full,
+        v.shape, v.shown, v.run, if v.playing { heart_push(v.beat) } else { 0.0f32 },
+        v.finger, v.swell, VEIN_SIDE, VEIN_LEVEL,
+        v.ring_x, v.ring_y, v.ring_age, if v.playing { 1.0f32 } else { 0.0 }]
+    push_tint(mut g, v.stage.base)
+    push_tint(mut g, v.stage.accent)
+    push_tint(mut g, v.stage.light)
+    f.uniforms(1, g)
+    f.pass(CANVAS, 0.0, 0.0, 0.0, 1.0)
+    f.cover(1, 1, [HOST_IMAGE, 0, 0, 0])
+    f.to_vec()
+}

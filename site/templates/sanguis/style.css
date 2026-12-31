@@ -1,0 +1,118 @@
+:root {
+  --ink: #080506;
+  --bone: #e9e1d6;
+  --blood: #c4101d;
+  --light: #f3ece4;
+  --edge: clamp(20px, 3.4vw, 56px);
+  --display: "Grenze Gotisch", "UnifrakturCook", Georgia, serif;
+  --text: Archivo, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--ink); scrollbar-color: #5b1015 var(--ink); }
+body { color: var(--light); font: 400 17px/1.5 var(--text); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+canvas { display: block; width: 100%; height: 100%; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; border-radius: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.bar {
+  position: fixed; inset: 0 0 auto; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px var(--edge); color: var(--light); pointer-events: none; transition: color 0.4s;
+}
+html[data-page="bone"] .bar { color: #1c0a0b; }
+.bar a { pointer-events: auto; padding: 8px 0; }
+.mark { font: 600 30px/1 var(--display); }
+.skip { font-size: 15px; font-weight: 500; }
+.skip:hover { text-decoration: underline; text-underline-offset: 5px; }
+
+.pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.scene { position: absolute; inset: 0; }
+
+/* The fall. --p is how far the section has scrolled, 0 to 1, set by main.js. */
+.fall { height: 520vh; position: relative; z-index: 1; pointer-events: none; }
+.fall .pin { pointer-events: auto; opacity: calc((1 - var(--p)) * 11); }
+.fall[data-done] .pin { visibility: hidden; }
+.title, .hint, .whisper { position: absolute; pointer-events: none; }
+.title {
+  left: var(--edge); bottom: calc(var(--edge) + 44px);
+  font: 500 clamp(56px, 10.6vw, 196px)/0.8 var(--display); letter-spacing: -0.02em;
+  font-weight: calc(500 - 380 * min(1, var(--p) * 5));
+  text-shadow: 0 0 60px #080506;
+}
+.hint { left: var(--edge); bottom: var(--edge); font-size: 16px; font-weight: 500; }
+.title, .hint { opacity: calc(1 - var(--p) * 6.5); translate: 0 calc(var(--p) * -340px); }
+.whisper {
+  inset: 0; display: grid; place-content: center; text-align: center;
+  font: 400 clamp(44px, 7vw, 124px)/0.9 var(--display); color: #fff;
+  text-shadow: 0 0 50px #100002, 0 0 14px #100002;
+  opacity: min(calc((var(--p) - 0.24) * 9), calc((0.54 - var(--p)) * 9));
+  scale: calc(0.75 + var(--p) * 0.8);
+}
+
+/* The stairs wait behind the end of the fall, on the same bone the hole opens onto. */
+.flood { height: 640vh; margin-top: -200vh; margin-top: -200svh; background: var(--bone); color: #1c0a0b; position: relative; }
+.note {
+  position: absolute; right: var(--edge); bottom: var(--edge); width: min(25ch, 70vw);
+  font-size: clamp(20px, 1.7vw, 28px); line-height: 1.24; font-weight: 550; text-wrap: pretty;
+  opacity: calc((var(--p) - 0.8) * 9); translate: 0 calc(max(0, 0.92 - var(--p)) * 260px);
+}
+
+.says { background: var(--ink); padding: 26vh var(--edge); }
+.fill {
+  max-width: 17em; margin-inline: auto; text-wrap: pretty;
+  font: 500 clamp(38px, 6.1vw, 108px)/0.96 var(--display); letter-spacing: -0.012em;
+}
+.fill span { color: color-mix(in oklab, var(--light) calc(var(--on, 0) * 100%), #3b1417); transition: color 0.35s; }
+
+.organs { height: 420vh; background: var(--ink); }
+.organs .pin { display: flex; align-items: center; }
+.organs-title {
+  flex: none; padding: 0 9vw 0 var(--edge);
+  font: 500 clamp(56px, 8.8vw, 160px)/0.82 var(--display); letter-spacing: -0.02em;
+}
+.organs .pin > * { translate: calc(var(--p) * var(--run, 0px) * -1) 0; }
+.rail { display: flex; align-items: center; gap: clamp(20px, 5vw, 90px); padding-right: 12vw; }
+.organ { flex: none; position: relative; width: min(74vw, 58vh); height: 58vh; }
+.organ.wide { width: min(84vw, 108vh); height: 66vh; }
+.organ.tall { width: min(66vw, 50vh); height: 76vh; }
+.organ:nth-child(odd) { margin-top: 9vh; }
+.organ canvas { border-radius: 6px; background: #14090a; }
+.organ figcaption { position: absolute; left: -0.06em; bottom: -0.36em; font: 500 clamp(54px, 7.4vw, 132px)/1 var(--display); pointer-events: none; text-shadow: 0 2px 30px #08050699; }
+
+.finale {
+  position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; padding: 14vh var(--edge) 40vh;
+  background: radial-gradient(90% 70% at 50% 30%, #3a0a0f, var(--ink) 72%);
+}
+.ghost {
+  position: absolute; z-index: -1; top: 50%; left: 50%; translate: -50% -66%; white-space: nowrap; user-select: none;
+  font: 700 40vw/0.8 var(--display); letter-spacing: -0.04em; color: #6b0f18;
+}
+.finale-title { font: 500 clamp(44px, 5.6vw, 96px)/0.9 var(--display); text-align: center; text-shadow: 0 0 40px #1a0406; }
+.press { min-height: clamp(84px, 9vw, 116px); padding: 0 clamp(44px, 6vw, 92px); z-index: 2; font: 650 clamp(21px, 2vw, 30px)/1 var(--text); }
+.copied { min-height: 1.5em; font-weight: 500; text-align: center; z-index: 3; }
+.copied code { font: 500 0.95em ui-monospace, Consolas, monospace; }
+.pool {
+  position: absolute; z-index: 1; left: -6%; right: -6%; bottom: -60px; height: calc(60px + var(--pool, 0) * 1vh);
+  border-radius: 50% 50% 0 0 / 34px 46px 0 0; background: linear-gradient(#d21a28, #7a0a13 26px, #3c0509);
+  box-shadow: inset 0 3px 2px #ff9a9a70, 0 -20px 60px #c4101d33; transition: height 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.7s;
+}
+
+@media (max-width: 700px) {
+  .title { font-size: 15.4vw; }
+  .note { left: var(--edge); right: auto; }
+  .finale { gap: 34px; }
+}
+
+/* Less motion: no pinned scrolling and nothing that moves with the wheel. Every scene is a still picture. */
+@media (prefers-reduced-motion: reduce) {
+  .fall, .flood, .organs { height: auto; }
+  .flood { margin-top: 0; }
+  .fall .pin { opacity: 1; }
+  .title, .hint, .note { opacity: 1; translate: none; }
+  .whisper { display: none; }
+  .organs .pin { overflow-x: auto; }
+  .fill span, .pool { transition: none; }
+}

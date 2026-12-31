@@ -1,0 +1,108 @@
+namespace serumui.gpu
+
+priv fn check_mesh(m: Mesh, radius: f32) {
+    let n = m.vertex_count()
+    assert n > 0 && m.indices.len() % 3 == 0
+    for i in 0..m.indices.len() { assert m.indices[i].to_u64() < n }
+    for i in 0..n {
+        let p = math.Vec3.new(m.vertices[i * VERTEX_FLOATS], m.vertices[i * VERTEX_FLOATS + 1], m.vertices[i * VERTEX_FLOATS + 2])
+        let d = math.Vec3.new(m.vertices[i * VERTEX_FLOATS + 3], m.vertices[i * VERTEX_FLOATS + 4], m.vertices[i * VERTEX_FLOATS + 5])
+        assert p.length() <= radius
+        assert (d.length() - 1.0).abs() < 0.001
+    }
+}
+
+test "every mesh has unit normals, valid indices and stays in its size" {
+    check_mesh(sphere(1.0, 8, 12), 1.001)
+    check_mesh(torus(0.76, 0.27, 24, 12), 1.031)
+    check_mesh(torus_knot(0.98, 0.235, 2, 3, 80, 12), 1.216)
+    check_mesh(rounded_box(0.72, 0.16, 6), 1.248)
+    check_mesh(drop(0.82, 24, 16), 1.06)
+    check_mesh(ground(12.0), 17.0)
+}
+
+test "normals point outwards" {
+    for m in [sphere(1.0, 8, 12), rounded_box(0.72, 0.16, 6), drop(0.82, 24, 16)] {
+        for i in 0..m.vertex_count() {
+            let k = i * VERTEX_FLOATS
+            let v = m.vertices
+            assert v[k] * v[k + 3] + v[k + 1] * v[k + 4] + v[k + 2] * v[k + 5] > 0.0
+        }
+    }
+}
+
+test "the camera looks at its centre and stays above the ground" {
+    let o = Orbit.new(6.6, math.Vec3.new(0.0, 1.1, 0.0))
+    let c = o.view_projection(1.6).mul_vec4(o.center.extend(1.0))
+    assert (c.x / c.w).abs() < 0.001 && (c.y / c.w).abs() < 0.001
+    assert c.z / c.w > 0.0 && c.z / c.w < 1.0
+    o.turn(0.0, -50.0, 0.016)
+    assert o.eye().y > 1.0
+    o.turn(0.0, 50.0, 0.016)
+    assert o.pitch <= 1.25
+    o.turn(std.f32.NAN, 0.0, 0.016)
+    assert std.f32.is_finite(o.yaw)
+}
+
+test "a push coasts to a stop and a held camera stays" {
+    let o = Orbit.new(6.6, math.Vec3.ZERO)
+    o.turn(0.1, 0.0, 0.02)
+    let speed = o.spin
+    assert speed > 0.0
+    for _ in 0..50 { o.advance(0.1, false) }
+    assert o.spin < speed * 0.01
+    let yaw = o.yaw
+    o.advance(0.1, true)
+    assert o.yaw == yaw
+}
+
+test "objects are packed by mesh and the mirror hangs below" {
+    let s = Scene.new()
+    let up = math.Mat4.from_translation(math.Vec3.new(1.0, 2.0, 3.0))
+    let look = Material { color: tint_from_rgb(0xff0000) }
+    s.add(7, up, look)
+    s.add(9, up, look)
+    s.add(7, up, look)
+    let (data, draws) = s.pack([9, 7, 4], true)
+    assert data.len() * 4 == 3 * INSTANCE_BYTES
+    assert draws.len() == 2
+    assert draws[0].mesh == 9 && draws[0].first == 0 && draws[0].count == 1
+    assert draws[1].mesh == 7 && draws[1].first == 1 && draws[1].count == 2
+    assert data[3] == 1.0 && data[7] == -2.0 && data[11] == 3.0 && data[18] == -1.0
+}
+
+test "choosing an object swaps sizes and ignores a bad index" {
+    let r = Relic.new()
+    r.select(2)
+    r.select(99)
+    assert r.chosen == 2
+    let away = Pointer { x: 0.5, y: 0.5, inside: false }
+    for _ in 0..60 { r.advance(0.1, away) }
+    assert r.sizes[2].x == 1.0 && r.sizes[0].x == 0.0
+    for _ in 0..20 { r.scatter() }
+    assert r.reach.v <= 10.0
+    for _ in 0..90 { r.advance(0.1, away) }
+    assert r.reach.x == 1.0
+}
+
+test "meshes and shaders travel once" {
+    let r = Relic.new()
+    let first = r.frame(640.0, 360.0, 1.0)
+    r.uploaded = true
+    let next = r.frame(640.0, 360.0, 1.0)
+    assert first.len() > 100_000
+    assert next.len() < 16_384
+    assert r.frame(0.0, 0.0, 1.0).len() > 0
+}
+
+test "a knot is darker where its strands pass each other" {
+    let m = torus_knot(0.98, 0.235, 2, 3, 80, 12)
+    let (low, high): (f32, f32) = (1.0, 0.0)
+    for i in 0..m.vertex_count() {
+        let open = m.vertices[i * VERTEX_FLOATS + 6]
+        low = low.min(open)
+        high = high.max(open)
+    }
+    assert low > 0.0 && low < 0.6
+    assert high > 0.9 && high <= 1.0
+}

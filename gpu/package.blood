@@ -1,0 +1,11 @@
+/// GPU components for the browser: Blood owns the state, the geometry, the shaders and every draw command.
+/// One frame format plays on WebGPU and on WebGL2.
+Package {
+    name: "serumui.gpu"
+    caps: []
+    deps: [
+        Dep { name: "math", source: .Blood }
+        Dep { name: "motion", source: .Blood }
+    ]
+    ffi: Ffi { symbols: ["silk_*", "relic_*", "warp_*", "arcs_*", "ink_*", "eclipse_*", "flood_*", "glass_*", "vials_*", "lens_*", "reel_*", "deck_*", "helix_*", "shelf_*", "dial_*", "mixer_*", "vein_*", "code_*", "mitosis_*", "heart_*", "drip_*"] }
+}

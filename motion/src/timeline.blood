@@ -1,0 +1,149 @@
+/// A timeline of tweens on numbered tracks. Each tween is placed against what came before it.
+namespace serumui.motion
+
+/// Where a new tween starts.
+@derive(Copy)
+pub enum At {
+    /// After everything so far, moved by `offset` seconds. A negative offset overlaps.
+    End { offset: f32 }
+    /// Together with the tween added last, moved by `offset` seconds.
+    Previous { offset: f32 }
+    /// At a fixed time.
+    Time { seconds: f32 }
+}
+
+@derive(Copy)
+pub struct Tween {
+    pub track: u32,
+    pub start: f32,
+    pub duration: f32,
+    pub initial: f32,
+    pub to: f32,
+    pub ease: motion.Ease,
+}
+
+pub struct Timeline {
+    pub tweens: Vec<Tween>,
+    /// Length of one pass in seconds.
+    pub length: f32,
+    /// Extra passes after the first. Negative repeats for ever.
+    pub repeats: i32,
+    /// Every second pass runs backwards.
+    pub yoyo: bool,
+    pub rate: f32,
+    pub playing: bool,
+    pub backwards: bool,
+    /// Seconds played, counting every pass.
+    priv clock: f64,
+    priv last_start: f32,
+}
+
+pub fn Timeline.new() -> Timeline {
+    Timeline {
+        tweens: [], length: 0.0, repeats: 0, yoyo: false, rate: 1.0,
+        playing: false, backwards: false, clock: 0.0, last_start: 0.0,
+    }
+}
+
+/// Adds a tween and returns its start time. Starts before zero are moved to zero.
+pub fn Timeline.add(mut t: Timeline, track: u32, initial: f32, to: f32, duration: f32, ease: motion.Ease, at: At) -> f32 {
+    let wanted = match at {
+        .End { offset } => t.length + offset
+        .Previous { offset } => t.last_start + offset
+        .Time { seconds } => seconds
+    }
+    let start = finite_or(wanted, 0.0).max(0.0)
+    let span = finite_or(duration, 0.0).max(0.0)
+    t.tweens.push(Tween { track, start, duration: span, initial, to, ease })
+    t.last_start = start
+    t.length = t.length.max(start + span)
+    start
+}
+
+/// Seconds for all passes together, or `None` when it repeats for ever.
+pub fn Timeline.total(t: Timeline) -> Option<f64> {
+    if t.repeats < 0 { return .None }
+    .Some(t.length.to_f64() * (t.repeats.to_f64() + 1.0))
+}
+
+/// The time inside the current pass, after repeats and yoyo.
+pub fn Timeline.time(t: Timeline) -> f32 {
+    let len = t.length.to_f64()
+    if len <= 0.0 { return 0.0 }
+    let pass = (t.clock / len).floor()
+    if t.total() is .Some(total) {
+        // The very end belongs to the last pass, not to one that never plays.
+        if t.clock >= total { pass = t.repeats.to_f64() }
+    }
+    let local = (t.clock - pass * len).to_f32()
+    let odd = pass - (pass / 2.0).floor() * 2.0 >= 1.0
+    if t.yoyo && odd { t.length - local } else { local }
+}
+
+/// Moves to `seconds` of the whole run, repeats included.
+pub fn Timeline.seek(mut t: Timeline, seconds: f64) {
+    let s = if seconds > 0.0 { seconds } else { 0.0 }
+    t.clock = match t.total() {
+        .Some(total) => if s > total { total } else { s }
+        .None => s
+    }
+}
+
+/// Plays on in the direction set by `backwards`. Returns whether it is still playing.
+pub fn Timeline.advance(mut t: Timeline, dt: f32) -> bool {
+    if !t.playing { return false }
+    let step = clamp_step(dt).to_f64() * finite_or(t.rate, 1.0).max(0.0).to_f64()
+    if t.backwards {
+        t.seek(t.clock - step)
+        if t.clock <= 0.0 { t.playing = false }
+    } else {
+        t.seek(t.clock + step)
+        if t.total() is .Some(total) {
+            if t.clock >= total { t.playing = false }
+        }
+    }
+    t.playing
+}
+
+/// Plays forwards, from the start again when it had finished.
+pub fn Timeline.play(mut t: Timeline) {
+    if t.total() is .Some(total) {
+        if t.clock >= total { t.clock = 0.0 }
+    }
+    t.backwards = false
+    t.playing = true
+}
+
+/// Turns the playback round from where it is now.
+pub fn Timeline.reverse(mut t: Timeline) {
+    t.backwards = !t.backwards
+    t.playing = true
+}
+
+/// The value of a tween at `time` seconds into a pass.
+pub fn Tween.at(w: Tween, time: f32) -> f32 {
+    if time >= w.start + w.duration { return w.to }
+    if time <= w.start { return w.initial }
+    w.initial + (w.to - w.initial) * motion.ease_at(w.ease, (time - w.start) / w.duration)
+}
+
+/// The value of `track` now, or `None` when nothing animates it. The tween that started last wins.
+/// Before the first one starts, the track holds that tween's initial value.
+pub fn Timeline.value(t: Timeline, track: u32) -> Option<f32> {
+    let now = t.time()
+    let active: Option<Tween> = .None
+    let first: Option<Tween> = .None
+    for i in 0..t.tweens.len() {
+        let w = t.tweens[i]
+        if w.track != track { continue }
+        if w.start <= now {
+            let later = match active { .Some(a) => w.start >= a.start, .None => true }
+            if later { active = .Some(w) }
+        }
+        let earlier = match first { .Some(f) => w.start < f.start, .None => true }
+        if earlier { first = .Some(w) }
+    }
+    if active is .Some(a) { return .Some(a.at(now)) }
+    if first is .Some(f) { return .Some(f.initial) }
+    .None
+}

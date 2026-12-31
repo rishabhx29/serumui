@@ -1,0 +1,113 @@
+/// Dragging with resistance at the edges, throwing, and snap points.
+namespace serumui.motion
+
+/// How far a throw carries: seconds of the release velocity.
+const THROW: f32 = 0.22
+const VELOCITY_RATE: f32 = 28.0
+/// How much of the overshoot shows when pulled past an edge.
+const RUBBER: f32 = 0.55
+
+/// One direction of a drag. `lo` and `hi` bound where it can rest.
+pub struct Axis {
+    pub value: motion.Value,
+    pub lo: f32,
+    pub hi: f32,
+    /// Places it settles on after a release. Empty rests anywhere in bounds.
+    pub snaps: Vec<f32>,
+    pub spring: motion.Spring,
+    pub held: bool,
+    /// Where the hand is, before edge resistance.
+    priv hand: f32,
+    priv speed: f32,
+}
+
+pub fn Axis.new(lo: f32, hi: f32) -> Axis {
+    Axis {
+        value: motion.rest(0.0), lo, hi, snaps: [],
+        spring: motion.Spring { duration: 0.5, bounce: 0.22 }, held: false, hand: 0.0, speed: 0.0,
+    }
+}
+
+/// Shrinks an overshoot so it approaches `room` but never reaches it. Zero room gives none.
+pub fn rubber(over: f32, room: f32) -> f32 {
+    if !(room > 0.0) { return 0.0 }
+    let pull = over.abs() * RUBBER
+    let shown = pull * room / (pull + room)
+    if over < 0.0 { -shown } else { shown }
+}
+
+/// Undoes `rubber`.
+pub fn rubber_inverse(shown: f32, room: f32) -> f32 {
+    if !(room > 0.0) { return 0.0 }
+    let s = shown.abs().min(room * 0.98)
+    let over = s * room / ((room - s) * RUBBER)
+    if shown < 0.0 { -over } else { over }
+}
+
+priv fn Axis.room(a: Axis) -> f32 { ((a.hi - a.lo) * 0.5).max(60.0) }
+
+/// Takes hold where it is drawn now, even in mid-flight or past an edge.
+pub fn Axis.grab(mut a: Axis) {
+    a.held = true
+    a.speed = 0.0
+    let x = a.value.x
+    a.hand = if x < a.lo {
+        a.lo + rubber_inverse(x - a.lo, a.room())
+    } else if x > a.hi {
+        a.hi + rubber_inverse(x - a.hi, a.room())
+    } else {
+        x
+    }
+}
+
+/// Moves the hand by `delta` over `dt` seconds.
+pub fn Axis.move_by(mut a: Axis, delta: f32, dt: f32) {
+    if !a.held { return }
+    let d = finite_or(delta, 0.0)
+    a.hand += d
+    if dt > 0.0 { a.speed = approach(a.speed, d / dt, VELOCITY_RATE, dt) }
+    let shown = if a.hand < a.lo {
+        a.lo + rubber(a.hand - a.lo, a.room())
+    } else if a.hand > a.hi {
+        a.hi + rubber(a.hand - a.hi, a.room())
+    } else {
+        a.hand
+    }
+    a.value = motion.Value { x: shown, v: 0.0, to: shown }
+}
+
+/// Where a throw from `x` at `speed` should rest.
+pub fn Axis.landing(a: Axis, x: f32, speed: f32) -> f32 {
+    let aim = clamp(x + speed * THROW, a.lo, a.hi)
+    let best = aim
+    for i in 0..a.snaps.len() {
+        if i == 0 || (a.snaps[i] - aim).abs() < (best - aim).abs() { best = a.snaps[i] }
+    }
+    best
+}
+
+/// Lets go. `idle` is how long the hand had been still, so holding and then releasing does not throw.
+pub fn Axis.release(mut a: Axis, idle: f32) {
+    if !a.held { return }
+    a.held = false
+    let speed = approach(a.speed, 0.0, VELOCITY_RATE, finite_or(idle, 0.0).max(0.0))
+    let to = a.landing(a.value.x, speed)
+    a.value = motion.Value { x: a.value.x, v: speed, to }
+}
+
+/// Springs to `to`, keeping any speed it has.
+pub fn Axis.go(mut a: Axis, to: f32) {
+    a.held = false
+    let v = a.value
+    motion.retarget(mut v, clamp(finite_or(to, v.to), a.lo, a.hi))
+    a.value = v
+}
+
+/// Moves a released axis on. Returns whether it is still moving.
+pub fn Axis.advance(mut a: Axis, dt: f32) -> bool {
+    if a.held { return true }
+    let v = a.value
+    let moving = motion.advance(mut v, a.spring, clamp_step(dt), 0.05)
+    a.value = v
+    moving
+}
