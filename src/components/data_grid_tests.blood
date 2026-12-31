@@ -338,6 +338,18 @@ test "data grid applies typed range, set, joined, and panel filters" {
     assert state.panel is .None
     state = data_grid_apply(state, .ClearColumnFilter { column: 1u64 }, rows, columns)
     assert state.filter_specs[1u64].values.len() == 0u64
+    state = data_grid_apply(state, .Pin { column: 0u64, pin: .Left }, rows, columns)
+    assert state.pins[0u64] is .Left
+    state = data_grid_apply(state, .Pin { column: 2u64, pin: .Left }, rows, columns)
+    let displayed = grid_display_columns(columns, state)
+    assert displayed[0u64] == 0u64
+    assert displayed[1u64] == 2u64
+    assert displayed[2u64] == 1u64
+    state = data_grid_apply(state, .AutoSize { column: 0u64 }, rows, columns)
+    assert state.widths[0u64] >= columns[0u64].min_width
+    state = data_grid_apply(state, .OpenPanel { panel: .Columns }, rows, columns)
+    assert state.panel is .Columns
+    state = data_grid_apply(state, .ClosePanel, rows, columns)
 
     let scene_state = GridTestState { grid: data_grid_state(columns) }
     let scene = ui.Scene.open<GridTestMsg>(129, 900.0, 520.0)

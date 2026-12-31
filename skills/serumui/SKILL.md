@@ -125,7 +125,7 @@ Use this table FIRST so you never invent non-existent components like `modal`, `
 | Bento dashboard grid | `bento_grid` or `widget_grid` | `widget_grid` supports drag-to-rearrange |
 | KPI / metric number card | `stat_card` (or `number_ticker` + `sparkline`) | `stat_card` shows value + delta + positive/negative tone |
 | Plain selectable table | `plain_grid` | Takes `headers: [str]`, `rows: Vec<Vec<str>>`, `pick: \|u64\| -> Msg` |
-| Interactive typed data grid | `data_grid` | Controlled search, compound typed filters, stable sort, pagination, selection, basic editing, column resize/reorder/visibility, CSV, and responsive scrolling |
+| Interactive typed data grid | `data_grid` | Controlled search, compound typed filters, stable sort, pagination, selection, basic editing, column chooser/pinning/auto-size, resize/reorder/visibility, CSV, and responsive scrolling |
 | Small line chart / trend | `sparkline` | Canvas sparkline within the 256-stroke budget |
 | Notification / feedback toast | `toast` or `toast_stack` | Single actionable toast or layered stack |
 | Empty state (no files, no search results) | `empty_state` | Title + detail + action button |

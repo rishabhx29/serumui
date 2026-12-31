@@ -58,8 +58,8 @@
     {
       id: "layout",
       title: "Column layout",
-      summary: "Resize rows and columns, reorder, hide, and restore ordinary columns.",
-      source: 'state.grid = data_grid_apply(state.grid,\n    .Resize { column: 0u64, width: 180.0 }, rows, columns)\nstate.grid = data_grid_apply(state.grid,\n    .ResizeRow { row_id: id.clone(), height: 48.0 }, rows, columns)\nstate.grid = data_grid_apply(state.grid,\n    .Move { column: 0u64, before: 2u64 }, rows, columns)'
+      summary: "Choose, reorder, pin, auto-size, resize, hide, and restore columns by stable source identity.",
+      source: 'state.grid = data_grid_apply(state.grid,\n    .Pin { column: 0u64, pin: .Left }, rows, columns)\nstate.grid = data_grid_apply(state.grid,\n    .AutoSize { column: 1u64 }, rows, columns)\nstate.grid = data_grid_apply(state.grid,\n    .Move { column: 0u64, before: 2u64 }, rows, columns)'
     },
     {
       id: "export",
@@ -102,8 +102,8 @@
     ],
     layout: [
       "Resize and ResizeRow update caller-owned widths by source column and stable row ID; Move updates source order.",
-      "Header and row-edge handles support pointer drag plus Left/Right or Up/Down Arrow keys.",
-      "ToggleColumn and ShowAllColumns provide direct basic visibility controls."
+      "Pin, AutoSize, ToggleColumn, and ShowAllColumns flow through the same stable-ID state.",
+      "The column chooser applies visibility, order, and left/right pinning as one draft."
     ],
     export: [
       "data_grid_csv quotes fields and neutralizes spreadsheet formula prefixes.",
@@ -122,7 +122,7 @@
     paging: [["page / page_size", "u64 / u64 = 0 / 25", "Zero-based page and rows per page."], ["Page / PageSize", "DataGridAction", "Move or resize the page."]],
     selection: [["selected", "Vec<str> = []", "Stable selected row IDs."], ["Select / SelectPage", "DataGridAction", "Toggle a row or the visible page."]],
     editing: [["edit_row / edit_text", "str / str", "Caller-owned edit target and draft."], ["data_grid_edit_value", "Option<DataGridValue>", "Typed and option validation."]],
-    layout: [["order / widths / hidden", "Vec<u64> / Vec<f32> / Vec<bool>", "Column layout vectors."], ["row_height / resized_rows / row_heights", "f32 / Vec<str> / Vec<f32>", "Default density and stable per-row height vectors."], ["Resize / ResizeRow / Move / ToggleColumn", "DataGridAction", "Update row/column size, source order, or visibility."]],
+    layout: [["order / widths / pins / hidden", "Vec<u64> / Vec<f32> / Vec<DataGridPin> / Vec<bool>", "Caller-owned source order, width, pin, and visibility."], ["row_height / resized_rows / row_heights", "f32 / Vec<str> / Vec<f32>", "Default density and stable per-row height vectors."], ["Resize / ResizeRow / Move / Pin / AutoSize / ToggleColumn", "DataGridAction", "Update column layout and stable row density."]],
     export: [["data_grid_csv", "(rows, columns, state) -> str", "Serialize the current visible page."], ["Export", "DataGridAction", "Host export signal."]],
     responsive: [["row_height", "f32 = 36.0", "Host-controlled density."], ["scroll body", "native behavior", "Horizontal overflow preserves access to all columns."]]
   };
@@ -406,8 +406,8 @@
       "Provide complete usage and state/event wiring for the shipped basic DataGrid surface.",
       "Exact relevant signature: " + fullSignature,
       "Parameters, types and defaults:",
-      "- DataGridColumn: id, label, width=148, min_width=72, sortable/filterable/filter_kind/editable/resizable/movable, format, editor, options.",
-      "- DataGridState: sort, query, typed filter_specs/filter_join, legacy per-column filters, page, page_size=25, selected, order, widths, hidden, selection, focus, edit state, row_height=36.",
+      "- DataGridColumn: id, label, width=148, min_width=72, pin, sortable/filterable/filter_kind/editable/resizable/movable, format, editor, options.",
+      "- DataGridState: sort, query, typed filter_specs/filter_join, legacy per-column filters, page, page_size=25, selected, order, widths, pins, hidden, selection, focus, edit state, row_height=36.",
       "Accessibility and edge cases: preserve stable IDs, row selectability, valid typed edits, page clamping, and keyboard focus.",
       "Use data_grid_apply for actions and data_grid_edit_value before committing source data."
     ].join("\n");
@@ -426,6 +426,7 @@
       page: 0,
       pageSize: 3,
       selected: new Set(),
+      pins: {},
       order: columns.map(function (column) { return column.id; }),
       widths: columns.reduce(function (out, column) {
         out[column.id] = full ? fullWidths[column.id] : Math.max(column.width, {
@@ -744,7 +745,15 @@
   }
 
   function visibleColumnIds(state) {
-    return state.order.filter(function (id) { return !state.hidden.has(id); });
+    var visible = state.order.filter(function (id) { return !state.hidden.has(id); });
+    var pins = ["left", "", "right"];
+    var byPin = [];
+    pins.forEach(function (pin) {
+      visible.forEach(function (id) {
+        if ((state.pins[id] || "") === pin) byPin.push(id);
+      });
+    });
+    return byPin;
   }
 
   function applyColumnWidths(table, state) {
@@ -777,6 +786,34 @@
         "% - " + (36 * share).toFixed(6) + "px)";
       var th = table.querySelector('[data-dgd-column="' + id + '"]');
       if (th) th.style.minWidth = state.widths[id] + "px";
+    });
+  }
+
+  function markPinnedCell(cell, state, id) {
+    if (state.pins[id] === "left") cell.classList.add("is-pin-left");
+    if (state.pins[id] === "right") cell.classList.add("is-pin-right");
+  }
+
+  function applyPinnedOffsets(table, state) {
+    var left = 36;
+    visibleColumnIds(state).forEach(function (id) {
+      if (state.pins[id] !== "left") return;
+      var head = table.querySelector('th[data-dgd-column="' + id + '"]');
+      if (!head) return;
+      table.querySelectorAll('th[data-dgd-column="' + id + '"],td[data-dgd-column="' + id + '"]').forEach(function (cell) {
+        cell.style.left = left + "px";
+      });
+      left += head.getBoundingClientRect().width;
+    });
+    var right = 0;
+    visibleColumnIds(state).slice().reverse().forEach(function (id) {
+      if (state.pins[id] !== "right") return;
+      var head = table.querySelector('th[data-dgd-column="' + id + '"]');
+      if (!head) return;
+      table.querySelectorAll('th[data-dgd-column="' + id + '"],td[data-dgd-column="' + id + '"]').forEach(function (cell) {
+        cell.style.right = right + "px";
+      });
+      right += head.getBoundingClientRect().width;
     });
   }
 
@@ -815,6 +852,81 @@
     });
     state.widths[id] = Math.max(columnMinimumWidth(id, full), Math.min(360, contentWidth));
     applyColumnWidths(table, state);
+  }
+
+  function openColumnChooser(anchor, state, rerender, say) {
+    var draft = {
+      order: state.order.slice(),
+      hidden: new Set(state.hidden),
+      pins: Object.assign({}, state.pins)
+    };
+    var content = node("div", "dgd-filter-popover");
+    content.appendChild(node("div", "dgd-popover-title", "Choose columns"));
+    var list = node("div", "dgd-column-chooser");
+    function draw() {
+      list.replaceChildren();
+      draft.order.forEach(function (id, index) {
+        var column = columns.filter(function (item) { return item.id === id; })[0];
+        var row = node("div", "dgd-column-choice");
+        var visible = node("input", "dgd-check");
+        visible.type = "checkbox";
+        visible.checked = !draft.hidden.has(id);
+        visible.setAttribute("aria-label", "Show " + column.label + " column");
+        visible.addEventListener("change", function () {
+          if (visible.checked) draft.hidden.delete(id);
+          else draft.hidden.add(id);
+        });
+        var label = node("span", "", column.label);
+        var left = button("←", "dgd-button", function () {
+          if (index === 0) return;
+          draft.order.splice(index, 1);
+          draft.order.splice(index - 1, 0, id);
+          draw();
+        });
+        left.disabled = index === 0;
+        left.setAttribute("aria-label", "Move " + column.label + " left");
+        var right = button("→", "dgd-button", function () {
+          if (index + 1 >= draft.order.length) return;
+          draft.order.splice(index, 1);
+          draft.order.splice(index + 1, 0, id);
+          draw();
+        });
+        right.disabled = index + 1 >= draft.order.length;
+        right.setAttribute("aria-label", "Move " + column.label + " right");
+        var pin = node("select", "dgd-select");
+        [["", "None"], ["left", "Pin left"], ["right", "Pin right"]].forEach(function (item) {
+          var option = node("option", "", item[1]);
+          option.value = item[0];
+          option.selected = (draft.pins[id] || "") === item[0];
+          pin.appendChild(option);
+        });
+        pin.setAttribute("aria-label", "Pin " + column.label);
+        pin.addEventListener("change", function () {
+          if (pin.value) draft.pins[id] = pin.value;
+          else delete draft.pins[id];
+        });
+        row.append(visible, label, left, right, pin);
+        list.appendChild(row);
+      });
+    }
+    draw();
+    var showAll = button("Show all", "", function () {
+      draft.hidden.clear();
+      draw();
+    });
+    var cancel = button("Cancel", "", function () { close(true); });
+    var apply = button("Apply", "is-primary", function () {
+      state.order = draft.order.slice();
+      state.hidden = new Set(draft.hidden);
+      state.pins = Object.assign({}, draft.pins);
+      close(true);
+      rerender();
+      say("Column order, visibility, and pinning updated.");
+    });
+    var actions = node("div", "dgd-popover-actions");
+    actions.append(showAll, cancel, apply);
+    content.append(list, actions);
+    var close = openPopover(anchor, content, { className: "dgd-chooser-layer" });
   }
 
   function openColumnMenu(anchor, state, id, orderIndex, full, rerender, say) {
@@ -868,6 +980,21 @@
       rerender();
       say("Sort cleared");
     }, !state.sort || state.sort.column !== id);
+    item("Pin left", function () {
+      state.pins[id] = "left";
+      rerender();
+      say(id + " column pinned left");
+    }, state.pins[id] === "left");
+    item("Pin right", function () {
+      state.pins[id] = "right";
+      rerender();
+      say(id + " column pinned right");
+    }, state.pins[id] === "right");
+    item("Unpin", function () {
+      delete state.pins[id];
+      rerender();
+      say(id + " column unpinned");
+    }, !state.pins[id]);
     item("Move left", function () {
       state.order.splice(orderIndex, 1);
       state.order.splice(orderIndex - 1, 0, id);
@@ -886,6 +1013,11 @@
       state.widths[id] = Math.max(columnMinimumWidth(id, full), state.widths[id] - 20);
       rerender();
     }, state.widths[id] <= columnMinimumWidth(id, full));
+    item("Auto-size", function () {
+      if (table) autoFitColumn(table, state, id, full);
+      rerender();
+      say(id + " column auto-fitted");
+    });
     item("Hide column", function () {
       state.hidden.add(id);
       rerender();
@@ -967,6 +1099,13 @@
       setFilterTriggerState(compoundFilter, state, "columns");
       toolbarRight.appendChild(compoundFilter);
     }
+    var chooseColumns = button("Columns", "dgd-button", function () {
+      openColumnChooser(chooseColumns, state, function () {
+        renderGrid(stage, state, mode, say);
+      }, say);
+    });
+    chooseColumns.setAttribute("aria-haspopup", "dialog");
+    toolbarRight.appendChild(chooseColumns);
     toolbarRight.appendChild(button("Clear filters", "dgd-button", function () {
       state.query = "";
       state.filters = {};
@@ -984,7 +1123,7 @@
       }));
     }
     toolbarRight.appendChild(button("Export CSV", "dgd-button", function () {
-      var names = state.order.filter(function (id) { return !state.hidden.has(id); });
+      var names = visibleColumnIds(state);
       var lines = [names.map(function (id) {
         return csvValue(columns.filter(function (column) { return column.id === id; })[0].label);
       }).join(",")];
@@ -1014,7 +1153,7 @@
     var selectCol = document.createElement("col");
     selectCol.style.width = "36px";
     colgroup.appendChild(selectCol);
-    state.order.forEach(function (id) {
+    visibleColumnIds(state).forEach(function (id) {
       if (state.hidden.has(id)) return;
       var definition = columns.filter(function (column) { return column.id === id; })[0];
       var width = state.widths[id] || definition.width;
@@ -1041,11 +1180,12 @@
     selectHead.appendChild(selectPage);
     header.appendChild(selectHead);
 
-    state.order.forEach(function (id, orderIndex) {
+    visibleColumnIds(state).forEach(function (id) {
       if (state.hidden.has(id)) return;
       var column = columns.filter(function (item) { return item.id === id; })[0];
       var th = node("th");
       th.setAttribute("data-dgd-column", id);
+      markPinnedCell(th, state, id);
       var head = node("div", "dgd-column-head");
       var sortLabel = column.label + (
         state.sort && state.sort.column === id
@@ -1064,7 +1204,7 @@
       });
       head.appendChild(sortButton);
       var menuButton = button("···", "dgd-icon-button", function () {
-        openColumnMenu(menuButton, state, id, orderIndex, full, function () {
+        openColumnMenu(menuButton, state, id, state.order.indexOf(id), full, function () {
           renderGrid(stage, state, mode, say);
         }, say);
       });
@@ -1234,10 +1374,12 @@
       checkCell.appendChild(rowResize);
       tr.setAttribute("data-dgd-row", row.id);
       tr.appendChild(checkCell);
-      state.order.forEach(function (id) {
+      visibleColumnIds(state).forEach(function (id) {
         if (state.hidden.has(id)) return;
         var column = columns.filter(function (item) { return item.id === id; })[0];
         var td = node("td");
+        td.setAttribute("data-dgd-column", id);
+        markPinnedCell(td, state, id);
         if (state.editing && state.editing.id === row.id && state.editing.column === id) {
           var input = node("input", "dgd-input dgd-key-editor");
           input.value = state.editing.text;
@@ -1270,7 +1412,7 @@
           }
           if (column.editable) {
             td.tabIndex = 0;
-            td.className = "dgd-editable";
+            td.classList.add("dgd-editable");
             td.setAttribute("title", "Press Enter to edit");
             td.addEventListener("keydown", function (event) {
               if (event.key === "Enter") {
@@ -1295,6 +1437,7 @@
     applyColumnWidths(table, state);
     wrap.appendChild(table);
     stage.appendChild(wrap);
+    applyPinnedOffsets(table, state);
 
     var footer = node("div", "dgd-pager" + (full ? " dgd-flagship-footer" : ""));
     footer.appendChild(node(
@@ -1450,7 +1593,8 @@
       normalizeFilterDraft: normalizeFilterDraft,
       filterAppliedMessage: filterAppliedMessage,
       sortRows: sortRows,
-      parseEdit: parseEdit
+      parseEdit: parseEdit,
+      visibleColumnIds: visibleColumnIds
     }
   };
 }());

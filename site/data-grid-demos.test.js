@@ -52,6 +52,9 @@ test("preserves the standard SerumUI preview chrome", () => {
   assert.match(styles, /@container dgd-preview \(min-width: 481px\) and \(max-width: 680px\)[\s\S]*min-width: 100% !important[\s\S]*data-dgd-column-col="status"/);
   assert.match(source, /dgd-column-resize-handle/);
   assert.match(source, /dgd-row-resize-handle/);
+  assert.match(source, /openColumnChooser/);
+  assert.match(source, /AutoSize|autoFitColumn/);
+  assert.match(source, /is-pin-left/);
   assert.match(source, /menu\.classList\.add\("is-ready"\)/);
   assert.match(styles, /body\.is-component \.dgd-example-frame \.preview-stage/);
   assert.match(styles, /\.dgd-table td \+ td[\s\S]*border-left: 1px solid/);
@@ -120,12 +123,12 @@ test("documents the reduced native signature and defaults", () => {
   assert.match(catalog, /Controlled typed data grid with responsive wide\/narrow layout/);
   assert.match(app, /ToggleColumn/);
   assert.match(app, /data_grid_csv/);
-  assert.doesNotMatch(native, /virtual|parent_id|DataGridPin|DataGridMenuItem|scroll_y|expanded|aggregate/i);
+  assert.doesNotMatch(native, /virtual|parent_id|DataGridMenuItem|scroll_y|expanded|aggregate/i);
   const dataGridCatalog = catalog.slice(
     catalog.indexOf("    data_grid: {"),
     catalog.indexOf("    stat_card: {")
   );
-  assert.doesNotMatch(dataGridCatalog, /virtual|pinning|tree|menu|aggregate/i);
+  assert.doesNotMatch(dataGridCatalog, /virtual|tree|aggregate/i);
 });
 
 test("filters, sorts, and searches without mutating source rows", () => {
@@ -184,6 +187,23 @@ test("validates basic typed edits", () => {
   assert.equal(demos.behavior.parseEdit(2, "4.2"), 4.2);
   assert.equal(demos.behavior.parseEdit(true, "false"), false);
   assert.equal(demos.behavior.parseEdit(true, "yes"), null);
+});
+
+test("renders pinned columns at their physical edges without changing source order", () => {
+  const state = {
+    order: ["name", "status", "count", "score", "team"],
+    hidden: new Set(["score"]),
+    pins: { team: "left", count: "right" }
+  };
+
+  assert.deepEqual([...demos.behavior.visibleColumnIds(state)], [
+    "team", "name", "status", "count"
+  ]);
+  assert.deepEqual([...state.order], ["name", "status", "count", "score", "team"]);
+  assert.doesNotMatch(
+    styles.slice(styles.indexOf("@container dgd-preview (max-width: 560px)")),
+    /\.is-pin-(?:left|right)\s*\{[\s\S]*position: static !important/
+  );
 });
 
 test("keeps responsive and reduced-motion showcase behavior", () => {

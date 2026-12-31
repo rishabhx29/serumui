@@ -1785,6 +1785,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
           ["editable", "bool", "false"],
           ["resizable", "bool", "true"],
           ["movable", "bool", "true"],
+          ["pin", "DataGridPin", ".None; use .Left or .Right for an initial pin."],
           ["format", "DataGridFormat", ".Auto; .Plain, .Currency, .Percent, .Boolean."],
           ["editor", "DataGridEditor", ".Auto; .Text, .Number, .Boolean, .Date, .Select."],
           ["options", "Vec<str>", "[]; allowed values when editor is .Select."]
@@ -1801,7 +1802,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
           ["filter_join / panel", "DataGridFilterJoin / DataGridPanel", ".All / .None; combine conditions and control the filter panel."],
           ["page / page_size", "u64 / u64", "0 / 25; zero size normalizes to 25."],
           ["selected", "Vec<str>", "[]; stable selected row IDs."],
-          ["order / widths / hidden", "Vec<u64> / Vec<f32> / Vec<bool>", "Caller-owned source order, width, and visibility."],
+          ["order / widths / pins / hidden", "Vec<u64> / Vec<f32> / Vec<DataGridPin> / Vec<bool>", "Caller-owned source order, width, pin, and visibility."],
           ["focus_row / focus_column", "str / u64", "\"\" / 0; roving grid focus."],
           ["edit_row / edit_column / edit_text / edit_error", "str / u64 / str / str", "Caller-observed edit lifecycle."],
           ["selection", "DataGridSelection", ".Multiple; also supports .None and .Single."],
@@ -1820,7 +1821,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
           ["Query / Filter / ClearFilters", "Update global search, legacy per-column filters, and clear active conditions."],
           ["SetFilter / AddFilter / RemoveFilter", "Apply and compose type-aware conditions."],
           ["SetRangeFilter / SetFilterValues", "Apply numeric/date ranges or include/exclude sets."],
-          ["SetFilterJoin / OpenPanel / ClosePanel", "Choose AND/OR behavior and open or close the typed filter panel."],
+          ["SetFilterJoin / OpenPanel / ClosePanel", "Choose AND/OR behavior and open or close typed filter and column panels."],
           ["Page / PageSize", "Update pagination; the reducer clamps the page."],
           ["Select / SelectPage / ClearSelection", "Mutate stable-ID selection."],
           ["Focus", "Move the roving row/column focus target."],
@@ -1828,6 +1829,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
           ["CommitEdit / CancelEdit", "Commit or cancel the current draft."],
           ["Resize / ResizeRow / Move", "Mutate column width, stable-ID row height, or source order."],
           ["ToggleColumn / ShowAllColumns", "Hide one column or restore visibility."],
+          ["Pin / AutoSize", "Move a column to the pinned edge or fit it to visible content."],
           ["Export", "Signal the host to deliver generated CSV."]
         ];
         const helpers = [

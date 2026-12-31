@@ -624,13 +624,14 @@ body.is-component .dgd-example-frame .preview-stage {
 }
 .dgd-column-choice {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto 92px;
   align-items: center;
   gap: 6px;
   color: var(--text);
   font: 10.5px var(--mono);
 }
 .dgd-column-choice .dgd-button { width: 28px; min-width: 28px; padding: 0; }
+.dgd-column-choice .dgd-select { min-width: 92px; width: 92px; }
 .dgd-floating-filters {
   display: grid;
   grid-template-columns: 1.1fr 1.1fr .8fr .8fr 1fr;
@@ -1031,13 +1032,6 @@ body.is-component .dgd-example-frame .preview-stage {
 }
 
 @container dgd-preview (max-width: 560px) {
-  .dgd-flagship-grid .dgd-select-col,
-  .dgd-flagship-grid .dgd-row-number,
-  .dgd-flagship-grid .is-pin-left,
-  .dgd-flagship-grid .is-pin-right {
-    position: static !important;
-    box-shadow: none !important;
-  }
   .dgd-flagship-tools-left,
   .dgd-flagship-tools-right {
     width: 100%;
