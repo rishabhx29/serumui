@@ -1,0 +1,918 @@
+{
+  "row": "s3-native-tests",
+  "behaviour": "Run blood test native and vm engines, record passed and refused counts with refusal causes verbatim",
+  "engines": {
+    "native": {
+      "command": [
+        "blood",
+        "test",
+        "--engine",
+        "native",
+        "--format=json"
+      ],
+      "exit_code": 2,
+      "ok": false,
+      "picked": 51,
+      "executed": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "refused": 40,
+      "refusal_causes": [
+        {
+          "cause": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)",
+          "count": 40
+        }
+      ],
+      "passed_tests": [
+        "serumui.scenes.blood fills the lower part of the glass, the top stays clear, and nothing is drawn beside it",
+        "serumui.scenes.every pixel is a real colour",
+        "shade.a file that stops early is refused and never read past",
+        "shade.a loop works its end out once",
+        "shade.a name used twice gets two names",
+        "shade.a pixel function becomes both shaders",
+        "shade.loops, choices, structs and constants",
+        "shade.noise stays in its range and is smooth",
+        "shade.pictures and the noise library",
+        "shade.the library means what the graphics card means",
+        "shade.what a shader cannot do is refused with its place"
+      ],
+      "refused_tests": [
+        {
+          "name": "serumui.components.PlainGrid clamps out-of-range selection and picks a clicked row",
+          "path": "src/components/composites_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.all primitives render in a scene",
+          "path": "src/components/primitives_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.animated components survive empty inputs and extreme ticker values",
+          "path": "src/components/animations_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.button sends its message",
+          "path": "src/components/primitives_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.command palette picks a result and dismisses on scrim click",
+          "path": "src/components/composites_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.composite smoke renders KPI, sparkline, stepper, toast and sheet without traps",
+          "path": "src/components/composites_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.composites survive empty inputs and out-of-range selection",
+          "path": "src/components/composites_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.confirm button arms then confirms",
+          "path": "src/components/primitives_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.data and plain grids fill or compact at responsive widths",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.data grid CSV quotes formulas and respects the current page and columns",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.data grid applies typed range, set, joined, and panel filters",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.data grid parses typed edits and validates select options",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.data grid renders and emits sort and selection actions",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.data grid searches, filters, sorts stably, and paginates",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.data grid selection respects mode and row selectability",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.data grid updates editing, width, order, and visibility safely",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.disabled button sends no message",
+          "path": "src/components/primitives_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.draggable card and container text flip clamp extreme offsets and progress",
+          "path": "src/components/v04_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.floating dock clamps active and picks the activated label",
+          "path": "src/components/animations_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.highlight grid pick sends the activated cell index",
+          "path": "src/components/v03_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.liquid button click sends its message",
+          "path": "src/components/v03_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.magnetic button click sends its message",
+          "path": "src/components/animations_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.particle scene clamps shape, phase, tick and burst extremes",
+          "path": "src/components/v05_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.particle shapes render across all five forms with zero and burst inputs",
+          "path": "src/components/v05_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.particle shapes survive extreme ticks and non-finite bursts",
+          "path": "src/components/v05_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.ruler, progress, equaliser and skeleton clamp edge inputs",
+          "path": "src/components/primitives_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.tabs clamp selection and pick the activated label",
+          "path": "src/components/composites_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.text hover effect survives empty, UTF-8, and extreme hover indices",
+          "path": "src/components/v04_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.tilt card and comet card render with body closures",
+          "path": "src/components/v04_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.typing animation and animated list survive empty and extreme inputs",
+          "path": "src/components/v03_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.v07 components clamp extreme ticks, counts, NaN and infinity safely",
+          "path": "src/components/v07_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.v07 optical and interactive components render cleanly on light palette",
+          "path": "src/components/v07_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.v07 shader pack A renders cleanly",
+          "path": "src/components/v07_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.v07 shader pack B renders cleanly",
+          "path": "src/components/v07_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.v08 shader packs A-E render cleanly",
+          "path": "src/components/v08_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.v08 shaders clamp extreme ticks, counts, NaN and infinity safely",
+          "path": "src/components/v08_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.v09 buttons, surfaces and navigation render cleanly",
+          "path": "src/components/v09_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.v09 components clamp extreme values, NaN, infinity and out-of-range indices safely",
+          "path": "src/components/v09_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.v09 inputs, display, feedback and blocks render cleanly",
+          "path": "src/components/v09_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        },
+        {
+          "name": "serumui.components.wide components fit a phone viewport",
+          "path": "src/components/responsive_tests.blood",
+          "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+        }
+      ]
+    },
+    "vm": {
+      "command": [
+        "blood",
+        "test",
+        "--engine",
+        "vm",
+        "--format=json"
+      ],
+      "exit_code": 2,
+      "ok": false,
+      "picked": 51,
+      "executed": 16,
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0,
+      "refused": 35,
+      "refusal_causes": [
+        {
+          "cause": "host effects require native execution",
+          "count": 35
+        }
+      ],
+      "passed_tests": [
+        "serumui.components.data grid CSV quotes formulas and respects the current page and columns",
+        "serumui.components.data grid parses typed edits and validates select options",
+        "serumui.components.data grid searches, filters, sorts stably, and paginates",
+        "serumui.components.data grid selection respects mode and row selectability",
+        "serumui.components.data grid updates editing, width, order, and visibility safely",
+        "serumui.scenes.blood fills the lower part of the glass, the top stays clear, and nothing is drawn beside it",
+        "serumui.scenes.every pixel is a real colour",
+        "shade.a file that stops early is refused and never read past",
+        "shade.a loop works its end out once",
+        "shade.a name used twice gets two names",
+        "shade.a pixel function becomes both shaders",
+        "shade.loops, choices, structs and constants",
+        "shade.noise stays in its range and is smooth",
+        "shade.pictures and the noise library",
+        "shade.the library means what the graphics card means",
+        "shade.what a shader cannot do is refused with its place"
+      ],
+      "refused_tests": [
+        {
+          "name": "serumui.components.PlainGrid clamps out-of-range selection and picks a clicked row",
+          "path": "src/components/composites_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.all primitives render in a scene",
+          "path": "src/components/primitives_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.animated components survive empty inputs and extreme ticker values",
+          "path": "src/components/animations_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.button sends its message",
+          "path": "src/components/primitives_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.command palette picks a result and dismisses on scrim click",
+          "path": "src/components/composites_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.composite smoke renders KPI, sparkline, stepper, toast and sheet without traps",
+          "path": "src/components/composites_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.composites survive empty inputs and out-of-range selection",
+          "path": "src/components/composites_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.confirm button arms then confirms",
+          "path": "src/components/primitives_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.data and plain grids fill or compact at responsive widths",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.data grid applies typed range, set, joined, and panel filters",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.data grid renders and emits sort and selection actions",
+          "path": "src/components/data_grid_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.disabled button sends no message",
+          "path": "src/components/primitives_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.draggable card and container text flip clamp extreme offsets and progress",
+          "path": "src/components/v04_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.floating dock clamps active and picks the activated label",
+          "path": "src/components/animations_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.highlight grid pick sends the activated cell index",
+          "path": "src/components/v03_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.liquid button click sends its message",
+          "path": "src/components/v03_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.magnetic button click sends its message",
+          "path": "src/components/animations_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.particle scene clamps shape, phase, tick and burst extremes",
+          "path": "src/components/v05_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.particle shapes render across all five forms with zero and burst inputs",
+          "path": "src/components/v05_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.particle shapes survive extreme ticks and non-finite bursts",
+          "path": "src/components/v05_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.ruler, progress, equaliser and skeleton clamp edge inputs",
+          "path": "src/components/primitives_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.tabs clamp selection and pick the activated label",
+          "path": "src/components/composites_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.text hover effect survives empty, UTF-8, and extreme hover indices",
+          "path": "src/components/v04_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.tilt card and comet card render with body closures",
+          "path": "src/components/v04_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.typing animation and animated list survive empty and extreme inputs",
+          "path": "src/components/v03_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.v07 components clamp extreme ticks, counts, NaN and infinity safely",
+          "path": "src/components/v07_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.v07 optical and interactive components render cleanly on light palette",
+          "path": "src/components/v07_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.v07 shader pack A renders cleanly",
+          "path": "src/components/v07_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.v07 shader pack B renders cleanly",
+          "path": "src/components/v07_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.v08 shader packs A-E render cleanly",
+          "path": "src/components/v08_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.v08 shaders clamp extreme ticks, counts, NaN and infinity safely",
+          "path": "src/components/v08_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.v09 buttons, surfaces and navigation render cleanly",
+          "path": "src/components/v09_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.v09 components clamp extreme values, NaN, infinity and out-of-range indices safely",
+          "path": "src/components/v09_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.v09 inputs, display, feedback and blocks render cleanly",
+          "path": "src/components/v09_tests.blood",
+          "why": "host effects require native execution"
+        },
+        {
+          "name": "serumui.components.wide components fit a phone viewport",
+          "path": "src/components/responsive_tests.blood",
+          "why": "host effects require native execution"
+        }
+      ]
+    }
+  },
+  "native": {
+    "command": [
+      "blood",
+      "test",
+      "--engine",
+      "native",
+      "--format=json"
+    ],
+    "exit_code": 2,
+    "ok": false,
+    "picked": 51,
+    "executed": 11,
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0,
+    "refused": 40,
+    "refusal_causes": [
+      {
+        "cause": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)",
+        "count": 40
+      }
+    ],
+    "passed_tests": [
+      "serumui.scenes.blood fills the lower part of the glass, the top stays clear, and nothing is drawn beside it",
+      "serumui.scenes.every pixel is a real colour",
+      "shade.a file that stops early is refused and never read past",
+      "shade.a loop works its end out once",
+      "shade.a name used twice gets two names",
+      "shade.a pixel function becomes both shaders",
+      "shade.loops, choices, structs and constants",
+      "shade.noise stays in its range and is smooth",
+      "shade.pictures and the noise library",
+      "shade.the library means what the graphics card means",
+      "shade.what a shader cannot do is refused with its place"
+    ],
+    "refused_tests": [
+      {
+        "name": "serumui.components.PlainGrid clamps out-of-range selection and picks a clicked row",
+        "path": "src/components/composites_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.all primitives render in a scene",
+        "path": "src/components/primitives_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.animated components survive empty inputs and extreme ticker values",
+        "path": "src/components/animations_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.button sends its message",
+        "path": "src/components/primitives_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.command palette picks a result and dismisses on scrim click",
+        "path": "src/components/composites_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.composite smoke renders KPI, sparkline, stepper, toast and sheet without traps",
+        "path": "src/components/composites_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.composites survive empty inputs and out-of-range selection",
+        "path": "src/components/composites_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.confirm button arms then confirms",
+        "path": "src/components/primitives_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.data and plain grids fill or compact at responsive widths",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.data grid CSV quotes formulas and respects the current page and columns",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.data grid applies typed range, set, joined, and panel filters",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.data grid parses typed edits and validates select options",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.data grid renders and emits sort and selection actions",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.data grid searches, filters, sorts stably, and paginates",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.data grid selection respects mode and row selectability",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.data grid updates editing, width, order, and visibility safely",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.disabled button sends no message",
+        "path": "src/components/primitives_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.draggable card and container text flip clamp extreme offsets and progress",
+        "path": "src/components/v04_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.floating dock clamps active and picks the activated label",
+        "path": "src/components/animations_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.highlight grid pick sends the activated cell index",
+        "path": "src/components/v03_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.liquid button click sends its message",
+        "path": "src/components/v03_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.magnetic button click sends its message",
+        "path": "src/components/animations_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.particle scene clamps shape, phase, tick and burst extremes",
+        "path": "src/components/v05_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.particle shapes render across all five forms with zero and burst inputs",
+        "path": "src/components/v05_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.particle shapes survive extreme ticks and non-finite bursts",
+        "path": "src/components/v05_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.ruler, progress, equaliser and skeleton clamp edge inputs",
+        "path": "src/components/primitives_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.tabs clamp selection and pick the activated label",
+        "path": "src/components/composites_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.text hover effect survives empty, UTF-8, and extreme hover indices",
+        "path": "src/components/v04_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.tilt card and comet card render with body closures",
+        "path": "src/components/v04_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.typing animation and animated list survive empty and extreme inputs",
+        "path": "src/components/v03_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.v07 components clamp extreme ticks, counts, NaN and infinity safely",
+        "path": "src/components/v07_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.v07 optical and interactive components render cleanly on light palette",
+        "path": "src/components/v07_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.v07 shader pack A renders cleanly",
+        "path": "src/components/v07_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.v07 shader pack B renders cleanly",
+        "path": "src/components/v07_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.v08 shader packs A-E render cleanly",
+        "path": "src/components/v08_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.v08 shaders clamp extreme ticks, counts, NaN and infinity safely",
+        "path": "src/components/v08_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.v09 buttons, surfaces and navigation render cleanly",
+        "path": "src/components/v09_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.v09 components clamp extreme values, NaN, infinity and out-of-range indices safely",
+        "path": "src/components/v09_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.v09 inputs, display, feedback and blocks render cleanly",
+        "path": "src/components/v09_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      },
+      {
+        "name": "serumui.components.wide components fit a phone viewport",
+        "path": "src/components/responsive_tests.blood",
+        "why": "[lower] rejected emit: cc exit 2: refused external package `ui` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c): `/home/fluran/.local/share/containers/storage/overlay/092e5ae90bba5722ca97678debd9fe2395473e25c20980c74244df4f11bef5c8/diff/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h` is outside package root `/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2` (/home/fluran/.cache/blood/v1/pkgs/c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2/linux/wayland_stubs.c)"
+      }
+    ]
+  },
+  "vm": {
+    "command": [
+      "blood",
+      "test",
+      "--engine",
+      "vm",
+      "--format=json"
+    ],
+    "exit_code": 2,
+    "ok": false,
+    "picked": 51,
+    "executed": 16,
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "refused": 35,
+    "refusal_causes": [
+      {
+        "cause": "host effects require native execution",
+        "count": 35
+      }
+    ],
+    "passed_tests": [
+      "serumui.components.data grid CSV quotes formulas and respects the current page and columns",
+      "serumui.components.data grid parses typed edits and validates select options",
+      "serumui.components.data grid searches, filters, sorts stably, and paginates",
+      "serumui.components.data grid selection respects mode and row selectability",
+      "serumui.components.data grid updates editing, width, order, and visibility safely",
+      "serumui.scenes.blood fills the lower part of the glass, the top stays clear, and nothing is drawn beside it",
+      "serumui.scenes.every pixel is a real colour",
+      "shade.a file that stops early is refused and never read past",
+      "shade.a loop works its end out once",
+      "shade.a name used twice gets two names",
+      "shade.a pixel function becomes both shaders",
+      "shade.loops, choices, structs and constants",
+      "shade.noise stays in its range and is smooth",
+      "shade.pictures and the noise library",
+      "shade.the library means what the graphics card means",
+      "shade.what a shader cannot do is refused with its place"
+    ],
+    "refused_tests": [
+      {
+        "name": "serumui.components.PlainGrid clamps out-of-range selection and picks a clicked row",
+        "path": "src/components/composites_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.all primitives render in a scene",
+        "path": "src/components/primitives_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.animated components survive empty inputs and extreme ticker values",
+        "path": "src/components/animations_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.button sends its message",
+        "path": "src/components/primitives_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.command palette picks a result and dismisses on scrim click",
+        "path": "src/components/composites_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.composite smoke renders KPI, sparkline, stepper, toast and sheet without traps",
+        "path": "src/components/composites_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.composites survive empty inputs and out-of-range selection",
+        "path": "src/components/composites_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.confirm button arms then confirms",
+        "path": "src/components/primitives_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.data and plain grids fill or compact at responsive widths",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.data grid applies typed range, set, joined, and panel filters",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.data grid renders and emits sort and selection actions",
+        "path": "src/components/data_grid_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.disabled button sends no message",
+        "path": "src/components/primitives_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.draggable card and container text flip clamp extreme offsets and progress",
+        "path": "src/components/v04_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.floating dock clamps active and picks the activated label",
+        "path": "src/components/animations_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.highlight grid pick sends the activated cell index",
+        "path": "src/components/v03_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.liquid button click sends its message",
+        "path": "src/components/v03_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.magnetic button click sends its message",
+        "path": "src/components/animations_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.particle scene clamps shape, phase, tick and burst extremes",
+        "path": "src/components/v05_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.particle shapes render across all five forms with zero and burst inputs",
+        "path": "src/components/v05_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.particle shapes survive extreme ticks and non-finite bursts",
+        "path": "src/components/v05_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.ruler, progress, equaliser and skeleton clamp edge inputs",
+        "path": "src/components/primitives_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.tabs clamp selection and pick the activated label",
+        "path": "src/components/composites_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.text hover effect survives empty, UTF-8, and extreme hover indices",
+        "path": "src/components/v04_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.tilt card and comet card render with body closures",
+        "path": "src/components/v04_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.typing animation and animated list survive empty and extreme inputs",
+        "path": "src/components/v03_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.v07 components clamp extreme ticks, counts, NaN and infinity safely",
+        "path": "src/components/v07_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.v07 optical and interactive components render cleanly on light palette",
+        "path": "src/components/v07_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.v07 shader pack A renders cleanly",
+        "path": "src/components/v07_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.v07 shader pack B renders cleanly",
+        "path": "src/components/v07_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.v08 shader packs A-E render cleanly",
+        "path": "src/components/v08_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.v08 shaders clamp extreme ticks, counts, NaN and infinity safely",
+        "path": "src/components/v08_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.v09 buttons, surfaces and navigation render cleanly",
+        "path": "src/components/v09_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.v09 components clamp extreme values, NaN, infinity and out-of-range indices safely",
+        "path": "src/components/v09_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.v09 inputs, display, feedback and blocks render cleanly",
+        "path": "src/components/v09_tests.blood",
+        "why": "host effects require native execution"
+      },
+      {
+        "name": "serumui.components.wide components fit a phone viewport",
+        "path": "src/components/responsive_tests.blood",
+        "why": "host effects require native execution"
+      }
+    ]
+  }
+}
