@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://serumui.pages.dev">
+<a href="https://serumbits.pages.dev">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="site/assets/icon-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="site/assets/icon-light.svg">
@@ -17,25 +17,33 @@
 <br>
 
 [![Blood v0.0.28](https://img.shields.io/badge/Blood-v0.0.28-e8605b?style=flat-square&labelColor=080b0f)](https://github.com/anomalyco/blood/releases/tag/v0.0.28)
-[![Components](https://img.shields.io/badge/Components-151-dee2e7?style=flat-square&labelColor=080b0f)](https://serumui.pages.dev/site/#/components/featured)
-[![Palettes](https://img.shields.io/badge/Palettes-6-e8605b?style=flat-square&labelColor=080b0f)](https://serumui.pages.dev/site/#/docs/theming)
+[![Components](https://img.shields.io/badge/Components-151-dee2e7?style=flat-square&labelColor=080b0f)](https://serumbits.pages.dev/c/buttons/)
+[![Palettes](https://img.shields.io/badge/Palettes-6-e8605b?style=flat-square&labelColor=080b0f)](https://serumbits.pages.dev/get-started/theming/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7ccd8e?style=flat-square&labelColor=080b0f)](LICENSE)
 
 <br>
 
-[**Live Showcase**](https://serumui.pages.dev) &nbsp;&middot;&nbsp;
-[**Components**](https://serumui.pages.dev/site/#/components/featured) &nbsp;&middot;&nbsp;
-[**Palettes**](https://serumui.pages.dev/site/#/docs/theming) &nbsp;&middot;&nbsp;
-[**`SKILL.md`**](https://serumui.pages.dev/skills/serumui/SKILL.md) &nbsp;&middot;&nbsp;
-[**`llms-full.txt`**](https://serumui.pages.dev/llms-full.txt) &nbsp;&middot;&nbsp;
-[**`llms.txt`**](https://serumui.pages.dev/llms.txt) &nbsp;&middot;&nbsp;
-[**Registry**](https://serumui.pages.dev/site/#/docs/registry)
+[**Live Showcase**](https://serumbits.pages.dev) &nbsp;&middot;&nbsp;
+[**Components**](https://serumbits.pages.dev/c/buttons/) &nbsp;&middot;&nbsp;
+[**Docs**](https://serumbits.pages.dev/get-started/introduction/) &nbsp;&middot;&nbsp;
+[**Palettes**](https://serumbits.pages.dev/get-started/theming/) &nbsp;&middot;&nbsp;
+[**Templates**](https://serumbits.pages.dev/templates/) &nbsp;&middot;&nbsp;
+[**`SKILL.md`**](https://serumbits.pages.dev/skills/serumui/SKILL.md) &nbsp;&middot;&nbsp;
+[**`llms-full.txt`**](https://serumbits.pages.dev/llms-full.txt) &nbsp;&middot;&nbsp;
+[**`llms.txt`**](https://serumbits.pages.dev/llms.txt) &nbsp;&middot;&nbsp;
+[**Registry**](https://serumbits.pages.dev/get-started/registry/)
 
 <br>
 
-<a href="https://serumui.pages.dev">
+<a href="https://serumbits.pages.dev">
   <img src="site/og-image.png" alt="SerumUI interactive showcase preview" width="100%">
 </a>
+
+<br>
+
+[![Listed on blood.so](https://blood.so/badges/rishabhx29--serumui.svg)](https://blood.so/project/rishabhx29--serumui/)
+[![Listed on Built with Blood](https://builtwithblood.com/badge/rishabhx29/serumui)](https://builtwithblood.com/p/rishabhx29/serumui)
+[![Listed on blood-apps.org](https://blood-apps.org/badges/rishabhx29/serumui.svg)](https://blood-apps.org/projects/rishabhx29/serumui)
 
 </div>
 
@@ -47,7 +55,7 @@ SerumUI brings the copy-paste component ownership model to native Blood applicat
 
 - **Desktop:** renders natively on the GPU through Blood's `pkg/ui` backends.
 - **Web:** runs through `ui.web` in WebAssembly with a lightweight DOM bridge for text input and accessibility.
-- **Showcase:** [`serumui.pages.dev`](https://serumui.pages.dev) provides an interactive browser preview so you can inspect components and swap palettes before compiling.
+- **Showcase:** [`serumbits.pages.dev`](https://serumbits.pages.dev) provides an interactive browser preview so you can inspect components, templates and shaders and swap palettes before compiling.
 
 > **Compatibility:** SerumUI targets **Blood `v0.0.28`**. Blood is pre-1.0 software with breaking changes expected before 1.0, and Windows `pkg/ui` support remains experimental. Verify changes against headless scene tests (`blood test`), `ui.web`, and macOS/Linux CI.
 >
@@ -74,7 +82,7 @@ blood pkg add ui.authority
 blood pkg add ui.tokens
 
 # From a remote registry
-python3 registry/add.py --registry https://serumui.pages.dev --out ./src button tabs text_editor markdown_editor
+python3 registry/add.py --registry https://serumbits.pages.dev --out ./src button tabs text_editor markdown_editor
 
 # From a local checkout
 python3 registry/add.py --registry . --out ./src button stat_card spotlight_card
@@ -83,10 +91,10 @@ python3 registry/add.py --list
 
 ### Option 3 — Install with a coding agent
 
-Point OpenCode, Claude Code, Codex, or another coding agent at [`llms-full.txt`](https://serumui.pages.dev/llms-full.txt) (exact signatures + working starter) or install the [`SKILL.md`](skills/serumui/SKILL.md) skill:
+Point OpenCode, Claude Code, Codex, or another coding agent at [`llms-full.txt`](https://serumbits.pages.dev/llms-full.txt) (exact signatures + working starter) or install the [`SKILL.md`](skills/serumui/SKILL.md) skill:
 
 ```text
-Read https://serumui.pages.dev/llms-full.txt and build a Blood UI using button, tabs, and text_editor.
+Read https://serumbits.pages.dev/llms-full.txt and build a Blood UI using button, tabs, and text_editor.
 ```
 
 ```sh
@@ -145,7 +153,7 @@ serumui.components.data_grid(
 
 ## Component Catalog (151)
 
-Interactive previews, live palette switching, and full `.blood` source are available on [**serumui.pages.dev**](https://serumui.pages.dev/site/#/components/featured).
+Interactive previews, live palette switching, and full `.blood` source are available on the [**live showcase**](https://serumbits.pages.dev) — browse by category, e.g. [Buttons](https://serumbits.pages.dev/c/buttons/), [Surfaces](https://serumbits.pages.dev/c/surfaces/), [Display](https://serumbits.pages.dev/c/display/), [Shaders](https://serumbits.pages.dev/c/shaders/).
 
 | Category | Count | Components |
 |---|---:|---|
@@ -187,12 +195,12 @@ All six packs share the exact `pkg/ui/tokens/theme.blood` ladder and expose the 
 
 | Resource | Description |
 |---|---|
-| [`/llms-full.txt`](https://serumui.pages.dev/llms-full.txt) | Full agent reference: exact signatures for all 151 components, starter example, and Blood rules |
-| [`/skills/serumui/SKILL.md`](https://serumui.pages.dev/skills/serumui/SKILL.md) | Drop-in agent skill (`SKILL.md`) for Claude Code, Codex, OpenCode, and T3 Code |
-| [`/llms.txt`](https://serumui.pages.dev/llms.txt) | Compact agent-facing catalog and install guide |
-| [`/registry.json`](https://serumui.pages.dev/registry.json) | Full machine-readable index of all 151 components |
-| [`/registry/r/{name}.json`](https://serumui.pages.dev/registry/r/button.json) | Per-component manifest (`files`, `requires`, `bloodFit`, `inspiredBy`) |
-| [`/registry/openapi.json`](https://serumui.pages.dev/registry/openapi.json) | OpenAPI 3.1 schema for the registry |
+| [`/llms-full.txt`](https://serumbits.pages.dev/llms-full.txt) | Full agent reference: exact signatures for all 151 components, starter example, and Blood rules |
+| [`/skills/serumui/SKILL.md`](https://serumbits.pages.dev/skills/serumui/SKILL.md) | Drop-in agent skill (`SKILL.md`) for Claude Code, Codex, OpenCode, and T3 Code |
+| [`/llms.txt`](https://serumbits.pages.dev/llms.txt) | Compact agent-facing catalog and install guide |
+| [`/registry.json`](https://serumbits.pages.dev/registry.json) | Full machine-readable index of all 151 components |
+| [`/registry/r/{name}.json`](https://serumbits.pages.dev/registry/r/button.json) | Per-component manifest (`files`, `requires`, `bloodFit`, `inspiredBy`) |
+| [`/registry/openapi.json`](https://serumbits.pages.dev/registry/openapi.json) | OpenAPI 3.1 schema for the registry |
 | [`registry/add.py`](registry/add.py) | Zero-dependency Python copy-paste installer |
 
 ---
@@ -235,6 +243,8 @@ Preview the interactive web showcase locally:
 python3 -m http.server 8765 --bind 127.0.0.1
 # Open http://127.0.0.1:8765/site/
 ```
+
+The deployed showcase lives at <https://serumbits.pages.dev/>.
 
 See [DESIGN.md](DESIGN.md), [CONTRACT.md](CONTRACT.md), and [API-CONTRACT.md](API-CONTRACT.md) for design rules and exact `pkg/ui` signatures.
 
