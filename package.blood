@@ -1,3 +1,4 @@
+/// Copy-paste UI components and a registry for Blood's native UI package, with six palettes, shaders, an agent skill and a browser showcase.
 Package {
     name: "serumui"
     deps: [
