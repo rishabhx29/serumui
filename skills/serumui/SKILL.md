@@ -4,9 +4,9 @@ description: Build and style native Blood pkg/ui apps with SerumUI (151 copy-pas
 license: MIT
 ---
 
-# SerumUI — Foolproof Agent Skill (Blood `v0.0.29`)
+# SerumUI — Foolproof Agent Skill (Blood `v0.0.30`)
 
-SerumUI is a **copy-paste native UI library** for the **Blood programming language (`v0.0.29`)**, built on `pkg/ui` and `ui.kit`.
+SerumUI is a **copy-paste native UI library** for the **Blood programming language (`v0.0.30`)**, built on `pkg/ui` and `ui.kit`.
 - **151 native components** in `namespace serumui.components`
 - **6 Blood-family palettes** in `serumui.Pack`
 - **Zero CSS, zero HTML, zero JSX, zero DOM, zero runtime dependency on SerumUI**
@@ -19,7 +19,7 @@ SerumUI is a **copy-paste native UI library** for the **Blood programming langua
 2. **Choose components using the "I Need X → Use Y" table** in Section 3.
 3. **Install** SerumUI or copy ONLY the chosen component `.blood` files with `registry/add.py`.
 4. **Confirm exact parameter lists** from Section 5 below or from `https://serumbits.pages.dev/llms-full.txt` BEFORE writing code.
-5. **Follow the Blood `v0.0.29` syntax rules** in Section 7 (`ui.Color.srgb`, `0u64`, `12.0`, `v.style` inside `draw`, unique sibling keys).
+5. **Follow the Blood `v0.0.30` syntax rules** in Section 7 (`ui.Color.srgb`, `0u64`, `12.0`, `v.style` inside `draw`, unique sibling keys).
 6. **Wire `State` → `Msg` → `draw` → `on` → `ui.run(...)`** using the copy-paste starter / app-shell patterns in Section 6.
 7. **Run `blood check` and `blood lint`** (and `blood test` if Clang is available). Fix every error before finishing.
 
@@ -217,7 +217,7 @@ For any component NOT listed above, fetch its **exact** signature before calling
 
 ---
 
-## 6. Copy-Paste Patterns (Blood `v0.0.29`)
+## 6. Copy-Paste Patterns (Blood `v0.0.30`)
 
 ### Pattern A — Minimal Working App
 ```blood
@@ -245,7 +245,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: root_style }) { mut v =>
         v.row("header", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
             v.text("title", "My Blood App", title_style)
-            serumui.components.badge(mut v, "ver", "v0.0.29", .Accent, p)
+            serumui.components.badge(mut v, "ver", "v0.0.30", .Accent, p)
             v.space()
             serumui.components.tabs(mut v, "tabs", ["Overview", "Settings"], s.tab, 260.0, p, |i| Msg.Tab(i))
             serumui.components.button(mut v, "mode", if s.light { "Dark" } else { "Light" }, secondary, p, .ToggleTheme)
@@ -310,7 +310,7 @@ fn draw_shell(s: State, mut v: ui.View<Msg>) {
 
 ---
 
-## 7. Critical Blood `v0.0.29` & `pkg/ui` Rules (Anti-Mistake Table)
+## 7. Critical Blood `v0.0.30` & `pkg/ui` Rules (Anti-Mistake Table)
 
 | Mistake agents make | Exact fix |
 |---|---|
