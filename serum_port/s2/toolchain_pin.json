@@ -1,0 +1,97 @@
+{
+  "row": "s2-toolchain-pin",
+  "mode": "record-only",
+  "pin_raise_commit": "f8bb5b9bdf63e142e2cd2cf65d744a8adc6d46ad",
+  "pin_raise_commit_short": "f8bb5b9",
+  "pin_files": [
+    "workspace.blood",
+    "package.lock"
+  ],
+  "workspace_blood_full": "Workspace { toolchain: \"0.0.30\", members: [\".\", \"gallery\", \"templates/particle-hero\", \"shade\", \"shade/cli\", \"shade/scenes\"] }",
+  "package_lock_full": "Lock {\n  deps: [\n    LockedDep {\n      name: \"abi\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:6c38cf1053062fa300c0cf2e893cb7d88f4ed15c5a50fa105f765053bb811d41\"\n      path: \"pkg/abi\"\n    }\n    LockedDep {\n      name: \"color\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:9cb46064a6e66cc55a359c3e91f9c18f2f21995791c74699faa47ee4bf82123f\"\n      path: \"pkg/color\"\n    }\n    LockedDep {\n      name: \"gpu\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:14f987f5e5e323d6b967e596dc8ad8fe59b2482de8b419df4a7c73a579993510\"\n      path: \"pkg/gpu\"\n    }\n    LockedDep {\n      name: \"math\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      ref: \"refs/tags/v0.0.30\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:9ca2ae53055a594eab8a151232bc9ec82487f2d86c8d0161b794c75ec026577c\"\n      path: \"pkg/math\"\n    }\n    LockedDep {\n      name: \"motion\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      ref: \"refs/tags/v0.0.30\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:e0fbc2433a88a72735f1f34e0edc7455e286ec71bb3fa415cb9e18f02223f40e\"\n      path: \"pkg/motion\"\n    }\n    LockedDep {\n      name: \"ui\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      ref: \"refs/tags/v0.0.30\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2\"\n      path: \"pkg/ui\"\n      deps: [\"abi\", \"color\", \"gpu\", \"motion\", \"ui.authority\", \"ui.doc\", \"ui.handoff\", \"ui.render_plan\", \"ui.tokens\"]\n      allow_ffi: true\n      allow_callbacks: [\"blood_ui_live_relayout_cb\"]\n    }\n    LockedDep {\n      name: \"ui.authority\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      ref: \"refs/tags/v0.0.30\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:fd107a11696f5b29a609b3896efa5fab0a1b938cc36a5e587e5c06070c66720e\"\n      path: \"pkg/ui/authority\"\n    }\n    LockedDep {\n      name: \"ui.doc\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:a8cfa810c9774309461c7d920e3be0f92a72dc55d3ca08c1b24fd8438bc926fa\"\n      path: \"pkg/ui/doc\"\n    }\n    LockedDep {\n      name: \"ui.handoff\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:257e881cf33b912883d6dd7932979285d21a5c06f37827cf6dcbefb3fca550a2\"\n      path: \"pkg/ui/handoff\"\n    }\n    LockedDep {\n      name: \"ui.render_plan\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:8e365542b2529235c51f6e89370cb06f5167a03a08c751d9097ba1ede97f071c\"\n      path: \"pkg/ui/render_plan\"\n      deps: [\"gpu\"]\n    }\n    LockedDep {\n      name: \"ui.tokens\"\n      url: \"https://github.com/anomalyco/blood.git\"\n      version: \"0.1.0\"\n      ref: \"refs/tags/v0.0.30\"\n      commit: \"c28f09053cb2fdabfd3bd6ee6aa8222ad3614309\"\n      hash: \"blake3:af5bfe939b4dddacb9a910e3bdeb1a7caf8ab304218b64d25d1350fd54d75646\"\n      path: \"pkg/ui/tokens\"\n    }\n  ]\n}\n",
+  "package_lock_toolchain": {
+    "refs": [
+      "refs/tags/v0.0.30"
+    ],
+    "commits": [
+      "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+    ],
+    "deps": [
+      {
+        "name": "abi",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      },
+      {
+        "name": "color",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      },
+      {
+        "name": "gpu",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      },
+      {
+        "name": "math",
+        "ref": "refs/tags/v0.0.30",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      },
+      {
+        "name": "motion",
+        "ref": "refs/tags/v0.0.30",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      },
+      {
+        "name": "ui",
+        "ref": "refs/tags/v0.0.30",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      },
+      {
+        "name": "ui.authority",
+        "ref": "refs/tags/v0.0.30",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      },
+      {
+        "name": "ui.doc",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      },
+      {
+        "name": "ui.handoff",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      },
+      {
+        "name": "ui.render_plan",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      },
+      {
+        "name": "ui.tokens",
+        "ref": "refs/tags/v0.0.30",
+        "commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      }
+    ]
+  },
+  "blood_version": {
+    "command": [
+      "blood",
+      "--version"
+    ],
+    "rc": 0,
+    "stdout": "blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)\n",
+    "stderr": ""
+  },
+  "hash_pair_explanation": {
+    "local_compiler_build_id": "#b47e811c",
+    "local_compiler_build_id_source": "blood --version",
+    "lockfile_commit": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+    "lockfile_commit_source": "package.lock",
+    "note": "Different objects: #b47e811c is the local blood 0.0.30 compiler build id; c28f09053cb2fdabfd3bd6ee6aa8222ad3614309 is the anomalyco/blood git commit pinned in package.lock for pkg deps. Both recorded from tool/file output."
+  },
+  "blood_check": {
+    "command": [
+      "blood",
+      "check"
+    ],
+    "environment": "BLOOD_TOOLCHAIN unset (removed from process environment)",
+    "rc": 0,
+    "stdout": "ok: check\n",
+    "stderr": ""
+  }
+}
