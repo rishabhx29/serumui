@@ -10,5 +10,5 @@
     "motion"
   ],
   "bloodFit": "D",
-  "description": "Multiline native text editor built on ui.SharedDocument and View.editor_in_styled with header chrome, mono/text toggle, read-only badge and line/char stats."
+  "description": "Multiline native text editor built on ui.SharedDocument and View.editor (ui.EditorSpec) with header chrome, mono/text toggle, read-only badge and line/char stats."
 }

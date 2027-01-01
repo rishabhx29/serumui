@@ -4,9 +4,9 @@ description: Build and style native Blood pkg/ui apps with SerumUI (151 copy-pas
 license: MIT
 ---
 
-# SerumUI — Foolproof Agent Skill (Blood `v0.0.28`)
+# SerumUI — Foolproof Agent Skill (Blood `v0.0.29`)
 
-SerumUI is a **copy-paste native UI library** for the **Blood programming language (`v0.0.28`)**, built on `pkg/ui` and `ui.kit`.
+SerumUI is a **copy-paste native UI library** for the **Blood programming language (`v0.0.29`)**, built on `pkg/ui` and `ui.kit`.
 - **151 native components** in `namespace serumui.components`
 - **6 Blood-family palettes** in `serumui.Pack`
 - **Zero CSS, zero HTML, zero JSX, zero DOM, zero runtime dependency on SerumUI**
@@ -18,8 +18,8 @@ SerumUI is a **copy-paste native UI library** for the **Blood programming langua
 1. **DO NOT invent component names.** Pick ONLY from the 151 components listed below (or official `pkg/ui` primitives).
 2. **Choose components using the "I Need X → Use Y" table** in Section 3.
 3. **Install** SerumUI or copy ONLY the chosen component `.blood` files with `registry/add.py`.
-4. **Confirm exact parameter lists** from Section 5 below or from `https://serumui.pages.dev/llms-full.txt` BEFORE writing code.
-5. **Follow the Blood `v0.0.28` syntax rules** in Section 7 (`ui.Color.srgb`, `0u64`, `12.0`, `v.style` inside `draw`, unique sibling keys).
+4. **Confirm exact parameter lists** from Section 5 below or from `https://serumbits.pages.dev/llms-full.txt` BEFORE writing code.
+5. **Follow the Blood `v0.0.29` syntax rules** in Section 7 (`ui.Color.srgb`, `0u64`, `12.0`, `v.style` inside `draw`, unique sibling keys).
 6. **Wire `State` → `Msg` → `draw` → `on` → `ui.run(...)`** using the copy-paste starter / app-shell patterns in Section 6.
 7. **Run `blood check` and `blood lint`** (and `blood test` if Clang is available). Fix every error before finishing.
 
@@ -36,10 +36,10 @@ blood pkg add ui.authority
 blood pkg add ui.tokens
 
 # Copy components from the live registry:
-python3 registry/add.py --registry https://serumui.pages.dev --out ./src button badge card tabs switch_toggle stat_card plain_grid data_grid
+python3 registry/add.py --registry https://serumbits.pages.dev --out ./src button badge card tabs switch_toggle stat_card plain_grid data_grid
 
 # List all available component names:
-python3 registry/add.py --registry https://serumui.pages.dev --list
+python3 registry/add.py --registry https://serumbits.pages.dev --list
 ```
 `registry/add.py` **automatically copies** `tokens.blood`, `theme.blood`, `motion.blood` (and `particles.blood` when you request any `particle_*` component) alongside `components/*.blood`.
 
@@ -207,17 +207,17 @@ pub fn empty_state<Msg>(mut v: ui.View<Msg>, key: str, title: str, detail: str, 
 pub fn command_palette<Msg>(mut v: ui.View<Msg>, key: str, query: str, items: [str], selected: u64, p: serumui.Palette, pick: |u64| -> Msg, move close: Msg)
 pub fn sheet<Msg>(mut v: ui.View<Msg>, key: str, title: str, p: serumui.Palette, body: |mut ui.View<Msg>| -> (), move close: Msg)
 pub struct TextEditorConfig { pub title: str, pub height: f32, pub mono: bool, pub show_stats: bool, pub read_only: bool }
-pub fn text_editor<Msg>(mut v: ui.View<Msg>, key: str, label: str, doc: ui.SharedDocument, owner: ui.authority.Owner, text: str, cfg: TextEditorConfig, p: serumui.Palette)
+pub fn text_editor<Msg>(mut v: ui.View<Msg>, key: str, label: str, doc: ui.SharedDocument, owner: ui.authority.Owner, text: str, cfg: TextEditorConfig, p: serumui.Palette, on_edit: (move ui.EditorChange) -> Msg)
 ```
 
 For any component NOT listed above, fetch its **exact** signature before calling it:
-- Single file with all 151 signatures: `https://serumui.pages.dev/llms-full.txt`
-- Per-component manifest: `https://serumui.pages.dev/registry/r/{name}.json`
+- Single file with all 151 signatures: `https://serumbits.pages.dev/llms-full.txt`
+- Per-component manifest: `https://serumbits.pages.dev/registry/r/{name}.json`
 - Mirror: `https://serumui.bloodpkgs.org/llms-full.txt`
 
 ---
 
-## 6. Copy-Paste Patterns (Blood `v0.0.28`)
+## 6. Copy-Paste Patterns (Blood `v0.0.29`)
 
 ### Pattern A — Minimal Working App
 ```blood
@@ -245,7 +245,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: root_style }) { mut v =>
         v.row("header", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
             v.text("title", "My Blood App", title_style)
-            serumui.components.badge(mut v, "ver", "v0.0.28", .Accent, p)
+            serumui.components.badge(mut v, "ver", "v0.0.29", .Accent, p)
             v.space()
             serumui.components.tabs(mut v, "tabs", ["Overview", "Settings"], s.tab, 260.0, p, |i| Msg.Tab(i))
             serumui.components.button(mut v, "mode", if s.light { "Dark" } else { "Light" }, secondary, p, .ToggleTheme)
@@ -310,7 +310,7 @@ fn draw_shell(s: State, mut v: ui.View<Msg>) {
 
 ---
 
-## 7. Critical Blood `v0.0.28` & `pkg/ui` Rules (Anti-Mistake Table)
+## 7. Critical Blood `v0.0.29` & `pkg/ui` Rules (Anti-Mistake Table)
 
 | Mistake agents make | Exact fix |
 |---|---|
@@ -322,7 +322,7 @@ fn draw_shell(s: State, mut v: ui.View<Msg>) {
 | Duplicate or dynamic widget keys | Every sibling MUST have a unique, stable `str` key. In loops use `v.row_ix(i, ...)`. |
 | Calling `v.scope_id().child("x")` outside container | Call it **inside** the parent container closure so `focus_for` resolves the real node ID. |
 | Exceeding `v.canvas` limits | Keep every `v.canvas` under **`256` strokes / `128` triangles**. Split heavy drawings across multiple canvases. |
-| Building a multiline editor from scratch | Use `serumui.components.text_editor` or `markdown_editor` backed by `ui.SharedDocument` + `doc.mount(...)`. |
+| Building a multiline editor from scratch | Use `serumui.components.text_editor` or `markdown_editor` backed by `ui.SharedDocument` + `View.editor` (`ui.EditorSpec`); apply `EditorChange` in the host via `doc.apply_change(change)`. |
 | Hardcoding raw hex colors everywhere | Use `p.bg`, `p.surface`, `p.raised`, `p.border`, `p.text`, `p.muted`, `p.accent`, `p.ok`, `p.warn`, `p.danger` from `serumui.palette(...)`. |
 | Forgetting `provide { ui.WindowHost }` | Wrap `ui.run(...)` inside `provide { ui.WindowHost } { ui.run(...) }`. |
 | Passing `msg` without `move` in `fn on` | Signature is `fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg>` and return `move cmds`. |

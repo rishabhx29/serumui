@@ -1,4 +1,4 @@
-/// Multiline native text editor built on `ui.SharedDocument` and `View.editor_in_styled`.
+/// Multiline native text editor built on `ui.SharedDocument` and `View.editor` (`ui.EditorSpec`).
 /// Keeps editing, selection, IME composition, and undo/redo history in Blood's `pkg/ui` engine.
 namespace serumui.components
 
@@ -45,6 +45,8 @@ pub fn text_char_count(text: str) -> u64 {
 
 /// Styled multiline editor backed by an authoritative `ui.SharedDocument`.
 /// `text` mirrors the committed document string for status bar counts.
+/// `on_edit` receives `ui.EditorChange` values; apply them with `doc.apply_change(change)`
+/// in the host and pass returned deltas to `Scene.reconcile_document`.
 pub fn text_editor<Msg>(
     mut v: ui.View<Msg>,
     key: str,
@@ -53,7 +55,8 @@ pub fn text_editor<Msg>(
     owner: ui.authority.Owner,
     text: str,
     cfg: TextEditorConfig,
-    p: serumui.Palette
+    p: serumui.Palette,
+    on_edit: (move ui.EditorChange) -> Msg
 ) {
     let h: f32 = if std.f32.is_finite(cfg.height) && cfg.height >= 80.0 { cfg.height } else { 220.0 }
     let shown_title = if cfg.title.is_empty() { "Untitled" } else { cfg.title }
@@ -117,7 +120,11 @@ pub fn text_editor<Msg>(
             pad: ui.Insets.all(12.0)
             focus_for: editor_id
         })
-        v.editor_in_styled("input", shown_label, .Fill, .Fixed { pt: h }, editor_sid, doc, owner)
+        v.editor("input", shown_label, doc, owner, ui.EditorSpec {
+            w: .Fill
+            h: .Fixed { pt: h }
+            style: editor_sid
+        }, on_edit)
         if cfg.show_stats {
             v.rect("bot_rule", ui.Box { w: .Fill, h: .Fixed { pt: p.border_w }, style: hair_sid })
             v.decorative()

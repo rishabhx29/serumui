@@ -167,7 +167,7 @@
       '<div class="ps-tpl-scrim"></div>' +
       '<div class="ps-tpl-top">' +
         '<span class="ps-tpl-brand">SERUM<em>UI</em> · TEMPLATE</span>' +
-        '<span class="ps-tpl-badge">Blood v0.0.28</span>' +
+        '<span class="ps-tpl-badge">Blood v0.0.29</span>' +
       '</div>' +
       '<div class="ps-tpl-copy">' +
         '<span class="ps-tpl-eyebrow">PARTICLE HERO</span>' +

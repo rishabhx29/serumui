@@ -822,7 +822,7 @@ window.SERUM = {
     },
     text_editor: {
       title: "Text editor", file: "src/components/text_editor.blood", category: "Inputs & AI", fit: "D",
-      description: "Multiline native text editor built directly on Blood v0.0.28 ui.SharedDocument and View.editor_in_styled, with header chrome, mono/text mode, read-only badge and UTF-8 line/char stats.",
+      description: "Multiline native text editor built directly on Blood v0.0.29 ui.SharedDocument and View.editor (ui.EditorSpec), with header chrome, mono/text mode, read-only badge and UTF-8 line/char stats.",
       signature: "pub fn text_editor<Msg>(mut v: ui.View<Msg>, key: str, label: str, doc: ui.SharedDocument, owner: ui.authority.Owner, text: str, cfg: TextEditorConfig, p: serumui.Palette)",
       props: [
         ["doc, owner", "SharedDocument, Owner", "Authoritative document and mounted pane owner from pkg/ui/editor.blood"],

@@ -1,7 +1,7 @@
 {
   "name": "serumui",
-  "version": "0.0.28",
-  "blood_version": "0.0.28",
+  "version": "0.0.29",
+  "blood_version": "0.0.29",
   "description": "Copy-paste UI component library and registry for the Blood programming language.",
   "homepage": "https://serumbits.pages.dev/",
   "repository": "https://github.com/rishabhx29/serumui",

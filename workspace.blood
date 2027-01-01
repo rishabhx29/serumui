@@ -1,1 +1,1 @@
-Workspace { toolchain: "0.0.28", members: [".", "gallery", "templates/particle-hero", "shade", "shade/cli", "shade/scenes"] }
+Workspace { toolchain: "0.0.29", members: [".", "gallery", "templates/particle-hero", "shade", "shade/cli", "shade/scenes"] }

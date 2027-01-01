@@ -1,6 +1,6 @@
 # SerumUI
 
-> SerumUI is a Blood-themed, copy-paste UI component library and registry for the Blood programming language (v0.0.28), built on `pkg/ui` and `ui.kit`. It follows the shadcn/ui copy-paste ownership model: no runtime package to import, components are plain Blood functions over `ui.View<Msg>` that you copy into your project and own. Includes 151 components, six Blood-family theme packs, a live web showcase (https://serumui.pages.dev), a native gallery app (`serum.gallery.main`), headless interaction tests, and an agent-ready registry (`llms.txt`, `registry.json`, `openapi.json`, `registry/add.py`).
+> SerumUI is a Blood-themed, copy-paste UI component library and registry for the Blood programming language (v0.0.29), built on `pkg/ui` and `ui.kit`. It follows the shadcn/ui copy-paste ownership model: no runtime package to import, components are plain Blood functions over `ui.View<Msg>` that you copy into your project and own. Includes 151 components, six Blood-family theme packs, a live web showcase (https://serumbits.pages.dev), a native gallery app (`serum.gallery.main`), headless interaction tests, and an agent-ready registry (`llms.txt`, `registry.json`, `openapi.json`, `registry/add.py`).
 
 ## Install
 
@@ -22,22 +22,22 @@ blood run serum.gallery.main
 
 ## Registry
 
-Live Showcase (main): `https://serumui.pages.dev/`
+Live Showcase (main): `https://serumbits.pages.dev/`
 Mirror: `https://serumui.bloodpkgs.org/`
 GitHub: `https://github.com/rishabhx29/serumui`
-Full API & Working Example (recommended for agents): `https://serumui.pages.dev/llms-full.txt`
-Agent Skill (`SKILL.md`): `https://serumui.pages.dev/skills/serumui/SKILL.md`
-Index: `https://serumui.pages.dev/registry.json`
-OpenAPI: `https://serumui.pages.dev/registry/openapi.json`
-Manifest pattern: `https://serumui.pages.dev/registry/r/{name}.json`
+Full API & Working Example (recommended for agents): `https://serumbits.pages.dev/llms-full.txt`
+Agent Skill (`SKILL.md`): `https://serumbits.pages.dev/skills/serumui/SKILL.md`
+Index: `https://serumbits.pages.dev/registry.json`
+OpenAPI: `https://serumbits.pages.dev/registry/openapi.json`
+Manifest pattern: `https://serumbits.pages.dev/registry/r/{name}.json`
 Raw GitHub mirror: `https://raw.githubusercontent.com/rishabhx29/serumui/main/registry.json`
 
-> **Agents:** Fetch `https://serumui.pages.dev/llms-full.txt` first for exact source-derived `pub fn` signatures, a complete working `main.blood` starter, and Blood `v0.0.28` rules before writing code.
+> **Agents:** Fetch `https://serumbits.pages.dev/llms-full.txt` first for exact source-derived `pub fn` signatures, a complete working `main.blood` starter, and Blood `v0.0.29` rules before writing code.
 
 Quick copy-paste install via Python (no extra deps):
 
 ```sh
-python3 registry/add.py --registry https://serumui.pages.dev --out ./src button tabs mechanical_keyboard
+python3 registry/add.py --registry https://serumbits.pages.dev --out ./src button tabs mechanical_keyboard
 ```
 
 Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `files`, `requires`, `inspiredBy`, `bloodFit` (`D` = maps directly to `pkg/ui`, `A` = adapted via `v.canvas` or springs), and `description`.
@@ -147,7 +147,7 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 - `switch_toggle`: Spring-translated knob toggle with Blood accent track.
 - `ai_composer`: Prompt composer surface with model pill and ready-gated send button.
 - `slide_to_confirm`: Slide-to-confirm knob with crimson fill and confirm message.
-- `text_editor`: Multiline native text editor built on `ui.SharedDocument` and `View.editor_in_styled` with header chrome, mono/text mode, read-only badge and line/char stats.
+- `text_editor`: Multiline native text editor built on `ui.SharedDocument` and `View.editor` (`ui.EditorSpec`) with header chrome, mono/text mode, read-only badge and line/char stats.
 - `markdown_editor`: Native markdown editor with formatting toolbar, Write/Split/Preview modes, `ui.SharedDocument` editing and a pure-Blood live preview renderer.
 - `tilt_card`: Aceternity 3D Card Effect: perspective card where title, artwork and buttons lift on separate depth layers with spring tilt and glare.
 - `ascii_art`: Aceternity ASCII Art: image-luminance character art with standard/blocks/binary charsets and fade, typewriter or matrix reveal.
@@ -226,7 +226,7 @@ Each manifest lists `name`, `namespace` (`serumui.components`), `category`, `fil
 
 ## Templates
 
-- **Particle Hero** (`templates/particle-hero/`): full hero screen built on `particle_scene` with five auto-advancing stations, statement swap and burst pulses. Run `blood run serum.template.particle_hero.main`; live preview at `https://serumui.pages.dev/site/#/templates`.
+- **Particle Hero** (`templates/particle-hero/`): full hero screen built on `particle_scene` with five auto-advancing stations, statement swap and burst pulses. Run `blood run serum.template.particle_hero.main`; live preview at `https://serumbits.pages.dev/site/#/templates`.
 
 ## Design tokens
 

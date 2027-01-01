@@ -103,7 +103,7 @@ def extract_palettes(tokens_src: str) -> list[tuple[str, dict[str, str]]]:
 
 def build() -> str:
     reg = json.loads((ROOT / "registry.json").read_text(encoding="utf-8"))
-    ver = reg.get("blood", "0.0.28")
+    ver = reg.get("blood", "0.0.29")
     components = reg["components"]
     by_cat: dict[str, list[dict]] = defaultdict(list)
     for c in components:
@@ -129,13 +129,13 @@ def build() -> str:
     )
     lines.append("")
     lines.append("## Quick links")
-    lines.append("- Live showcase (main): https://serumui.pages.dev/")
+    lines.append("- Live showcase (main): https://serumbits.pages.dev/")
     lines.append("- Mirror: https://serumui.bloodpkgs.org/")
     lines.append("- Repository: https://github.com/rishabhx29/serumui")
-    lines.append("- Compact index: https://serumui.pages.dev/llms.txt")
-    lines.append("- Agent skill: https://serumui.pages.dev/skills/serumui/SKILL.md")
-    lines.append("- Registry JSON: https://serumui.pages.dev/registry.json")
-    lines.append("- Per-component manifest: https://serumui.pages.dev/registry/r/{name}.json")
+    lines.append("- Compact index: https://serumbits.pages.dev/llms.txt")
+    lines.append("- Agent skill: https://serumbits.pages.dev/skills/serumui/SKILL.md")
+    lines.append("- Registry JSON: https://serumbits.pages.dev/registry.json")
+    lines.append("- Per-component manifest: https://serumbits.pages.dev/registry/r/{name}.json")
     lines.append("")
     lines.append("## 1. Install")
     lines.append("")
@@ -150,7 +150,7 @@ def build() -> str:
     lines.append("blood pkg add motion")
     lines.append("blood pkg add ui.authority")
     lines.append("blood pkg add ui.tokens")
-    lines.append("python3 registry/add.py --registry https://serumui.pages.dev --out ./src button tabs card badge text_editor")
+    lines.append("python3 registry/add.py --registry https://serumbits.pages.dev --out ./src button tabs card badge text_editor")
     lines.append("```")
     lines.append("`registry/add.py` automatically copies `tokens.blood`, `theme.blood`, `motion.blood` (and `particles.blood` for particle components) beside your selected `components/*.blood` files.")
     lines.append("")
@@ -254,7 +254,7 @@ def build() -> str:
             lines.append(f"#### `{name}` (`{fit}`) — {files_str}")
             lines.append(c.get("description", ""))
             lines.append("")
-            lines.append(f"Install: `python3 registry/add.py --registry https://serumui.pages.dev --out ./src {name}`")
+            lines.append(f"Install: `python3 registry/add.py --registry https://serumbits.pages.dev --out ./src {name}`")
             # Emit relevant public decls from primary file (avoid repeating shared file types 4x)
             primary = c["files"][0]
             all_decls = file_decls.get(primary, [])

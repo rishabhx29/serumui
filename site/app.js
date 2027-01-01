@@ -119,7 +119,7 @@ pub fn spotlight_card<Msg>(
     },
     registry: {
       tab: "effects_app.blood",
-      label: "Explicit typed effects · Blood v0.0.28 + Serum registry",
+      label: "Explicit typed effects · Blood v0.0.29 + Serum registry",
       code: `// Install only what you own:
 // $ python registry/add.py --registry . --out src button tabs ruler
 
@@ -1374,7 +1374,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       case "terminal_window": return `<div class="stage-inner" id="d" style="max-width:500px"><div class="term"><div class="term-hd"><i></i><i></i><i></i><span>serum — blood</span></div><pre id="termBody"></pre></div></div>`;
       case "code_diff": return `<div class="stage-inner" id="d" style="max-width:520px"><div class="diff" id="diff"></div></div>`;
       case "empty_state": return `<div class="stage-inner" id="d" style="max-width:420px"><div class="estate"><div class="glyph">◌</div><h3 style="font-size:15px;margin-top:6px">No projects yet</h3><p class="muted" style="font-size:12px;margin:6px 0 14px">Create your first workspace to start indexing.</p><button class="btn primary sm" id="esAction">New project</button></div><div class="mono faint" style="font-size:11px" data-out>Ready</div></div>`;
-      case "text_editor": return `<div class="stage-inner" id="d" style="max-width:600px"><div style="background:var(--bg);border:var(--bw) solid var(--border);border-radius:10px;overflow:hidden"><div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:var(--bw) solid var(--border)"><span style="font-size:12px;font-weight:500">notes.blood</span><span style="flex:1"></span><button class="copy-btn" id="teMono">Mono</button><button class="copy-btn" id="teRo">Read-only</button></div><textarea id="teInput" rows="7" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:0;outline:none;resize:vertical;padding:12px;font:13px/1.5 'JetBrains Mono',monospace">namespace app\n\n// Backed by ui.SharedDocument in Blood v0.0.28\n// Try typing or toggling Mono / Read-only above.\nlet greeting = "Hello, SerumUI"</textarea><div style="display:flex;gap:14px;padding:6px 12px;background:var(--surface);border-top:var(--bw) solid var(--border);font:11px 'JetBrains Mono',monospace;color:var(--faint)"><span id="teLines">5 lines</span><span id="teChars">0 chars</span><span style="flex:1"></span><span>UTF-8</span></div></div></div>`;
+      case "text_editor": return `<div class="stage-inner" id="d" style="max-width:600px"><div style="background:var(--bg);border:var(--bw) solid var(--border);border-radius:10px;overflow:hidden"><div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:var(--bw) solid var(--border)"><span style="font-size:12px;font-weight:500">notes.blood</span><span style="flex:1"></span><button class="copy-btn" id="teMono">Mono</button><button class="copy-btn" id="teRo">Read-only</button></div><textarea id="teInput" rows="7" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:0;outline:none;resize:vertical;padding:12px;font:13px/1.5 'JetBrains Mono',monospace">namespace app\n\n// Backed by ui.SharedDocument in Blood v0.0.29\n// Try typing or toggling Mono / Read-only above.\nlet greeting = "Hello, SerumUI"</textarea><div style="display:flex;gap:14px;padding:6px 12px;background:var(--surface);border-top:var(--bw) solid var(--border);font:11px 'JetBrains Mono',monospace;color:var(--faint)"><span id="teLines">5 lines</span><span id="teChars">0 chars</span><span style="flex:1"></span><span>UTF-8</span></div></div></div>`;
       case "markdown_editor": return `<div class="stage-inner" id="d" style="max-width:740px"><div style="background:var(--bg);border:var(--bw) solid var(--border);border-radius:10px;overflow:hidden"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 10px;background:var(--surface);border-bottom:var(--bw) solid var(--border)"><span style="font-size:12px;font-weight:500;margin-right:6px">README.md</span><button class="copy-btn" data-md="H">H</button><button class="copy-btn" data-md="B">B</button><button class="copy-btn" data-md="I">I</button><button class="copy-btn" data-md="C">&lt;/&gt;</button><button class="copy-btn" data-md="Q">&gt;</button><button class="copy-btn" data-md="L">-</button><span style="flex:1"></span><button class="copy-btn" data-mode="write">Write</button><button class="copy-btn" data-mode="split">Split</button><button class="copy-btn" data-mode="preview">Preview</button></div><div id="mdGrid" style="display:grid;grid-template-columns:1fr 1fr;min-height:220px"><textarea id="mdInput" style="width:100%;height:100%;min-height:220px;box-sizing:border-box;background:var(--bg);color:var(--text);border:0;border-right:var(--bw) solid var(--border);outline:none;resize:none;padding:12px;font:12.5px/1.55 'JetBrains Mono',monospace"></textarea><div id="mdPrev" style="padding:12px 14px;background:color-mix(in srgb, var(--surface) 55%, transparent);font-size:13px;line-height:1.5;overflow:auto"></div></div><div style="display:flex;padding:6px 12px;background:var(--surface);border-top:var(--bw) solid var(--border);font:11px 'JetBrains Mono',monospace;color:var(--faint)"><span id="mdLines">0 lines</span><span style="flex:1"></span><span>Markdown · pkg/ui</span></div></div></div>`;
       default: return `<div class="muted">Preview unavailable</div>`;
     }
@@ -1570,7 +1570,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
     } else if (slug === "hover_reveal_list") {
       const items = ["tokens.blood", "button.blood", "liquid_button.blood", "serum.gallery.main"];
       let active = 2;
-      const draw = () => { $("#hrev", d).innerHTML = `<div class="hr-list">${items.map((x, i) => `<button class="${i === active ? "on" : ""}" data-i="${i}">${x}</button>`).join("")}</div><div class="hr-preview"><div class="k">PREVIEW · fade-enter</div><h3>${items[active]}</h3><p class="muted">${active === 3 ? "Native gallery app with 3 tabs and theme switching." : "Blood v0.0.28 source · Serum palette · headless tested."}</p></div>`; $$(".hr-list button", d).forEach((b) => b.addEventListener("click", () => { active = +b.dataset.i; draw(); out("active: " + items[active]); })); };
+      const draw = () => { $("#hrev", d).innerHTML = `<div class="hr-list">${items.map((x, i) => `<button class="${i === active ? "on" : ""}" data-i="${i}">${x}</button>`).join("")}</div><div class="hr-preview"><div class="k">PREVIEW · fade-enter</div><h3>${items[active]}</h3><p class="muted">${active === 3 ? "Native gallery app with 3 tabs and theme switching." : "Blood v0.0.29 source · Serum palette · headless tested."}</p></div>`; $$(".hr-list button", d).forEach((b) => b.addEventListener("click", () => { active = +b.dataset.i; draw(); out("active: " + items[active]); })); };
       draw();
     } else if (slug === "toast_stack") {
       const titles = ["Indexed 48,291 files", "Palette ready", "All checks passed"];
@@ -1610,7 +1610,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       card.addEventListener("pointerup", () => dragging = false);
     } else if (slug === "footer_four_grids") {
       const groups = [["Product",["Components","Themes","Registry"]],["Docs",["Introduction","Installation","Theming"]],["Community",["GitHub","Discussions","X / Twitter"]]];
-      $("#f4", d).innerHTML = `<div class="f4-top"><div class="f4-brand"><b>◈ SerumUI</b><p class="muted">Precision UI, built in Blood.</p></div>${groups.map((g) => `<div><div class="k">${g[0]}</div>${g[1].map((l) => `<div class="f4-link">${l}</div>`).join("")}</div>`).join("")}</div><div class="f4-bot">© 2026 SerumUI · MIT · Built for Blood v0.0.28</div>`;
+      $("#f4", d).innerHTML = `<div class="f4-top"><div class="f4-brand"><b>◈ SerumUI</b><p class="muted">Precision UI, built in Blood.</p></div>${groups.map((g) => `<div><div class="k">${g[0]}</div>${g[1].map((l) => `<div class="f4-link">${l}</div>`).join("")}</div>`).join("")}</div><div class="f4-bot">© 2026 SerumUI · MIT · Built for Blood v0.0.29</div>`;
     } else if (slug === "backlight") {
       let level = 0; const levels = [0.35, 0.7, 1.0];
       $("#blBtn", d).addEventListener("click", () => { level = (level + 1) % 3; $("#bl", d).style.setProperty("--i", levels[level]); });
@@ -1650,7 +1650,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       draw();
     } else if (slug === "folder_stack") {
       const labels = ["src","components","gallery"]; let active = 1;
-      const draw = () => { $("#fstack", d).innerHTML = `<div class="fs-tabs">${labels.map((l,i)=>`<button class="${i===active?"on":""}" data-i="${i}" style="--i:${i}">📁 ${l}</button>`).join("")}</div><div class="fs-sheet"><div class="k">${labels[active]}</div><p class="muted">${active===1 ? "68 .blood component sources" : "Blood v0.0.28 package"}</p></div>`; $$(".fs-tabs button", d).forEach((b) => b.addEventListener("click", () => { active = +b.dataset.i; draw(); out("active: " + labels[active]); })); };
+      const draw = () => { $("#fstack", d).innerHTML = `<div class="fs-tabs">${labels.map((l,i)=>`<button class="${i===active?"on":""}" data-i="${i}" style="--i:${i}">📁 ${l}</button>`).join("")}</div><div class="fs-sheet"><div class="k">${labels[active]}</div><p class="muted">${active===1 ? "68 .blood component sources" : "Blood v0.0.29 package"}</p></div>`; $$(".fs-tabs button", d).forEach((b) => b.addEventListener("click", () => { active = +b.dataset.i; draw(); out("active: " + labels[active]); })); };
       draw();
     } else if (slug === "border_beam") {
       let t = 0; const timer = setInterval(() => {
@@ -1689,7 +1689,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
     } else if (slug === "markdown_editor") {
       const ta = $("#mdInput", d), pv = $("#mdPrev", d), grid = $("#mdGrid", d), ln = $("#mdLines", d);
       const fence = String.fromCharCode(96, 96, 96);
-      ta.value = ["# SerumUI", "", "Native Blood editor with zero CSS.", "", "> Built on ui.SharedDocument + View.editor_in_styled.", "", "- Write, Split, and Preview modes", "- Six swappable palettes", "", "---", fence, "blood pkg add github:rishabhx29/serumui", fence].join("\n");
+      ta.value = ["# SerumUI", "", "Native Blood editor with zero CSS.", "", "> Built on ui.SharedDocument + View.editor (ui.EditorSpec).", "", "- Write, Split, and Preview modes", "- Six swappable palettes", "", "---", fence, "blood pkg add github:rishabhx29/serumui", fence].join("\n");
       let mode = "split";
       const renderMd = () => {
         const rows = ta.value.split("\n");
@@ -1750,7 +1750,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
   ]);
 
   function aiPromptFor(slug, c, cmd) {
-    return `Install and use SerumUI's \`${slug}\` component (${c.file}):\n\nAgent references (exact signatures, rules, starter example):\n- SKILL.md: https://serumui.pages.dev/skills/serumui/SKILL.md\n- llms-full.txt: https://serumui.pages.dev/llms-full.txt\n- Skill install: \`npx skills add rishabhx29/serumui --skill serumui\`\n\n\`\`\`sh\n${cmd}\n\`\`\`\n\nSignature:\n\`\`\`blood\n${c.signature}\n\`\`\`\n\nUsage:\n\`\`\`blood\n${c.usage}\n\`\`\``;
+    return `Install and use SerumUI's \`${slug}\` component (${c.file}):\n\nAgent references (exact signatures, rules, starter example):\n- SKILL.md: https://serumbits.pages.dev/skills/serumui/SKILL.md\n- llms-full.txt: https://serumbits.pages.dev/llms-full.txt\n- Skill install: \`npx skills add rishabhx29/serumui --skill serumui\`\n\n\`\`\`sh\n${cmd}\n\`\`\`\n\nSignature:\n\`\`\`blood\n${c.signature}\n\`\`\`\n\nUsage:\n\`\`\`blood\n${c.usage}\n\`\`\``;
   }
 
       function componentReferenceHTML(component, options) {
@@ -1878,7 +1878,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       <div class="crumb"><span>Components</span><span>/</span><span>${cat.label}</span><span>/</span><span class="on">${c.title}</span></div>
       <h1 class="page">${esc(pageTitle)}</h1>
       <p class="lead">${esc(pageDescription)}</p>
-      <div class="badges"><span class="pill accent">${c.fit} · ${c.fit === "D" ? "Direct" : "Adaptable"}</span><span class="pill">${esc(c.file)}</span><span class="pill">Blood v0.0.28</span></div>
+      <div class="badges"><span class="pill accent">${c.fit} · ${c.fit === "D" ? "Direct" : "Adaptable"}</span><span class="pill">${esc(c.file)}</span><span class="pill">Blood v0.0.29</span></div>
       ${isDataGrid ? `<div class="dgd-docs-root" id="d">${window.DATA_GRID_DEMOS ? window.DATA_GRID_DEMOS.html() : '<div class="pill">DataGrid examples unavailable</div>'}</div>` : `
       <div class="pv-toolbar" id="viewTabs">
         <div class="pv-seg">
@@ -1918,7 +1918,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       `}
       <h2 id="installation">Installation</h2>
       <div class="cmd-bar"><span class="prompt">$</span><code>${cmd}</code><button class="copy-btn" data-copy="${cmd}">Copy</button></div>
-      <p class="muted" style="font-size:12.5px;margin-top:10px">Import the copied file through <span class="mono">serumui.components</span>. The manifest is <span class="mono">registry/r/${slug}.json</span> (<a href="../registry/r/${slug}.json" target="_blank">local path ↗</a>, <a href="https://serumui.pages.dev/registry/r/${slug}.json" target="_blank">published URL ↗</a>). Components are copied into your project with no runtime dependency on SerumUI.</p>
+      <p class="muted" style="font-size:12.5px;margin-top:10px">Import the copied file through <span class="mono">serumui.components</span>. The manifest is <span class="mono">registry/r/${slug}.json</span> (<a href="../registry/r/${slug}.json" target="_blank">local path ↗</a>, <a href="https://serumbits.pages.dev/registry/r/${slug}.json" target="_blank">published URL ↗</a>). Components are copied into your project with no runtime dependency on SerumUI.</p>
       ${slug === "data_grid" ? "" : componentReferenceHTML(c, { ids: true })}
       ${slug === "data_grid" ? dataGridDocsHTML(c) : ""}
       <div class="pager">
@@ -1972,7 +1972,7 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
       <span class="eyebrow">GETTING STARTED</span><h1 class="page">Introduction</h1>
       <p class="lead">SerumUI is a copy-paste component library for the Blood programming language, built on top of official <span class="mono">pkg/ui</span> and <span class="mono">ui.kit</span>.</p>
       <h2>Why SerumUI exists</h2>
-      <p class="muted">Blood v0.0.28 already ships ~24 basic widgets in <span class="mono">ui.kit</span>. What's missing is the layer above: a coherent design system, higher-level components, an examples gallery, and a registry agents can consume. SerumUI is that layer.</p>
+      <p class="muted">Blood v0.0.29 already ships ~24 basic widgets in <span class="mono">ui.kit</span>. What's missing is the layer above: a coherent design system, higher-level components, an examples gallery, and a registry agents can consume. SerumUI is that layer.</p>
       <div class="grid2" style="margin-top:18px">
         <div class="card"><div class="k">Agent-Ready</div><h3 style="margin-top:6px">SKILL.md, llms-full.txt &amp; add.py</h3><p>Install the <a href="../skills/serumui/SKILL.md" target="_blank" style="color:var(--accent)">SKILL.md</a> agent skill (<span class="mono">npx skills add rishabhx29/serumui --skill serumui</span>) or point your agent at <a href="../llms-full.txt" target="_blank" style="color:var(--accent)">/llms-full.txt</a> (exact signatures + starter), <a href="../llms.txt" target="_blank" style="color:var(--accent)">/llms.txt</a>, or <a href="../registry.json" target="_blank" style="color:var(--accent)">/registry.json</a>. Zero runtime dependency on SerumUI.</p></div>
         <div class="card"><div class="k">Architecture</div><h3 style="margin-top:6px">Message-driven draw helpers</h3><p>Components are <span class="mono">fn draw&lt;Msg&gt;(mut v: ui.View&lt;Msg&gt;, ...)</span> functions with frame-stable keys, typed messages, and <span class="mono">pkg/motion</span> springs. No JSX, no DOM, no CSS.</p></div>
@@ -1985,12 +1985,12 @@ fn render_dashboard(state: &State, mut v: ui.View<Msg>)
         <tr><td>Registry</td><td class="muted">registry/**, skills/**</td><td class="muted">${totalCount} JSON manifests, SKILL.md, llms-full.txt, add.py installer, OpenAPI spec</td></tr>
       </tbody></table>
       <h2>Pre-alpha warning</h2>
-      <p class="muted">Blood is pre-1.0 with no backward compatibility guarantees, an experimental Windows backend, and unaudited crypto/TLS. SerumUI targets <span class="mono">v0.0.28</span>, so pin your toolchain and expect API churn.</p>`;
+      <p class="muted">Blood is pre-1.0 with no backward compatibility guarantees, an experimental Windows backend, and unaudited crypto/TLS. SerumUI targets <span class="mono">v0.0.29</span>, so pin your toolchain and expect API churn.</p>`;
     if (id === "installation") return `
       <span class="eyebrow">GETTING STARTED</span><h1 class="page">Installation</h1>
-      <p class="lead">Set up the Blood v0.0.28 toolchain, then copy only the components you need into your own package.</p>
-      <h2>1. Install Blood v0.0.28</h2>
-      <div class="code-wrap"><div class="code-head"><span>shell</span><span class="grow"></span><button class="copy-btn" data-copy="curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-windows-x86_64.zip -o blood.zip">Copy</button></div><pre>curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-windows-x86_64.zip -o blood.zip
+      <p class="lead">Set up the Blood v0.0.29 toolchain, then copy only the components you need into your own package.</p>
+      <h2>1. Install Blood v0.0.29</h2>
+      <div class="code-wrap"><div class="code-head"><span>shell</span><span class="grow"></span><button class="copy-btn" data-copy="curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.29/blood-0.0.29-windows-x86_64.zip -o blood.zip">Copy</button></div><pre>curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.29/blood-0.0.29-windows-x86_64.zip -o blood.zip
 unzip blood.zip -d blood
 ./blood/bin/blood.exe --version</pre></div>
       <p class="muted" style="font-size:12.5px;margin-top:10px">Native compile and test require Clang 16+ and Windows SDK / MSVC Build Tools. <span class="mono">blood check</span> and <span class="mono">blood lint</span> work without them.</p>
@@ -2056,7 +2056,7 @@ blood test</pre></div>
       <h2>Agent Skill (SKILL.md)</h2>
       <div class="cmd-bar"><span class="prompt">$</span><code>npx skills add rishabhx29/serumui --skill serumui</code><button class="copy-btn" data-copy="npx skills add rishabhx29/serumui --skill serumui">Copy</button></div>
       <p class="muted" style="font-size:12.5px;margin-top:10px">Or point your coding agent directly at <a href="../skills/serumui/SKILL.md" target="_blank" style="color:var(--accent)">/skills/serumui/SKILL.md</a> or <a href="../llms-full.txt" target="_blank" style="color:var(--accent)">/llms-full.txt</a> (exact signatures for all ${totalCount} components, working starter example, and Blood rules).</p>
-      <div class="code-wrap" style="margin-top:12px"><div class="code-head"><span>Prompt for your agent</span><span class="grow"></span><button class="copy-btn" data-copy="Read https://serumui.pages.dev/llms-full.txt and build a Blood UI using button, tabs, and text_editor.">Copy</button></div><pre>Read https://serumui.pages.dev/llms-full.txt and build a Blood UI using button, tabs, and text_editor.</pre></div>
+      <div class="code-wrap" style="margin-top:12px"><div class="code-head"><span>Prompt for your agent</span><span class="grow"></span><button class="copy-btn" data-copy="Read https://serumbits.pages.dev/llms-full.txt and build a Blood UI using button, tabs, and text_editor.">Copy</button></div><pre>Read https://serumbits.pages.dev/llms-full.txt and build a Blood UI using button, tabs, and text_editor.</pre></div>
       <h2>Endpoints</h2>
       <table class="api"><thead><tr><th>Path</th><th>Purpose</th></tr></thead><tbody>
         <tr><td><a href="../skills/serumui/SKILL.md" target="_blank" style="color:var(--accent)">/skills/serumui/SKILL.md</a></td><td class="muted">Drop-in agent skill for Claude Code, Codex, OpenCode, and T3 Code</td></tr>

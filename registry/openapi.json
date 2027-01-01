@@ -6,7 +6,7 @@
     "description": "Machine-readable registry for SerumUI, a Blood-themed copy-paste component library written in Blood v0.0.26. Designed for coding agents and CLI installers."
   },
   "servers": [
-    { "url": "https://serumui.pages.dev" },
+    { "url": "https://serumbits.pages.dev" },
     { "url": "https://raw.githubusercontent.com/rishabhx29/serumui/main" },
     { "url": "http://127.0.0.1:8080" }
   ],

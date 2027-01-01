@@ -18,7 +18,7 @@ Run from the repository root (or anywhere; paths resolve from this file):
 
     python3 scripts/blood_upgrade.py --check
     python3 scripts/blood_upgrade.py --to latest --blood /path/to/blood
-    python3 scripts/blood_upgrade.py --verify-only --to 0.0.28
+    python3 scripts/blood_upgrade.py --verify-only --to 0.0.29
 
 Exit codes: 0 ok, 1 verification/upgrade failure, 2 setup/network error.
 """

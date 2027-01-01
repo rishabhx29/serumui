@@ -1,5 +1,5 @@
 /// Markdown editor with formatting toolbar, Write / Split / Preview modes, and native preview.
-/// Built on `ui.SharedDocument` + `View.editor_in_styled` with zero CSS dependencies.
+/// Built on `ui.SharedDocument` + `View.editor` (`ui.EditorSpec`) with zero CSS dependencies.
 namespace serumui.components
 
 @derive(Copy, Eq) pub enum MarkdownMode { Write, Split, Preview }
@@ -121,7 +121,9 @@ priv fn md_mode_index(mode: MarkdownMode) -> u64 {
 }
 
 /// Interactive markdown editor with formatting toolbar and Write / Split / Preview mode tabs.
-/// The host handles `on_action` by applying edits to `doc` through `Scene.edit_document`.
+/// The host handles `on_action` by applying edits to `doc` through `Scene.edit_document`,
+/// and `on_edit` by applying `ui.EditorChange` values via `doc.apply_change` (then reconciling
+/// windows with `Scene.reconcile_document`).
 pub fn markdown_editor<Msg>(
     mut v: ui.View<Msg>,
     key: str,
@@ -133,7 +135,8 @@ pub fn markdown_editor<Msg>(
     height: f32,
     p: serumui.Palette,
     on_mode: |MarkdownMode| -> Msg,
-    on_action: |MarkdownAction| -> Msg
+    on_action: |MarkdownAction| -> Msg,
+    on_edit: (move ui.EditorChange) -> Msg
 ) {
     let h: f32 = if std.f32.is_finite(height) && height >= 120.0 { height } else { 280.0 }
     let shown_title = if title.is_empty() { "README.md" } else { title }
@@ -208,7 +211,7 @@ pub fn markdown_editor<Msg>(
         // Main body: editor, preview, or split (side-by-side, stacked when narrow)
         if stack_split {
             v.col("body", ui.Box { w: .Fill, h: .Fixed { pt: h * 2.0 + p.border_w } }) { mut v =>
-                md_editor_pane(mut v, shown_title, doc, owner, p)
+                md_editor_pane(mut v, shown_title, doc, owner, p, on_edit)
                 v.rect("split_rule", ui.Box { w: .Fill, h: .Fixed { pt: p.border_w }, style: hair_sid })
                 v.decorative()
                 v.col("preview_pane", ui.Box { style: preview_pane_sid, w: .Fill, h: .Fill }) { mut v =>
@@ -218,7 +221,7 @@ pub fn markdown_editor<Msg>(
         } else {
             v.row("body", ui.Box { w: .Fill, h: .Fixed { pt: h }, align: .Start }) { mut v =>
                 if show_editor {
-                    md_editor_pane(mut v, shown_title, doc, owner, p)
+                    md_editor_pane(mut v, shown_title, doc, owner, p, on_edit)
                 }
                 if show_editor && show_preview {
                     v.rect("split_rule", ui.Box { w: .Fixed { pt: p.border_w }, h: .Fill, style: hair_sid })
@@ -238,7 +241,7 @@ pub fn markdown_editor<Msg>(
         v.row("footer", ui.Box { style: footer_sid, w: .Fill, h: .Fixed { pt: 28.0 }, align: .Center, gap: 14.0 }) { mut v =>
             v.text("lines", "${preview_lines.len()} lines", stat_sid)
             v.spacer("fflex", .Fill, .Fill)
-            v.text("fmt", "Markdown  ·  pkg/ui", stat_sid)
+            v.text("fmt", "Markdown  Â·  pkg/ui", stat_sid)
         }
     }
 }
@@ -254,7 +257,8 @@ priv fn md_tools<Msg>(mut v: ui.View<Msg>, tool_sid: ui.StyleId, on_action: |Mar
 }
 
 priv fn md_editor_pane<Msg>(
-    mut v: ui.View<Msg>, label: str, doc: ui.SharedDocument, owner: ui.authority.Owner, p: serumui.Palette
+    mut v: ui.View<Msg>, label: str, doc: ui.SharedDocument, owner: ui.authority.Owner, p: serumui.Palette,
+    on_edit: (move ui.EditorChange) -> Msg
 ) {
     let editor_id = v.scope_id().child("md_input")
     let editor_sid = v.style(ui.Style {
@@ -264,5 +268,5 @@ priv fn md_editor_pane<Msg>(
         pad: ui.Insets.all(12.0)
         focus_for: editor_id
     })
-    v.editor_in_styled("md_input", label, .Fill, .Fill, editor_sid, doc, owner)
+    v.editor("md_input", label, doc, owner, ui.EditorSpec { w: .Fill, h: .Fill, style: editor_sid }, on_edit)
 }

@@ -16,7 +16,7 @@
 
 <br>
 
-[![Blood v0.0.28](https://img.shields.io/badge/Blood-v0.0.28-e8605b?style=flat-square&labelColor=080b0f)](https://github.com/anomalyco/blood/releases/tag/v0.0.28)
+[![Blood v0.0.29](https://img.shields.io/badge/Blood-v0.0.29-e8605b?style=flat-square&labelColor=080b0f)](https://github.com/anomalyco/blood/releases/tag/v0.0.29)
 [![Components](https://img.shields.io/badge/Components-151-dee2e7?style=flat-square&labelColor=080b0f)](https://serumbits.pages.dev/c/buttons/)
 [![Palettes](https://img.shields.io/badge/Palettes-6-e8605b?style=flat-square&labelColor=080b0f)](https://serumbits.pages.dev/get-started/theming/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7ccd8e?style=flat-square&labelColor=080b0f)](LICENSE)
@@ -57,7 +57,7 @@ SerumUI brings the copy-paste component ownership model to native Blood applicat
 - **Web:** runs through `ui.web` in WebAssembly with a lightweight DOM bridge for text input and accessibility.
 - **Showcase:** [`serumbits.pages.dev`](https://serumbits.pages.dev) provides an interactive browser preview so you can inspect components, templates and shaders and swap palettes before compiling.
 
-> **Compatibility:** SerumUI targets **Blood `v0.0.28`**. Blood is pre-1.0 software with breaking changes expected before 1.0, and Windows `pkg/ui` support remains experimental. Verify changes against headless scene tests (`blood test`), `ui.web`, and macOS/Linux CI.
+> **Compatibility:** SerumUI targets **Blood `v0.0.29`**. Blood is pre-1.0 software with breaking changes expected before 1.0, and Windows `pkg/ui` support remains experimental. Verify changes against headless scene tests (`blood test`), `ui.web`, and macOS/Linux CI.
 >
 > **Automatic upgrades:** a scheduled GitHub workflow checks for new Blood releases, updates `package.lock`, applies Blood's bundled `blood rewrite` migrations, syncs docs/registry/site, verifies with `blood check`/`blood test`, and opens (and merges when green) a PR — with an automated agent repair loop for breaking changes the rewrite rules miss. See [`docs/UPGRADING.md`](docs/UPGRADING.md) or run `python3 scripts/blood_upgrade.py --check` locally.
 
@@ -117,14 +117,15 @@ serumui.components.button(
 )
 ```
 
-For multiline editing, `text_editor` and `markdown_editor` bind directly to Blood's authoritative `ui.SharedDocument` and `View.editor_in_styled`:
+For multiline editing, `text_editor` and `markdown_editor` bind directly to Blood's authoritative `ui.SharedDocument` and `View.editor` (`ui.EditorSpec`). Both take an `on_edit` callback that receives `ui.EditorChange` values; apply them in your host with `doc.apply_change(change)`:
 
 ```blood
 serumui.components.text_editor(
     mut v, "notes", "Notes",
     s.doc, s.pane, s.text,
     serumui.components.TextEditorConfig.default(),
-    p
+    p,
+    .Edited
 )
 ```
 

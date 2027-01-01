@@ -3,7 +3,7 @@
 
 Usage:
     python3 registry/add.py button tabs
-    python3 registry/add.py --registry https://serumui.pages.dev --out ./src command_palette
+    python3 registry/add.py --registry https://serumbits.pages.dev --out ./src command_palette
     python3 registry/add.py --list
 
 The registry follows the shadcn/ui ownership model: it copies .blood sources
@@ -15,7 +15,7 @@ import os
 import sys
 import urllib.request
 
-BASE = "https://serumui.pages.dev"
+BASE = "https://serumbits.pages.dev"
 
 
 def fetch(url):

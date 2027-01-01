@@ -19,4 +19,4 @@ Allow: /
 User-agent: ClaudeBot
 Allow: /
 
-Sitemap: https://serumui.pages.dev/sitemap.xml
+Sitemap: https://serumbits.pages.dev/sitemap.xml
