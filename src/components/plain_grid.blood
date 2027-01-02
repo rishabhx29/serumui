@@ -1,14 +1,5 @@
 namespace serumui.components
 
-priv fn plain_grid_column_width(viewport_width: f32, count: u64) -> f32 {
-    if count == 0u64 { return 132.0 }
-    let available = std.num.max<f32>(
-        72.0 * count.to_f32(),
-        viewport_width - 19.0,
-    )
-    available / count.to_f32()
-}
-
 pub fn plain_grid<Msg>(
     mut v: ui.View<Msg>, key: str, headers: [str], rows: Vec<Vec<str>>, selected: u64,
     p: serumui.Palette, pick: |u64| -> Msg
@@ -45,12 +36,14 @@ pub fn plain_grid<Msg>(
     for row in rows {
         column_count = std.num.max<u64>(column_count, row.len())
     }
-    let column_width = plain_grid_column_width(v.width(), column_count)
-
-    // Ordinary column counts shrink through plain_grid_column_width (72pt floor)
-    // and keep the divider table. Stack every row as "header: value" lines only
-    // when even that minimum table width cannot fit the available width, so wide
-    // retained column sets stay inside a phone gutter.
+    // Columns use `.Fill` inside the table row, so they share the parent
+    // container's actual width instead of sizing from `v.width()` (the
+    // viewport). A centered or max-width host therefore never overflows, and
+    // no viewport-derived cap is needed.
+    //
+    // Ordinary column counts still stack every row as "header: value" lines
+    // when even the 72pt minimum table width cannot fit a phone gutter, so
+    // wide retained column sets stay inside a narrow viewport.
     let cols = headers.len().to_f32()
     let avail: f32 = if v.width() > 32.0 { v.width() - 32.0 } else { 0.0 }
     let min_table_w = 72.0 * cols + 27.0
@@ -60,11 +53,12 @@ pub fn plain_grid<Msg>(
         if headers.len() > 0 && !stacked {
             v.row("header", ui.Box { style: head_sid, h: .Fixed { pt: 32.0 }, align: .Center }) { mut v =>
                 v.spacer("indent", .Fixed { pt: 3.0 }, .Fill)
-                for c in 0..headers.len() {
+                for c in 0..column_count {
+                    let label: str = if c < headers.len() { headers[c] } else { "" }
                     v.text_box(
                         "h${c}",
-                        headers[c],
-                        .Fixed { pt: column_width - 1.0 },
+                        label,
+                        .Fill,
                         .Fill,
                         head_text_sid,
                     )
@@ -117,16 +111,17 @@ pub fn plain_grid<Msg>(
                                     }
                                 }
                             } else {
-                                for c in 0..row.len() {
+                                for c in 0..column_count {
                                     let first = c == 0
+                                    let cell: str = if c < row.len() { row[c] } else { "" }
                                     let cell_sid = v.style(ui.Style {
                                         font: ui.Font.sized(12.0, if first { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR })
                                         color: .Some(if first || is_sel { p.text } else { p.muted })
                                     })
                                     v.text_box(
                                         "c${c}",
-                                        row[c],
-                                        .Fixed { pt: column_width - 1.0 },
+                                        cell,
+                                        .Fill,
                                         .Fill,
                                         cell_sid,
                                     )

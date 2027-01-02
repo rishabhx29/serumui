@@ -92,6 +92,48 @@ priv fn grid_test_draw(state: GridTestState, mut v: ui.View<GridTestMsg>) {
     )
 }
 
+priv fn data_grid_narrow_parent_draw(state: GridTestState, mut v: ui.View<GridTestMsg>) {
+    let p = serumui.palette(ui.tokens.Theme.Dark, serumui.Pack.CrimsonNocturne)
+    let body_sid = v.style(ui.Style { pad: ui.Insets.all(16.0) })
+    let card_sid = v.style(ui.Style { pad: ui.Insets.all(16.0) })
+    v.col("body", ui.Box { w: .Fill, h: .Hug, max_w: 760.0, style: body_sid }) { mut v =>
+        v.col("card", ui.Box { w: .Fill, h: .Hug, style: card_sid }) { mut v =>
+            data_grid(
+                mut v,
+                "grid",
+                grid_test_columns(),
+                grid_test_rows(),
+                state.grid,
+                p,
+                |action| .Grid(action.clone()),
+            )
+        }
+    }
+}
+
+priv fn plain_grid_narrow_parent_draw(state: GridTestState, mut v: ui.View<GridTestMsg>) {
+    let p = serumui.palette(ui.tokens.Theme.Dark, serumui.Pack.CrimsonNocturne)
+    let body_sid = v.style(ui.Style { pad: ui.Insets.all(16.0) })
+    let card_sid = v.style(ui.Style { pad: ui.Insets.all(16.0) })
+    v.col("body", ui.Box { w: .Fill, h: .Hug, max_w: 760.0, style: body_sid }) { mut v =>
+        v.col("card", ui.Box { w: .Fill, h: .Hug, style: card_sid }) { mut v =>
+            plain_grid(
+                mut v,
+                "plain",
+                ["Name", "Shift", "Clock-in", "Status"],
+                [
+                    ["Ada", "Morning", "09:00", "Active"],
+                    ["Ben", "Evening", "17:00", "Active"],
+                    ["Cid", "Night", "23:00", "Paused"],
+                ],
+                0u64,
+                p,
+                |row| .Grid(.Page { page: row }),
+            )
+        }
+    }
+}
+
 priv fn plain_grid_test_draw(state: GridTestState, mut v: ui.View<GridTestMsg>) {
     plain_grid(
         mut v,
@@ -288,6 +330,39 @@ test "data and plain grids fill or compact at responsive widths" {
         let _ = plain.step_with(state, mut plain_shell, ui.OutlineText {}, plain_grid_test_draw)
         let plain_last = plain.rect_of(ui.key("plain").child("header").child("h2")) ?? ui.Rect.zero()
         assert plain_last.x + plain_last.w <= width + 0.75
+        assert plain_last.w >= 71.0
+    }
+}
+
+test "grids stay inside a narrower parent on wide viewports" {
+    // Regression: `v.width()` is the viewport, not the parent container. A
+    // centered 760pt max-width body (with 16pt body + 16pt card padding) leaves
+    // a 696pt inner box; the grids must fill that box instead of the viewport.
+    for width in [1040.0f32, 1440.0f32] {
+        let state = GridTestState { grid: data_grid_state(grid_test_columns()) }
+        let scene = ui.Scene.open<GridTestMsg>(128, width, 720.0)
+        scene.prefer(.Instant)
+        let shell = ui.FakeShell {}
+        let _ = scene.step_with(state, mut shell, ui.OutlineText {}, data_grid_narrow_parent_draw)
+        let body = scene.rect_of(ui.key("body")) ?? ui.Rect.zero()
+        assert body.w == 760.0
+        let last = scene.rect_of(
+            ui.key("body").child("card").child("grid").child("content").child("body")
+                .child("table").child("header").index(2u64),
+        ) ?? ui.Rect.zero()
+        assert last.x + last.w <= body.x + body.w - 32.0 + 0.75
+        assert last.w >= 72.0
+
+        let plain = ui.Scene.open<GridTestMsg>(128, width, 720.0)
+        plain.prefer(.Instant)
+        let plain_shell = ui.FakeShell {}
+        let _ = plain.step_with(state, mut plain_shell, ui.OutlineText {}, plain_grid_narrow_parent_draw)
+        let pbody = plain.rect_of(ui.key("body")) ?? ui.Rect.zero()
+        assert pbody.w == 760.0
+        let plain_last = plain.rect_of(
+            ui.key("body").child("card").child("plain").child("header").child("h3"),
+        ) ?? ui.Rect.zero()
+        assert plain_last.x + plain_last.w <= pbody.x + pbody.w - 32.0 + 0.75
         assert plain_last.w >= 71.0
     }
 }

@@ -953,41 +953,22 @@ priv fn grid_column_width(
     )
 }
 
-priv struct GridLayout {
-    scale: f32 = 1.0
-    extra: f32 = 0.0
-}
-
-priv fn grid_layout(
+// The header and every row share one grid track list: a fixed select cell
+// followed by `Fr` tracks weighted by each visible column's desired width.
+// Grid layout resolves the tracks against the parent container's actual width
+// (not the viewport), so a grid centered in a narrower body fills that body
+// instead of stretching past it on wide viewports.
+priv fn grid_tracks(
     columns: [DataGridColumn],
     state: DataGridState,
-    viewport_width: f32,
-) -> GridLayout {
-    let count = 0u64
-    let total = 0.0
+) -> Vec<ui.GridTrack> {
+    let tracks: Vec<ui.GridTrack> = []
+    tracks.push(.Fixed { pt: 34.0 })
     for column in grid_display_columns(columns, state) {
         if column >= columns.len() || state.hidden[column] { continue }
-        total += grid_column_width(columns[column], state, column)
-        count += 1u64
+        tracks.push(.Fr { n: grid_column_width(columns[column], state, column) })
     }
-    if count == 0u64 { return GridLayout {} }
-    let available = std.num.max<f32>(0.0, viewport_width - 34.0)
-    if total <= available {
-        GridLayout { extra: (available - total) / count.to_f32() }
-    } else if viewport_width <= 560.0 {
-        GridLayout { scale: available / total }
-    } else {
-        GridLayout {}
-    }
-}
-
-priv fn grid_render_column_width(
-    column: DataGridColumn,
-    state: DataGridState,
-    at: u64,
-    layout: GridLayout,
-) -> f32 {
-    grid_column_width(column, state, at) * layout.scale + layout.extra
+    tracks
 }
 
 priv fn grid_render_row_height(state: DataGridState, row_id: str) -> f32 {
@@ -1323,7 +1304,6 @@ priv fn grid_draw_header<Msg>(
     mut v: ui.View<Msg>,
     columns: [DataGridColumn],
     state: DataGridState,
-    layout: GridLayout,
     p: serumui.Palette,
     on_action: |DataGridAction| -> Msg,
 ) {
@@ -1351,10 +1331,10 @@ priv fn grid_draw_header<Msg>(
     for column in grid_display_columns(columns, state) {
         if column >= columns.len() || state.hidden[column] { continue }
         let def = columns[column]
-        let width = grid_render_column_width(def, state, column, layout)
+        let width = grid_column_width(def, state, column)
         v.col_ix(column, ui.Box {
-            w: .Fixed { pt: width }
-            h: .Fixed { pt: 64.0 }
+            w: .Fill
+            h: .Fill
             pad: ui.Insets.xy(3.0, 4.0)
             style: cell_sid
         }) { mut v =>
@@ -1457,7 +1437,6 @@ priv fn grid_draw_row<Msg>(
     page: Vec<DataGridRow>,
     columns: [DataGridColumn],
     state: DataGridState,
-    layout: GridLayout,
     p: serumui.Palette,
     on_action: |DataGridAction| -> Msg,
 ) {
@@ -1515,9 +1494,9 @@ priv fn grid_draw_row<Msg>(
                 on_action(.Select { row_id: row.id.clone(), additive: true }))
         }
         v.describe(if selected { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
-        v.row("cells", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
+        v.grid("cells", ui.Box { w: .Fill, h: .Fill }, grid_tracks(columns, state)) { mut v =>
             v.row("select-cell", ui.Box {
-                w: .Fixed { pt: 34.0 }
+                w: .Fill
                 h: .Fill
                 style: v.style(ui.Style {
                     border: .Some(p.subtle.with_alpha(0.45))
@@ -1540,9 +1519,8 @@ priv fn grid_draw_row<Msg>(
             for column in grid_display_columns(columns, state) {
                 if column >= columns.len() || state.hidden[column] { continue }
                 let def = columns[column]
-                let width = grid_render_column_width(def, state, column, layout)
                     v.row_ix(column, ui.Box {
-                    w: .Fixed { pt: width }
+                    w: .Fill
                     h: .Fill
                     align: .Center
                     pad: ui.Insets.xy(0.0, 2.0)
@@ -1669,7 +1647,6 @@ pub fn data_grid<Msg>(
     let visible_count = data_grid_visible_rows(rows, columns, normalized).len()
     let viewport_width = v.width()
     let compact = viewport_width <= 560.0
-    let layout = grid_layout(columns, normalized, viewport_width)
 
     let shell_sid = v.style(ui.Style {
         bg: .Some(p.surface)
@@ -1761,9 +1738,9 @@ pub fn data_grid<Msg>(
         v.decorative()
         v.scroll("body", ui.Box { w: .Fill, max_h: 420.0 }) { mut v =>
             v.col("table", ui.Box { w: .Fill, h: .Hug }) { mut v =>
-                v.row("header", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, align: .Start }) { mut v =>
+                v.grid("header", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 } }, grid_tracks(columns, normalized)) { mut v =>
                     v.col("select-header", ui.Box {
-                        w: .Fixed { pt: 34.0 }
+                        w: .Fill
                         h: .Fill
                         style: v.style(ui.Style {
                             border: .Some(p.subtle.with_alpha(0.45))
@@ -1789,7 +1766,7 @@ pub fn data_grid<Msg>(
                             )
                         }
                     }
-                    grid_draw_header(mut v, columns, normalized, layout, p, on_action)
+                    grid_draw_header(mut v, columns, normalized, p, on_action)
                 }
                 if page.len() == 0u64 {
                     v.text_box(
@@ -1808,7 +1785,6 @@ pub fn data_grid<Msg>(
                             page,
                             columns,
                             normalized,
-                            layout,
                             p,
                             on_action,
                         )
