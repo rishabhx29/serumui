@@ -3,7 +3,7 @@ description: Download, checksum-verify, and put a pinned Blood release on PATH (
 
 inputs:
   version:
-    description: Blood release version, e.g. 0.0.29
+    description: Blood release version, e.g. 0.0.30
     required: true
 
 runs:

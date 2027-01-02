@@ -94,7 +94,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         v.row("top", ui.Box { w: .Fill, align: .Center }) { mut v =>
             v.text("eyebrow", "SERUM TEMPLATE · PARTICLE HERO", eyebrow_sid)
             v.space()
-            serumui.components.badge(mut v, "ver", "Blood v0.0.29", .Neutral, p)
+            serumui.components.badge(mut v, "ver", "Blood v0.0.30", .Neutral, p)
         }
 
         v.col("hero", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 10.0 }) { mut v =>

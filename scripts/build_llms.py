@@ -103,7 +103,7 @@ def extract_palettes(tokens_src: str) -> list[tuple[str, dict[str, str]]]:
 
 def build() -> str:
     reg = json.loads((ROOT / "registry.json").read_text(encoding="utf-8"))
-    ver = reg.get("blood", "0.0.29")
+    ver = reg.get("blood", "0.0.30")
     components = reg["components"]
     by_cat: dict[str, list[dict]] = defaultdict(list)
     for c in components:

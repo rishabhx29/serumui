@@ -82,7 +82,7 @@ Installing a specific Blood release locally:
 ```sh
 # macOS / Linux (or `blood update` to get the latest and set it as default)
 curl -fsSL https://blood-lang.org/install.sh | sh
-blood toolchain use 0.0.29   # POSIX; on Windows download blood-<version>-windows-x86_64.zip
+blood toolchain use 0.0.30   # POSIX; on Windows download blood-<version>-windows-x86_64.zip
 ```
 
 **Windows note:** Blood's `blood rewrite --to ... --apply` command is POSIX-only. The script skips
