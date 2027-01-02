@@ -1,0 +1,196 @@
+{
+  "measured_at_commit": "5bc5b240dd12f2f38228fb76dbac9e6c325ddf26",
+  "authoritative_totals": {
+    "registry_json_components": 152,
+    "registry_json_unique_names": 152,
+    "registry_manifest_files": 152,
+    "src_components_blood_files_total": 157,
+    "src_components_test_blood_files": 11,
+    "src_components_non_test_blood_files": 146,
+    "referenced_source_files_distinct": 147,
+    "referenced_source_files_missing": 0
+  },
+  "readme": {
+    "claimed_components": 151,
+    "claim_lines": [
+      15,
+      20,
+      155,
+      199,
+      202,
+      217
+    ],
+    "catalog_rows": 16,
+    "catalog_heading": "Component Catalog (151)",
+    "catalog_listed_names": 151,
+    "catalog_unique_names": 151,
+    "missing_from_catalog": [
+      "data_table"
+    ],
+    "unexpected_in_catalog": []
+  },
+  "registry_json": {
+    "components": 152,
+    "unique_names": 152,
+    "duplicate_names": [],
+    "categories": {
+      "badges": 1,
+      "blocks": 9,
+      "buttons": 12,
+      "data": 6,
+      "display": 22,
+      "feedback": 10,
+      "indicators": 2,
+      "inputs": 10,
+      "inputs-ai": 4,
+      "keyboard": 1,
+      "navigation": 15,
+      "overlays": 2,
+      "particles": 7,
+      "shaders": 30,
+      "surfaces": 20,
+      "typography": 1
+    },
+    "category_total": 152
+  },
+  "registry_manifests": {
+    "files": 152,
+    "missing_for_registry_names": [],
+    "extra_not_in_registry": []
+  },
+  "src_components": {
+    "all_blood_files": 157,
+    "test_blood_files": [
+      "src/components/animations_tests.blood",
+      "src/components/composites_tests.blood",
+      "src/components/data_grid_tests.blood",
+      "src/components/primitives_tests.blood",
+      "src/components/responsive_tests.blood",
+      "src/components/v03_tests.blood",
+      "src/components/v04_tests.blood",
+      "src/components/v05_tests.blood",
+      "src/components/v07_tests.blood",
+      "src/components/v08_tests.blood",
+      "src/components/v09_tests.blood"
+    ],
+    "non_test_blood_files": 146,
+    "referenced_files_distinct": 147,
+    "referenced_files_missing": [],
+    "unreferenced_src_components_files": [
+      "src/components/animations_tests.blood",
+      "src/components/composites_tests.blood",
+      "src/components/data_grid_tests.blood",
+      "src/components/primitives_tests.blood",
+      "src/components/responsive_tests.blood",
+      "src/components/v03_tests.blood",
+      "src/components/v04_tests.blood",
+      "src/components/v05_tests.blood",
+      "src/components/v07_tests.blood",
+      "src/components/v08_tests.blood",
+      "src/components/v09_tests.blood"
+    ],
+    "referenced_files_outside_src_components": [
+      "src/agent_dots.blood"
+    ],
+    "multi_entry_files": {
+      "src/agent_dots.blood": 52,
+      "src/components/badge.blood": 2,
+      "src/components/button.blood": 4,
+      "src/components/plain_grid.blood": 2,
+      "src/components/progress.blood": 2,
+      "src/components/tabs.blood": 2
+    }
+  },
+  "catalog_by_category": {
+    "Display": {
+      "claimed": 22,
+      "listed": 22,
+      "registry_json_count": 22
+    },
+    "Surfaces": {
+      "claimed": 20,
+      "listed": 20,
+      "registry_json_count": 20
+    },
+    "Navigation": {
+      "claimed": 15,
+      "listed": 15,
+      "registry_json_count": 15
+    },
+    "Feedback": {
+      "claimed": 10,
+      "listed": 10,
+      "registry_json_count": 10
+    },
+    "Buttons": {
+      "claimed": 12,
+      "listed": 12,
+      "registry_json_count": 12
+    },
+    "Particles": {
+      "claimed": 7,
+      "listed": 7,
+      "registry_json_count": 7
+    },
+    "Blocks": {
+      "claimed": 9,
+      "listed": 9,
+      "registry_json_count": 9
+    },
+    "Inputs": {
+      "claimed": 10,
+      "listed": 10,
+      "registry_json_count": 10
+    },
+    "Inputs & AI": {
+      "claimed": 4,
+      "listed": 4,
+      "registry_json_count": 4
+    },
+    "Data": {
+      "claimed": 5,
+      "listed": 5,
+      "registry_json_count": 6
+    },
+    "Indicators": {
+      "claimed": 2,
+      "listed": 2,
+      "registry_json_count": 2
+    },
+    "Overlays": {
+      "claimed": 2,
+      "listed": 2,
+      "registry_json_count": 2
+    },
+    "Badges": {
+      "claimed": 1,
+      "listed": 1,
+      "registry_json_count": 1
+    },
+    "Keyboard": {
+      "claimed": 1,
+      "listed": 1,
+      "registry_json_count": 1
+    },
+    "Typography": {
+      "claimed": 1,
+      "listed": 1,
+      "registry_json_count": 1
+    },
+    "Shaders": {
+      "claimed": 30,
+      "listed": 30,
+      "registry_json_count": 30
+    }
+  },
+  "reconciliation": {
+    "canonical_component_count": 152,
+    "delta_vs_readme": 1,
+    "cause": "README says 151 in six places and its catalog lists 151 names; registry.json and registry/r each contain 152 entries. The missing README entry is data_table (category data, compatibility alias for plain_grid.blood).",
+    "src_components_delta": "157 .blood files = 146 non-test component files + 11 test files; registry entries map to 147 distinct referenced source files (1 shared file outside src/components: ['src/agent_dots.blood'])."
+  },
+  "sources": {
+    "README.md": "b71563db7556d40ca7fa4dfb61f152c01b0996837cf9f441fc2001c47990f700",
+    "registry.json": "9b351099611d9e02509eb6ea8621b38077405008e52a119635f95673a4dcf86f"
+  }
+}

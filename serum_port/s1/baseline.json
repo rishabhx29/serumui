@@ -1,0 +1,30 @@
+{
+  "row": "s1-import-baseline",
+  "kind": "chore",
+  "measured_at_upstream": "f3f95c4bb5cfe5bcd92610eacda2118fe8c91d1c",
+  "upstream": {
+    "repository": "https://github.com/rishabhx29/serumui",
+    "sha": "f3f95c4bb5cfe5bcd92610eacda2118fe8c91d1c",
+    "short_sha": "f3f95c4"
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "copyright": "Copyright (c) 2026 Rishabh Tripathi",
+    "sha256": "a42a2b08f9627ec932883127fa6118782a992ac4aa4e3eb6c7b60422e9dcee46"
+  },
+  "registry_count": {
+    "registry_json_components": 152,
+    "registry_r_json_files": 152,
+    "readme_badge_claim": 151,
+    "note": "Measured at upstream baseline f3f95c4: registry.json lists 152 components and registry/r/ contains 152 JSON files; README claims 151. Discrepancy is baseline evidence for s4 reconciliation."
+  },
+  "workspace_pin_before_port": {
+    "workspace_blood_toolchain": "0.0.29",
+    "package_lock_refs": "refs/tags/v0.0.29",
+    "package_lock_commit": "e81cbcb1b714fe58b5f7105029795fb684385674",
+    "registry_json_blood": "0.0.29",
+    "readme_badge_blood": "v0.0.29",
+    "note": "Values measured from upstream baseline f3f95c4 before the 0.0.29->0.0.30 port."
+  }
+}
