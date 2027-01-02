@@ -44,6 +44,7 @@ pub fn slide_to_confirm<Msg>(
     })
 
     v.stack(key, ui.Box { w: .Fixed { pt: track_w }, h: .Fixed { pt: track_h }, style: track_sid }) { mut v =>
+        let rtl = v.rtl()
         v.row("fill_rail", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
             v.decorative()
             v.spacer("fill_left", .Fixed { pt: 2.0 }, .Fill)
@@ -64,7 +65,7 @@ pub fn slide_to_confirm<Msg>(
                 v.stack("knob", ui.Box { w: .Fixed { pt: knob_d }, h: .Fixed { pt: knob_d }, style: knob_sid }) { mut v =>
                     v.on_click(move confirm)
                     v.describe(ui.SELECTABLE, "")
-                    v.text("arrow", "›", arrow_sid)
+                    v.text("arrow", if rtl { "‹" } else { "›" }, arrow_sid)
                 }
             }
         }

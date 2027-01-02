@@ -50,6 +50,7 @@ pub fn slosh_gauge<Msg>(mut v: ui.View<Msg>, key: str, label: str, level: f32, t
 
     v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
         v.stack("vessel", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: frame_sid }) { mut v =>
+            let rtl = v.rtl()
             v.canvas("fluid", ui.Size { w, h }, |mut c, _| {
                 let edge_fade = serumui.agent_dots.c01(std.f32.min(base_y, h - base_y) / (0.20 * w))
                 let lean = lean_in * 0.20 * edge_fade
@@ -108,8 +109,8 @@ pub fn slosh_gauge<Msg>(mut v: ui.View<Msg>, key: str, label: str, level: f32, t
                 while k < total_ticks {
                     let major = (k % 5u64) == 0u64
                     let ty = k.to_f32() * h / total_ticks.to_f32()
-                    let tx0 = w - (if major { 21.0 } else { 14.0 })
-                    let tx1 = w - 9.0
+                    let tx0 = serumui.mirror_x(rtl, w - (if major { 21.0 } else { 14.0 }), w)
+                    let tx1 = serumui.mirror_x(rtl, w - 9.0, w)
                     let ink_base = if ty > base_y { liquid_ink } else { glass_ink }
                     let alpha: f32 = if major { 0.58 } else { 0.26 }
                     c.line(

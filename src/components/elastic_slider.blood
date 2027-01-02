@@ -24,6 +24,7 @@ pub fn elastic_slider<Msg>(mut v: ui.View<Msg>, key: str, value: f32, p: serumui
     })
 
     v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, gap: 8.0 }) { mut v =>
+        let rtl = v.rtl()
         v.row("head", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween, align: .Center }) { mut v =>
             v.text("label", "Elastic slider", label_sid)
             v.text("value", "${vv.to_u64()}", val_sid)
@@ -33,17 +34,21 @@ pub fn elastic_slider<Msg>(mut v: ui.View<Msg>, key: str, value: f32, p: serumui
                 v.decorative()
                 v.canvas("slider", ui.Size { w, h }, |mut c, _| {
                     let cy: f32 = h * 0.5
+                    let xa = serumui.mirror_x(rtl, x0, w)
+                    let xb = serumui.mirror_x(rtl, x1, w)
+                    let txm = serumui.mirror_x(rtl, tx, w)
                     // Track + accent fill.
-                    c.line(ui.canvas.Pt.new(x0, cy), ui.canvas.Pt.new(x1, cy), ui.canvas.StrokeStyle { width: 6.0, ink: p.selected })
+                    c.line(ui.canvas.Pt.new(xa, cy), ui.canvas.Pt.new(xb, cy), ui.canvas.StrokeStyle { width: 6.0, ink: p.selected })
                     if tx > x0 + 0.5 {
-                        c.line(ui.canvas.Pt.new(x0, cy), ui.canvas.Pt.new(tx, cy), ui.canvas.StrokeStyle { width: 6.0, ink: p.accent })
+                        c.line(ui.canvas.Pt.new(xa, cy), ui.canvas.Pt.new(txm, cy), ui.canvas.StrokeStyle { width: 6.0, ink: p.accent })
                     }
                     // Ticks at each 10%.
                     let i: u64 = 1u64
                     while i < 10u64 {
                         let xk = x0 + (x1 - x0) * i.to_f32() * 0.1
+                        let xm = serumui.mirror_x(rtl, xk, w)
                         let ink = if xk <= tx { p.text.with_alpha(0.5) } else { p.muted.with_alpha(0.35) }
-                        c.line(ui.canvas.Pt.new(xk, cy - 9.0), ui.canvas.Pt.new(xk, cy + 9.0), ui.canvas.StrokeStyle { width: 1.2, ink })
+                        c.line(ui.canvas.Pt.new(xm, cy - 9.0), ui.canvas.Pt.new(xm, cy + 9.0), ui.canvas.StrokeStyle { width: 1.2, ink })
                         i = i + 1u64
                     }
                     // Thumb: 8-triangle accent disc with a 8-triangle inner core.
@@ -51,8 +56,8 @@ pub fn elastic_slider<Msg>(mut v: ui.View<Msg>, key: str, value: f32, p: serumui
                     while k < 8u64 {
                         let a0 = k.to_f32() * 0.7853982
                         let a1 = (k + 1u64).to_f32() * 0.7853982
-                        c.tri_solid(ui.canvas.Pt.new(tx, cy), ui.canvas.Pt.new(tx + std.f32.cos(a0) * 9.5, cy + std.f32.sin(a0) * 9.5), ui.canvas.Pt.new(tx + std.f32.cos(a1) * 9.5, cy + std.f32.sin(a1) * 9.5), p.accent, 0u32)
-                        c.tri_solid(ui.canvas.Pt.new(tx, cy), ui.canvas.Pt.new(tx + std.f32.cos(a0) * 4.0, cy + std.f32.sin(a0) * 4.0), ui.canvas.Pt.new(tx + std.f32.cos(a1) * 4.0, cy + std.f32.sin(a1) * 4.0), p.bg, 0u32)
+                        c.tri_solid(ui.canvas.Pt.new(txm, cy), ui.canvas.Pt.new(txm + std.f32.cos(a0) * 9.5, cy + std.f32.sin(a0) * 9.5), ui.canvas.Pt.new(txm + std.f32.cos(a1) * 9.5, cy + std.f32.sin(a1) * 9.5), p.accent, 0u32)
+                        c.tri_solid(ui.canvas.Pt.new(txm, cy), ui.canvas.Pt.new(txm + std.f32.cos(a0) * 4.0, cy + std.f32.sin(a0) * 4.0), ui.canvas.Pt.new(txm + std.f32.cos(a1) * 4.0, cy + std.f32.sin(a1) * 4.0), p.bg, 0u32)
                         k = k + 1u64
                     }
                 })
@@ -60,7 +65,8 @@ pub fn elastic_slider<Msg>(mut v: ui.View<Msg>, key: str, value: f32, p: serumui
             v.col("hit_wrap", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 v.rect("hit", ui.Box { w: .Fill, h: .Fill, style: hit_sid })
                 v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
-                    let r = if std.f32.is_finite(ev.ratio_x()) { ev.ratio_x() } else { 0.0 }
+                    let raw = if std.f32.is_finite(ev.ratio_x()) { ev.ratio_x() } else { 0.0 }
+                    let r = if rtl { 1.0 - raw } else { raw }
                     .Some(change(std.f32.clamp(r, 0.0, 1.0) * 100.0))
                 })
                 v.describe(ui.SELECTABLE, "")

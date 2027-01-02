@@ -1220,6 +1220,7 @@ priv fn grid_draw_panel<Msg>(
             gap: 10.0
             style: panel_sid
         }) { mut v =>
+            let rtl = v.rtl()
             v.row("panel-title", ui.Box { w: .Fill, h: .Fixed { pt: 28.0 }, align: .Center }) { mut v =>
                 v.text(
                     "title",
@@ -1248,7 +1249,7 @@ priv fn grid_draw_panel<Msg>(
                             grid_button(
                                 mut v,
                                 "move-left",
-                                "←",
+                                if rtl { "→" } else { "←" },
                                 i > 0u64,
                                 p,
                                 on_action(.Move {
@@ -1259,7 +1260,7 @@ priv fn grid_draw_panel<Msg>(
                             grid_button(
                                 mut v,
                                 "move-right",
-                                "→",
+                                if rtl { "←" } else { "→" },
                                 i + 1u64 < state.order.len(),
                                 p,
                                 on_action(.Move {
@@ -1338,6 +1339,7 @@ priv fn grid_draw_header<Msg>(
             pad: ui.Insets.xy(3.0, 4.0)
             style: cell_sid
         }) { mut v =>
+            let rtl = v.rtl()
             let marker = if state.sort_column == column {
                 match state.sort {
                     .Asc => " ↑"
@@ -1362,15 +1364,16 @@ priv fn grid_draw_header<Msg>(
                         if state.order[i] == column { order_at = i }
                     }
                     v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
-                        if ev.kind is .End && std.f32.abs(ev.dx) > width * 0.35 {
-                            let before = if ev.dx < 0.0 && order_at > 0u64 {
+                        let dx: f32 = if rtl { -ev.dx } else { ev.dx }
+                        if ev.kind is .End && std.f32.abs(dx) > width * 0.35 {
+                            let before = if dx < 0.0 && order_at > 0u64 {
                                 state.order[order_at - 1u64]
-                            } else if ev.dx > 0.0 && order_at + 1u64 < state.order.len() {
+                            } else if dx > 0.0 && order_at + 1u64 < state.order.len() {
                                 state.order[std.num.min<u64>(
                                     order_at + 2u64,
                                     state.order.len() - 1u64,
                                 )]
-                            } else if ev.dx > 0.0 {
+                            } else if dx > 0.0 {
                                 columns.len()
                             } else {
                                 column
@@ -1389,20 +1392,23 @@ priv fn grid_draw_header<Msg>(
                     })
                     v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
                         if ev.kind is .Move || ev.kind is .End {
-                            .Some(on_action(.Resize { column, width: width + ev.dx }))
+                            let dx: f32 = if rtl { -ev.dx } else { ev.dx }
+                            .Some(on_action(.Resize { column, width: width + dx }))
                         } else {
                             .None
                         }
                     })
+                    let left_delta: f32 = if rtl { 8.0 } else { -8.0 }
+                    let right_delta: f32 = if rtl { -8.0 } else { 8.0 }
                     v.on_key(
                         ui.KeyIn.Left,
                         ui.Mods {},
-                        on_action(.Resize { column, width: width - 8.0 }),
+                        on_action(.Resize { column, width: width + left_delta }),
                     )
                     v.on_key(
                         ui.KeyIn.Right,
                         ui.Mods {},
-                        on_action(.Resize { column, width: width + 8.0 }),
+                        on_action(.Resize { column, width: width + right_delta }),
                     )
                     v.describe(ui.SELECTABLE, "Resize ${def.label} column")
                 }
@@ -1466,6 +1472,7 @@ priv fn grid_draw_row<Msg>(
         "row-${row.id}",
         ui.Box { w: .Fill, h: .Fixed { pt: row_height }, style: row_sid },
     ) { mut v =>
+        let rtl = v.rtl()
         if row.selectable {
             v.on_click(on_action(.Select { row_id: row.id.clone(), additive: false }))
         }
@@ -1477,13 +1484,20 @@ priv fn grid_draw_row<Msg>(
             v.on_key(ui.KeyIn.Down, ui.Mods {},
                 on_action(.Focus { row_id: page[row_at + 1u64].id.clone(), column: state.focus_column }))
         }
-        if state.focus_column > 0u64 {
+        let left_step = if rtl { 1u64 } else { 0u64 }
+        if (left_step == 0u64 && state.focus_column > 0u64)
+            || (left_step == 1u64 && state.focus_column + 1u64 < columns.len())
+        {
+            let target = if left_step == 0u64 { state.focus_column - 1u64 } else { state.focus_column + 1u64 }
             v.on_key(ui.KeyIn.Left, ui.Mods {},
-                on_action(.Focus { row_id: row.id.clone(), column: state.focus_column - 1u64 }))
+                on_action(.Focus { row_id: row.id.clone(), column: target }))
         }
-        if state.focus_column + 1u64 < columns.len() {
+        if (left_step == 1u64 && state.focus_column > 0u64)
+            || (left_step == 0u64 && state.focus_column + 1u64 < columns.len())
+        {
+            let target = if left_step == 1u64 { state.focus_column - 1u64 } else { state.focus_column + 1u64 }
             v.on_key(ui.KeyIn.Right, ui.Mods {},
-                on_action(.Focus { row_id: row.id.clone(), column: state.focus_column + 1u64 }))
+                on_action(.Focus { row_id: row.id.clone(), column: target }))
         }
         if state.focus_column < columns.len() && columns[state.focus_column].editable {
             v.on_key(ui.KeyIn.Enter, ui.Mods {},

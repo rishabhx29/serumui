@@ -10,6 +10,7 @@ pub fn code_block<Msg>(
         border: .Some(p.subtle.with_alpha(0.22))
         border_w: p.border_w
         radius: 8.0
+        direction: .LeftToRight
     })
     let header_sid = v.style(ui.Style {
         bg: .Some(p.surface)

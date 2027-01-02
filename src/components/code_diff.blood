@@ -16,6 +16,7 @@ pub fn code_diff<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: serumui.Pa
         shadow_blur: 14.0
         shadow_dy: 6.0
         shadow_alpha: 0.2
+        direction: .LeftToRight
     })
     let head_sid = v.style(ui.Style {
         bg: .Some(p.raised)

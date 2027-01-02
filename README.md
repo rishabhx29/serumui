@@ -150,6 +150,17 @@ serumui.components.data_grid(
 )
 ```
 
+### Right-to-left layouts
+
+Apply `serumui.rtl_style()` to a root container (or set `ui.Style { direction: .RightToLeft }`) to mirror the entire component tree. Rows, columns, padding, text alignment, grids, directional glyphs, and canvas-driven controls (sliders, scrub fields, sling/fuse buttons, gauges) follow the active direction. Code blocks, terminal output, and the physical `mechanical_keyboard` pin themselves to LTR so code and key geometry stay canonical; prose, toolbars, and UI chrome around them mirror normally. Localized copy is supplied by the host through the label/title arguments (or `View.describe_locale` for accessibility).
+
+```blood
+let root_style = v.style(serumui.rtl_style())
+v.col("root", ui.Box { w: .Fill, h: .Fill, style: root_style }) { mut v =>
+    serumui.components.tabs(mut v, "tabs", ["One", "Two"], 0u64, 240.0, p, |i| Msg.Tab(i))
+}
+```
+
 ---
 
 ## Component Catalog (151)

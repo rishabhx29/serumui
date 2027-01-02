@@ -12,6 +12,7 @@ pub fn terminal_window<Msg>(mut v: ui.View<Msg>, key: str, lines: [str], p: seru
         shadow_blur: 24.0
         shadow_dy: 10.0
         shadow_alpha: 0.38
+        direction: .LeftToRight
     })
     let bar_sid = v.style(ui.Style {
         bg: .Some(p.raised)

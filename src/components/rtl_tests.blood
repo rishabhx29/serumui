@@ -1,0 +1,97 @@
+﻿/// RTL layout coverage for SerumUI components.
+namespace serumui.components
+
+priv enum RtlProbeMsg { Noop }
+
+priv struct RtlProbeState { rtl: bool = false }
+
+priv fn rtl_probe_draw(s: RtlProbeState, mut v: ui.View<RtlProbeMsg>) {
+    let p = serumui.palette(ui.tokens.Theme.Dark, serumui.Pack.CrimsonNocturne)
+    let root_sid = if s.rtl { v.style(serumui.rtl_style()) } else { v.style(serumui.ltr_style()) }
+    v.col("root", ui.Box { w: .Fixed { pt: 900.0 }, h: .Hug, gap: 10.0, style: root_sid, align: .Start }) { mut v =>
+        badge(mut v, "badge", "New", .Accent, p)
+        status_dot(mut v, "dot", "Online", .Ok, p)
+        button(mut v, "btn", "Save changes", ButtonSpec {}, p, RtlProbeMsg.Noop)
+        icon_button(mut v, "ibtn", "Activate", "star.fill", ButtonSpec {}, p, RtlProbeMsg.Noop)
+        kbd(mut v, "kbd", "Ctrl", p)
+        card(mut v, "card", "Card", "Subtitle", p, |mut _v| {})
+        tabs(mut v, "tabs", ["One", "Two", "Three"], 1u64, 300.0, p, |i| RtlProbeMsg.Noop)
+        stepper(mut v, "stepper", ["One", "Two", "Three"], 1u64, p)
+        switch_toggle(mut v, "sw", "Enable", true, p, RtlProbeMsg.Noop)
+        progress_bar(mut v, "progress", 0.6, "Loading", p)
+        ruler(mut v, "ruler", 0.4, 8u64, p)
+        equaliser(mut v, "eq", [0.2, 0.4, 0.6, 0.8, 0.3], p)
+        calendar_grid(mut v, "cal", "December", 31u64, 12u64, p, |i| RtlProbeMsg.Noop)
+        collapsible_sidebar(mut v, "side", ["Overview", "Analytics", "Customers", "Settings"], 1u64, true, p, |i| RtlProbeMsg.Noop)
+        file_tree(mut v, "tree", ["src/main.blood", "src/ui/button.blood", "README.md"], 1u64, p, |i| RtlProbeMsg.Noop)
+        glide_select(mut v, "glide", ["Crimson Nocturne", "Arterial Light", "Ember"], 0u32, true, p, |i| RtlProbeMsg.Noop, RtlProbeMsg.Noop)
+        spotlight_navbar(mut v, "nav", "SerumUI", ["Components", "Docs", "Pricing"], 1u64, 560.0, p, |i| RtlProbeMsg.Noop)
+        pill_nav(mut v, "pill", 1u32, p, |i| RtlProbeMsg.Noop)
+        card_nav(mut v, "cnav", true, p, RtlProbeMsg.Noop)
+        line_sidebar(mut v, "lside", 2u32, p, |i| RtlProbeMsg.Noop)
+        staggered_menu(mut v, "smenu", true, p, RtlProbeMsg.Noop)
+        elastic_slider(mut v, "slider", 60.0, p, |x| RtlProbeMsg.Noop)
+        rubber_segment(mut v, "segment", ["Monthly", "Yearly", "Lifetime"], 1u32, p, |i| RtlProbeMsg.Noop)
+        scrub_field(mut v, "scrub", "Radius", 42.0, p, |x| RtlProbeMsg.Noop)
+        spring_check(mut v, "check", "Enable motion", true, p, RtlProbeMsg.Noop)
+        counter(mut v, "counter", 128490i64, 0.6, p)
+        key_reveal(mut v, "key", "sk-live-9f2c-4a71-b8e0", true, p, RtlProbeMsg.Noop)
+        call_chip(mut v, "chip", "search_docs", "\"spring\"", 2u32, 42u32, p, RtlProbeMsg.Noop)
+        warm_tooltip(mut v, "tip", "Publish changes", 1u32, p)
+        sling_button(mut v, "sling", "Send", 0.4, false, p, RtlProbeMsg.Noop)
+        fuse_button(mut v, "fuse", "Hold to arm", 0.5, false, p, RtlProbeMsg.Noop, RtlProbeMsg.Noop)
+        slosh_gauge(mut v, "gauge", "Load", 0.62, 0.2, 80u64, p)
+        plain_grid(mut v, "plain", ["Name", "Shift", "Status"], [["Ada", "Morning", "Active"]], 0u64, p, |i| RtlProbeMsg.Noop)
+        data_grid(mut v, "data", [DataGridColumn { id: "name", label: "Name", width: 120.0 }, DataGridColumn { id: "status", label: "Status", width: 100.0 }], [DataGridRow { id: "r1", cells: [.Text { value: "Ada" }, .Text { value: "Active" }] }], DataGridState {}, p, |a| RtlProbeMsg.Noop)
+        hover_reveal_list(mut v, "hover", ["Alpha", "Beta", "Gamma"], 1u64, p, |i| RtlProbeMsg.Noop)
+        floating_dock(mut v, "dock", ["Home", "Search", "Files", "Settings"], 1u64, p, |i| RtlProbeMsg.Noop)
+        toast_stack(mut v, "toasts", ["Saved", "Synced", "Ready"], p)
+        empty_state(mut v, "empty", "No projects yet", "Create your first project.", p, RtlProbeMsg.Noop, "New project")
+        stat_card(mut v, "stat", "MRR", "$8,420", "+12%", true, p)
+        pricing_section(mut v, "pricing", false, p, RtlProbeMsg.Noop, |i| RtlProbeMsg.Noop)
+        faq_section(mut v, "faq", 1u32, p, |i| RtlProbeMsg.Noop)
+        hero_section(mut v, "hero", "", "", p, RtlProbeMsg.Noop, RtlProbeMsg.Noop)
+        footer_section(mut v, "footer", false, p, RtlProbeMsg.Noop)
+    }
+}
+
+test "rtl mirrors layout-driven components within the same parent bounds" {
+    let ltr = ui.Scene.open<RtlProbeMsg>(1024, 900.0, 10000.0)
+    ltr.prefer(.Instant)
+    let sh1 = ui.FakeShell {}
+    let _ = ltr.step_with(RtlProbeState { rtl: false }, mut sh1, ui.OutlineText {}, rtl_probe_draw)
+    let rtl = ui.Scene.open<RtlProbeMsg>(1024, 900.0, 10000.0)
+    rtl.prefer(.Instant)
+    let sh2 = ui.FakeShell {}
+    let _ = rtl.step_with(RtlProbeState { rtl: true }, mut sh2, ui.OutlineText {}, rtl_probe_draw)
+    let n = ltr.slab.shown.presented.len()
+    assert n == rtl.slab.shown.presented.len()
+    assert n > 0u64
+    for i in 0..n {
+        let a = ltr.slab.shown.presented[i]
+        let b = rtl.slab.shown.presented[i]
+        if a.w <= 0.0 || b.w <= 0.0 { continue }
+        if std.f32.abs(a.w - b.w) > 1.0 { assert false }
+        if std.f32.abs(a.y - b.y) > 1.0 { assert false }
+        if std.f32.abs((900.0 - (a.x + a.w)) - b.x) > 1.0 { assert false }
+    }
+}
+
+test "rtl style helper flips row order and text alignment" {
+    let scene = ui.Scene.open<RtlProbeMsg>(64, 300.0, 100.0)
+    scene.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    let _ = scene.step_with(RtlProbeMsg.Noop, mut sh, ui.OutlineText {}, rtl_style_test_draw)
+    let a = scene.rect_of(ui.key("root").child("a")) ?? ui.Rect.zero()
+    let b = scene.rect_of(ui.key("root").child("b")) ?? ui.Rect.zero()
+    assert a.x > b.x
+    assert a.x + a.w <= 300.0
+}
+
+priv fn rtl_style_test_draw(_s: RtlProbeMsg, mut v: ui.View<RtlProbeMsg>) {
+    let st = v.style(serumui.rtl_style())
+    v.row("root", ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 60.0 }, style: st }, |mut v| {
+        v.text_box("a", "A", .Fixed { pt: 40.0 }, .Hug, ui.StyleId.none())
+        v.text_box("b", "B", .Fixed { pt: 40.0 }, .Hug, ui.StyleId.none())
+    })
+}
