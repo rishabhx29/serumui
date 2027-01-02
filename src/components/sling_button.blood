@@ -36,21 +36,29 @@ pub fn sling_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, pull: f32, f
     })
 
     v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        let rtl = v.rtl()
         v.col("sling_layer", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { blocks_input: false }) }) { mut v =>
             v.decorative()
             v.canvas("sling", ui.Size { w, h }, |mut c, _| {
                 let rel: f32 = if fired { 12.0 } else { 0.0 }
                 let lift: f32 = if fired { 3.0 } else { 0.0 }
-                let ax: f32 = 164.0 - t * 16.0 + rel
+                let ax_raw: f32 = 164.0 - t * 16.0 + rel
                 let ay: f32 = 23.0 - lift
-                // elastic bands from the left edge to the arrow tail
+                // elastic bands from the leading edge to the arrow tail
                 let band_alpha = 0.2 + 0.55 * t
-                c.line(ui.canvas.Pt.new(8.0, 9.0), ui.canvas.Pt.new(ax - 9.0, ay - 2.0), ui.canvas.StrokeStyle { width: 1.6, ink: band.with_alpha(band_alpha) })
-                c.line(ui.canvas.Pt.new(8.0, h - 9.0), ui.canvas.Pt.new(ax - 9.0, ay + 2.0), ui.canvas.StrokeStyle { width: 1.6, ink: band.with_alpha(band_alpha) })
+                let left_edge = serumui.mirror_x(rtl, 8.0, w)
+                let tail_x = serumui.mirror_x(rtl, ax_raw - 9.0, w)
+                c.line(ui.canvas.Pt.new(left_edge, 9.0), ui.canvas.Pt.new(tail_x, ay - 2.0), ui.canvas.StrokeStyle { width: 1.6, ink: band.with_alpha(band_alpha) })
+                c.line(ui.canvas.Pt.new(left_edge, h - 9.0), ui.canvas.Pt.new(tail_x, ay + 2.0), ui.canvas.StrokeStyle { width: 1.6, ink: band.with_alpha(band_alpha) })
                 // arrow shaft and head
-                c.line(ui.canvas.Pt.new(ax - 10.0, ay), ui.canvas.Pt.new(ax + 7.0, ay), ui.canvas.StrokeStyle { width: 2.2, ink: band })
-                c.line(ui.canvas.Pt.new(ax + 1.0, ay - 5.0), ui.canvas.Pt.new(ax + 8.0, ay), ui.canvas.StrokeStyle { width: 2.2, ink: band })
-                c.line(ui.canvas.Pt.new(ax + 1.0, ay + 5.0), ui.canvas.Pt.new(ax + 8.0, ay), ui.canvas.StrokeStyle { width: 2.2, ink: band })
+                let shaft_a = serumui.mirror_x(rtl, ax_raw - 10.0, w)
+                let shaft_b = serumui.mirror_x(rtl, ax_raw + 7.0, w)
+                let head_a = serumui.mirror_x(rtl, ax_raw + 1.0, w)
+                let head_b = serumui.mirror_x(rtl, ax_raw + 8.0, w)
+                let head_c = serumui.mirror_x(rtl, ax_raw + 1.0, w)
+                c.line(ui.canvas.Pt.new(shaft_a, ay), ui.canvas.Pt.new(shaft_b, ay), ui.canvas.StrokeStyle { width: 2.2, ink: band })
+                c.line(ui.canvas.Pt.new(head_a, ay - 5.0), ui.canvas.Pt.new(head_b, ay), ui.canvas.StrokeStyle { width: 2.2, ink: band })
+                c.line(ui.canvas.Pt.new(head_c, ay + 5.0), ui.canvas.Pt.new(head_b, ay), ui.canvas.StrokeStyle { width: 2.2, ink: band })
             })
         }
         v.button_box("action", if fired { "Sent" } else { label }, .Fill, .Fill, btn, move send)

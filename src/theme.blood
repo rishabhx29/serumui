@@ -38,6 +38,24 @@ pub fn pill_style(p: Palette, bg: ui.Color, fg: ui.Color) -> ui.Style {
     }
 }
 
+// Right-to-left layout opt-in for a component tree. Apply to a root container;
+// children inherit the direction through ui.View and rows, padding, text
+// alignment, and grid tracks mirror automatically.
+pub fn rtl_style() -> ui.Style {
+    ui.Style { direction: .RightToLeft }
+}
+
+// Explicit left-to-right layout for content that must keep its canonical
+// direction inside an RTL tree (code blocks, terminal output, physical keys).
+pub fn ltr_style() -> ui.Style {
+    ui.Style { direction: .LeftToRight }
+}
+
+// Mirror a horizontal canvas coordinate around `width` when `rtl` is set.
+pub fn mirror_x(rtl: bool, x: f32, width: f32) -> f32 {
+    if rtl { width - x } else { x }
+}
+
 // Rounded surface style with uniform padding and a themed hairline border.
 pub fn surface_style(p: Palette, bg: ui.Color, radius: f32, pad: f32) -> ui.Style {
     ui.Style {

@@ -90,6 +90,10 @@ All 17 color roles + border width on `serumui.Palette`:
 - Text: `p.text`, `p.muted`, `p.faint`
 - Brand / status: `p.accent`, `p.accent_soft`, `p.link`, `p.ok`, `p.warn`, `p.danger`
 
+### Right-to-left layouts
+
+Wrap the tree in `serumui.rtl_style()` (or set `ui.Style { direction: .RightToLeft }`). Rows, columns, padding, text alignment, grids, directional glyphs and canvas controls mirror automatically; `rtl_style()` and `ltr_style()` are exported from `serumui`. Code blocks, terminal output and `mechanical_keyboard` pin themselves to LTR. Component labels are caller-provided strings; pass localized copy (or use `v.describe_locale` for accessibility locale metadata).
+
 ---
 
 ## 3. Component Picker — "I Need X → Use Y"

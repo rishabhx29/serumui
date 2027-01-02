@@ -82,6 +82,7 @@ pub fn footer_section<Msg>(mut v: ui.View<Msg>, key: str, subscribed: bool, p: s
     let heads = ["Product", "Resources", "Company"]
 
     v.col(key, ui.Box { w: .Fixed { pt: 820.0 }, h: .Hug, gap: 14.0, style: shell_sid }) { mut v =>
+        let rtl = v.rtl()
         v.row("top", ui.Box { w: .Fill, h: .Hug, gap: 18.0, align: .Start }) { mut v =>
             v.col("brand", ui.Box { w: .Fixed { pt: 200.0 }, h: .Hug, gap: 8.0, align: .Start }) { mut v =>
                 v.text("word", "SerumUI", brand_sid)
@@ -108,7 +109,7 @@ pub fn footer_section<Msg>(mut v: ui.View<Msg>, key: str, subscribed: bool, p: s
                 if subscribed {
                     v.text("done", "✓ You're on the list", done_sid)
                 } else {
-                    v.button_box("send", "Subscribe →", .Fill, .Fixed { pt: 38.0 }, send_sid, subscribe)
+                    v.button_box("send", if rtl { "Subscribe ←" } else { "Subscribe →" }, .Fill, .Fixed { pt: 38.0 }, send_sid, subscribe)
                 }
             }
         }

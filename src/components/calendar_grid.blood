@@ -81,11 +81,12 @@ pub fn calendar_grid<Msg>(
         v.decorative()
         v.col("glass_card", ui.Box { w: .Fixed { pt: card_w }, h: .Hug, style: card_sid, gap: 12.0 }) { mut v =>
             v.row("header", ui.Box { w: .Fill, h: .Fixed { pt: 32.0 }, align: .Center, gap: 8.0 }) { mut v =>
+                let rtl = v.rtl()
                 v.text("month", month_lbl, mon_sid)
                 v.text("year", "2026", yr_sid)
                 v.spacer("hsp", .Fill, .Fill)
-                v.text_box("prev", "‹", .Fixed { pt: 28.0 }, .Fixed { pt: 28.0 }, nav_sid)
-                v.text_box("next", "›", .Fixed { pt: 28.0 }, .Fixed { pt: 28.0 }, nav_sid)
+                v.text_box("prev", if rtl { "›" } else { "‹" }, .Fixed { pt: 28.0 }, .Fixed { pt: 28.0 }, nav_sid)
+                v.text_box("next", if rtl { "‹" } else { "›" }, .Fixed { pt: 28.0 }, .Fixed { pt: 28.0 }, nav_sid)
             }
             v.row("day_strip", ui.Box { w: .Fill, h: .Fixed { pt: 76.0 }, gap: if narrow { 3.0 } else { 6.0 }, align: .Center }) { mut v =>
                 for k in 0..wlen {

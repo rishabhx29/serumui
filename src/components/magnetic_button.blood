@@ -22,6 +22,7 @@ pub fn magnetic_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, hovered: 
     })
     v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 38.0 }, align: .Center, style: st }) { mut v =>
         v.on_click(move msg)
+        let rtl = v.rtl()
         let label_st = v.style(ui.Style {
             font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD)
             color: .Some(white)
@@ -35,7 +36,7 @@ pub fn magnetic_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, hovered: 
             opacity: if hovered { 1.0 } else { 0.8 }
             animate: true
         })
-        v.text("arrow", "→", arrow_st)
+        v.text("arrow", if rtl { "←" } else { "→" }, arrow_st)
         v.decorative()
     }
 }

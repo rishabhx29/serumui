@@ -73,6 +73,7 @@ pub fn hero_section<Msg>(mut v: ui.View<Msg>, key: str, title: str, sub: str, p:
     })
 
     v.col(key, ui.Box { w: .Fixed { pt: w }, h: .Hug, gap: 14.0, style: shell_sid }) { mut v =>
+        let rtl = v.rtl()
         v.canvas("aurora", ui.Size { w, h: 104.0 }, |mut c, _| {
             let soft_a = p.accent.with_alpha(0.16)
             let soft_b = p.link.with_alpha(0.12)
@@ -95,7 +96,7 @@ pub fn hero_section<Msg>(mut v: ui.View<Msg>, key: str, title: str, sub: str, p:
             v.text("title", if title == "" { "Components with a pulse, built to ship." } else { title }, title_sid)
             v.text("sub", if sub == "" { "A native component library for Blood: buttons, cards, navs and inputs with real spring motion, six palettes and zero CSS." } else { sub }, sub_sid)
             v.row("cta", ui.Box { w: .Hug, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
-                v.button_box("cta_primary", "Explore the drop →", .Fixed { pt: 170.0 }, .Fixed { pt: 44.0 }, pri_sid, primary)
+                v.button_box("cta_primary", if rtl { "Explore the drop ←" } else { "Explore the drop →" }, .Fixed { pt: 170.0 }, .Fixed { pt: 44.0 }, pri_sid, primary)
                 v.button_box("cta_secondary", "Browse 6 palettes", .Fixed { pt: 170.0 }, .Fixed { pt: 44.0 }, sec_sid, secondary)
             }
             v.text("install", "$ npm i serum-ui", install_sid)

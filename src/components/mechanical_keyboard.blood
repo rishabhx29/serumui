@@ -85,6 +85,7 @@ pub fn mechanical_keyboard<Msg>(
         shadow_blur: 24.0
         shadow_dy: 12.0
         shadow_alpha: 0.45
+        direction: .LeftToRight
     })
     let plate_sid = v.style(ui.Style {
         bg: .Some(ui.Color.srgb(0x14, 0x14, 0x16, 1.0))
